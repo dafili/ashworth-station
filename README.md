@@ -12,7 +12,7 @@
 - 最多 4 人联机合作（MQTT over WSS，见 `live.json` 的 `config.net`）
 - 参数后台 `admin/index.html`，读写 `live.json`
 - 手机触屏 HUD，竖屏出「请横屏游玩」遮罩
-- 页面版本戳 `build 20261219-3ff66d41`
+- 页面版本戳 `build 20261219-0c916bfd`
 
 ## 目录
 
