@@ -1,0 +1,198 @@
+{
+ "version": 1,
+ "meta": {
+  "savedAt": "2026-12-18T09:22:17+08:00",
+  "by": "panel"
+ },
+ "config": {
+  "version": 1,
+  "net": {
+   "brokerUrl": "wss://siege.dafili.cn/mqtt",
+   "topicRoot": "awmp1",
+   "maxPlayers": 4,
+   "snapHz": 8,
+   "moveHz": 15
+  },
+  "input": {
+   "mouseSensitivity": 0.0022,
+   "touchSensitivity": 0.0028
+  },
+  "map": {
+   "active": "",
+   "dimensions": {
+    "zMin": -50,
+    "zMax": 50,
+    "plat": 6.8,
+    "wallX": 15,
+    "ceil": 5.2,
+    "bed": -1.25,
+    "rNear": 8.4,
+    "rFar": 11.7
+   },
+   "train": {
+    "carLen": 17,
+    "cars": 3
+   },
+   "presets": {}
+  },
+  "voice": {
+   "enabled": true,
+   "maxSeconds": 15,
+   "bitrate": 24000,
+   "minMs": 260
+  },
+  "assets": {
+   "zombieModel": "./vendor/zombie.glb",
+   "zombieTargetH": 2.6
+  }
+ },
+ "balance": {
+  "version": 1,
+  "player": {
+   "moveSpeed": 4.5,
+   "sprint": 1.62
+  },
+  "waves": {
+   "finalWave": 15
+  },
+  "weapons": {
+   "pistol": {
+    "dmg": 30,
+    "rpm": 330,
+    "mag": 15,
+    "reserve": 120,
+    "maxReserve": 180,
+    "spread": 0.006,
+    "adsSpread": 0.0016,
+    "pellets": 1,
+    "reload": 1.35,
+    "adsFov": 62,
+    "kick": 0.1,
+    "pitch": 0.85,
+    "yawK": 0.35,
+    "tracerSpeed": 210,
+    "hs": 2.9
+   },
+   "smg": {
+    "dmg": 21,
+    "rpm": 820,
+    "mag": 32,
+    "reserve": 280,
+    "maxReserve": 400,
+    "spread": 0.019,
+    "adsSpread": 0.008,
+    "pellets": 1,
+    "reload": 1.85,
+    "adsFov": 57,
+    "kick": 0.055,
+    "pitch": 0.42,
+    "yawK": 0.28,
+    "tracerSpeed": 230,
+    "hs": 2.2
+   },
+   "shotgun": {
+    "dmg": 19,
+    "rpm": 78,
+    "mag": 6,
+    "reserve": 48,
+    "maxReserve": 80,
+    "spread": 0.075,
+    "adsSpread": 0.046,
+    "pellets": 9,
+    "reload": 2.6,
+    "adsFov": 60,
+    "kick": 0.2,
+    "pitch": 2.1,
+    "yawK": 0.7,
+    "tracerSpeed": 170,
+    "hs": 1.7
+   }
+  },
+  "enemies": {
+   "walker": {
+    "hp": 150,
+    "spd": 1.55,
+    "scale": 0.92,
+    "dmg": 7,
+    "reach": 1.95,
+    "pts": 100,
+    "gap": 1.05,
+    "wind": 0.24
+   },
+   "runner": {
+    "hp": 99,
+    "spd": 3.35,
+    "scale": 0.82,
+    "dmg": 6,
+    "reach": 1.85,
+    "pts": 150,
+    "gap": 0.85,
+    "wind": 0.18
+   },
+   "crawler": {
+    "hp": 87,
+    "spd": 2.55,
+    "scale": 0.95,
+    "dmg": 9,
+    "reach": 1.6,
+    "pts": 180,
+    "gap": 0.95,
+    "wind": 0.18
+   },
+   "brute": {
+    "hp": 630,
+    "spd": 1.15,
+    "scale": 1.32,
+    "dmg": 18,
+    "reach": 2.35,
+    "pts": 400,
+    "gap": 1.35,
+    "wind": 0.34
+   },
+   "conductor": {
+    "hp": 1125,
+    "spd": 1,
+    "scale": 1.85,
+    "dmg": 24,
+    "reach": 2.7,
+    "pts": 1500,
+    "gap": 1.2,
+    "wind": 0.34
+   }
+  }
+ },
+ "characters": [
+  {
+   "id": "ranger",
+   "name": "绿衫",
+   "skeleton": "humanoid-v1",
+   "defaultColor": "#3f7d3a",
+   "model": {
+    "url": "./vendor/survivor.glb",
+    "targetH": 1.82
+   },
+   "palette": {
+    "shirt": "#3f7d3a",
+    "skin": "#e8bd98",
+    "pants": "#2b2f26",
+    "boot": "#14171b"
+   }
+  },
+  {
+   "id": "medic",
+   "name": "灰衫",
+   "skeleton": "humanoid-v1",
+   "defaultColor": "#d8dde3",
+   "model": {
+    "url": "./vendor/survivor.glb",
+    "targetH": 1.78
+   },
+   "palette": {
+    "shirt": "#d8dde3",
+    "skin": "#f0c9a8",
+    "pants": "#8a2f2f",
+    "boot": "#1a1c1f"
+   }
+  }
+ ]
+}

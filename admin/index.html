@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阿什沃斯站 · 参数后台</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b23;--line:#28313d;--fg:#d7dee8;--dim:#8b96a5;--acc:#3fae6a;--warn:#e2b23a;--bad:#e05555;--mono:ui-monospace,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--fg);font:14px/1.5 -apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif}
+  button{font:inherit;cursor:pointer}
+  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(60% 60% at 50% 30%,#1a2230,#0b0e12);z-index:50}
+  #login .card{width:320px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
+  #login h1{font-size:17px;margin:0 0 4px}
+  #login p{color:var(--dim);margin:0 0 18px;font-size:12px}
+  input,select{background:#0c1016;color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%;font:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--acc)}
+  #app{display:none;height:100%;grid-template-columns:190px 1fr;grid-template-rows:52px 1fr}
+  header{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);background:#0b0e12}
+  header .t{font-weight:600;letter-spacing:.3px}
+  header .t small{color:var(--dim);font-weight:400;margin-left:8px;font-size:12px}
+  nav{border-right:1px solid var(--line);padding:10px;background:#0b0e12;overflow:auto}
+  nav button{display:block;width:100%;text-align:left;background:transparent;border:0;color:var(--dim);padding:9px 11px;border-radius:8px;margin-bottom:2px}
+  nav button.on{background:#1d2632;color:#fff}
+  nav button:hover{color:#fff}
+  main{overflow:auto;padding:22px 26px}
+  .grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px;max-width:900px}
+  .grp h2{font-size:13px;margin:0 0 12px;color:#fff;letter-spacing:.4px}
+  .row{display:grid;grid-template-columns:180px 1fr 64px;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed #1e2630}
+  .row:last-child{border-bottom:0}
+  .row label{color:var(--dim);font-size:13px}
+  .row .u{color:var(--dim);font-size:11px}
+  .row .full{grid-column:2/4}
+  .hint{color:var(--dim);font-size:12px;margin:-4px 0 10px}
+  .tabs2{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .chip{background:#0c1016;border:1px solid var(--line);color:var(--fg);border-radius:20px;padding:5px 12px;font-size:12px}
+  .chip.on{background:var(--acc);border-color:var(--acc);color:#04140a;font-weight:600}
+  .btn{background:#1d2632;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:7px 14px}
+  .btn:hover{border-color:#3a4757}
+  .btn.pri{background:var(--acc);border-color:var(--acc);color:#04140a;font-weight:600}
+  .btn.bad{background:transparent;border-color:#5a2a2a;color:#e08a8a}
+  .card2{background:#0c1016;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+  .card2 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .card2 .hd b{font-size:14px}
+  .swatch{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0;background:none}
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  pre{background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:14px;max-height:340px;overflow:auto;font-family:var(--mono);font-size:12px;color:#a9d8b8;white-space:pre-wrap;word-break:break-all}
+  .bad{color:var(--bad)!important;border-color:var(--bad)!important}
+  .changed{color:var(--warn)}
+  .bar{position:sticky;bottom:0;background:linear-gradient(#0e111600,#0e1116e6 30%,#0e1116);padding:14px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .diff{font-family:var(--mono);font-size:12px;color:var(--warn);max-height:150px;overflow:auto;margin:0}
+  .pill{font-size:11px;color:#04140a;background:var(--acc);border-radius:10px;padding:1px 8px;margin-left:6px}
+  .muted{color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="card">
+    <h1>阿什沃斯站 · 参数后台</h1>
+    <p>超级管理员登录</p>
+    <input id="pw" type="password" placeholder="口令" autocomplete="current-password">
+    <div style="height:12px"></div>
+    <button class="btn pri" style="width:100%" onclick="tryLogin()">进入</button>
+    <p id="pwErr" style="color:var(--bad);margin:10px 0 0;min-height:16px"></p>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="t">阿什沃斯站 · 参数后台 <small id="liveInfo"></small></div>
+    <div><span class="muted" id="chgCount"></span> <button class="btn" onclick="importClick()">导入 live.json</button> <input id="fileIn" type="file" accept=".json" style="display:none"></div>
+  </header>
+  <nav id="tabs"></nav>
+  <main>
+    <div id="panel"></div>
+    <div class="grp">
+      <h2>发布预览 · live.json（覆盖游戏当前配置）</h2>
+      <p class="hint">「保存并生效」直接写入 <code>/demo/live.json</code>（首次需输入保存令牌，只问一次）。玩家下次进游戏即按此生效，无需重新构建、无需改代码。</p>
+      <pre id="out"></pre>
+    </div>
+    <div class="bar">
+      <button class="btn pri" onclick="doPublish()">保存并生效</button>
+      <button class="btn" onclick="doExport()">下载 live.json</button>
+      <button class="btn" onclick="doCopy()">复制 JSON</button>
+      <button class="btn" onclick="doReset()">还原为线上当前值</button>
+      <span class="muted" id="stat"></span>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+/* ===== 口令（纯前端门禁，仅防误触，不是安全边界） ===== */
+const PASS = 'ashworth';
+
+/* ===== 线上当前“生效值”快照（已含 demo-map / example-hardcore 两个 mod 合并后的结果）=====
+   后台以这份为基线显示玩家真实体验到的数值；导出 live.json 时整体覆盖游戏。 */
+const BASE = {
+  config: {
+    version: 1,
+    net: { brokerUrl: 'wss://siege.dafili.cn/mqtt', topicRoot: 'awmp1', maxPlayers: 4, snapHz: 8, moveHz: 15 },
+    input: { mouseSensitivity: 0.0022, touchSensitivity: 0.0028 },
+    map: {
+      active: '',
+      dimensions: { zMin: -50, zMax: 50, plat: 6.8, wallX: 15.0, ceil: 5.2, bed: -1.25, rNear: 8.4, rFar: 11.7 },
+      train: { carLen: 17, cars: 3 },
+      presets: {}
+    },
+    voice: { enabled: true, maxSeconds: 15, bitrate: 24000, minMs: 260 },
+    assets: { zombieModel: './vendor/zombie.glb', zombieTargetH: 2.6 }
+  },
+  balance: {
+    version: 1,
+    player: { moveSpeed: 4.5, sprint: 1.62 },
+    waves: { finalWave: 20 },
+    weapons: {
+      pistol:  { dmg: 30, rpm: 330, mag: 15, reserve: 120, maxReserve: 180, spread: 0.006, adsSpread: 0.0016, pellets: 1, reload: 1.35, adsFov: 62, kick: 0.10, pitch: 0.85, yawK: 0.35, tracerSpeed: 210, hs: 2.9 },
+      smg:     { dmg: 21, rpm: 820, mag: 32, reserve: 280, maxReserve: 400, spread: 0.019, adsSpread: 0.008, pellets: 1, reload: 1.85, adsFov: 57, kick: 0.055, pitch: 0.42, yawK: 0.28, tracerSpeed: 230, hs: 2.2 },
+      shotgun: { dmg: 19, rpm: 78, mag: 6, reserve: 48, maxReserve: 80, spread: 0.075, adsSpread: 0.046, pellets: 9, reload: 2.6, adsFov: 60, kick: 0.20, pitch: 2.1, yawK: 0.7, tracerSpeed: 170, hs: 1.7 }
+    },
+    enemies: {
+      walker:    { hp: 150, spd: 1.55, scale: 0.92, dmg: 7,  reach: 1.95, pts: 100,  gap: 1.05, wind: 0.24 },
+      runner:    { hp: 99,  spd: 3.35, scale: 0.82, dmg: 6,  reach: 1.85, pts: 150,  gap: 0.85, wind: 0.18 },
+      crawler:   { hp: 87,  spd: 2.55, scale: 0.95, dmg: 9,  reach: 1.60, pts: 180,  gap: 0.95, wind: 0.18 },
+      brute:     { hp: 630, spd: 1.15, scale: 1.32, dmg: 18, reach: 2.35, pts: 400,  gap: 1.35, wind: 0.34 },
+      conductor: { hp: 1125,spd: 1.0,  scale: 1.85, dmg: 24, reach: 2.7,  pts: 1500, gap: 1.20, wind: 0.34 }
+    }
+  },
+  characters: [
+    { id:'ranger', name:'绿衫', skeleton:'humanoid-v1', defaultColor:'#3f7d3a',
+      model:{ url:'./vendor/survivor.glb', targetH:1.82 },
+      palette:{ shirt:'#3f7d3a', skin:'#e8bd98', pants:'#2b2f26', boot:'#14171b' } },
+    { id:'medic', name:'灰衫', skeleton:'humanoid-v1', defaultColor:'#d8dde3',
+      model:{ url:'./vendor/survivor.glb', targetH:1.78 },
+      palette:{ shirt:'#d8dde3', skin:'#f0c9a8', pants:'#8a2f2f', boot:'#1a1c1f' } }
+  ]
+};
+
+const clone = o => JSON.parse(JSON.stringify(o));
+let D = clone(BASE);
+let LIVE_META = null;
+
+/* ===== 点路径读写 ===== */
+function gv(p){ return p.split('.').reduce((o,k)=>(o==null?undefined:o[k]), D); }
+function sv(p,v){ const ks=p.split('.'); let o=D; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=='object')o[ks[i]]={}; o=o[ks[i]];} o[ks[ks.length-1]]=v; }
+
+/* ===== 登录 ===== */
+async function tryLogin(){
+  const v=document.getElementById('pw').value;
+  if(v!==PASS){ document.getElementById('pwErr').textContent='口令不对'; return; }
+  await loadLiveIfAny();
+  document.getElementById('login').style.display='none';
+  document.getElementById('app').style.display='grid';
+  render();
+}
+document.getElementById('pw').addEventListener('keydown',e=>{ if(e.key==='Enter')tryLogin(); });
+
+/* ===== 尝试读取已发布的 live.json 作为当前编辑基线 ===== */
+async function loadLiveIfAny(){
+  try{
+    const r=await fetch('../live.json',{cache:'no-store'});
+    if(r.ok){
+      const j=await r.json();
+      if(j && typeof j==='object'){
+        if(j.config) D.config=Object.assign(D.config,j.config);
+        if(j.balance) D.balance=Object.assign(D.balance,j.balance);
+        if(Array.isArray(j.characters)) D.characters=j.characters;
+        LIVE_META=j.meta||null;
+      }
+    }
+  }catch(e){}
+  document.getElementById('liveInfo').textContent = LIVE_META? ('已载入发布版 '+(LIVE_META.savedAt||'')) : '（尚无发布版，显示线上内置基线）';
+}
+
+/* ===== 导航 ===== */
+const TABS=[
+  ['net','联机'],['voice','语音对讲'],['feel','操作手感'],['map','地图'],
+  ['weapons','武器'],['enemies','敌人 / 僵尸'],['chars','角色'],['waves','波次']
+];
+let CUR='net';
+function renderTabs(){
+  document.getElementById('tabs').innerHTML=TABS.map(([id,n])=>
+    `<button class="${id===CUR?'on':''}" onclick="go('${id}')">${n}</button>`).join('');
+}
+function go(id){ CUR=id; render(); }
+
+/* ===== 字段构件 ===== */
+function numRow(path,label,opt={}){
+  const v=gv(path);
+  const bad = opt.min!=null&&v<opt.min || opt.max!=null&&v>opt.max;
+  return `<div class="row"><label>${label}</label>
+    <input type="number" data-path="${path}" data-cast="num" value="${v}"
+      ${opt.min!=null?`min="${opt.min}"`:''} ${opt.max!=null?`max="${opt.max}"`:''} step="${opt.step||'any'}" class="${bad?'bad':''}">
+    <span class="u">${opt.unit||''}</span></div>`;
+}
+function txtRow(path,label,opt={}){
+  return `<div class="row"><label>${label}</label>
+    <input type="text" data-path="${path}" data-cast="str" value="${(gv(path)??'').toString().replace(/"/g,'&quot;')}" class="full">
+    </div>`;
+}
+function boolRow(path,label){
+  const v=gv(path);
+  return `<div class="row"><label>${label}</label>
+    <select data-path="${path}" data-cast="bool"><option value="true" ${v?'selected':''}>开</option><option value="false" ${!v?'selected':''}>关</option></select>
+    <span class="u"></span></div>`;
+}
+function colorRow(path,label){
+  return `<div class="row"><label>${label}</label>
+    <input type="color" data-path="${path}" data-cast="str" value="${gv(path)}" style="padding:2px;height:34px">
+    <span class="u" style="font-family:var(--mono)">${gv(path)}</span></div>`;
+}
+
+/* ===== 各面板 ===== */
+function pNet(){
+  let h=`<div class="grp"><h2>联机（MQTT 实时对战）</h2>`;
+  h+=txtRow('config.net.brokerUrl','服务器地址');
+  h+=txtRow('config.net.topicRoot','房间前缀');
+  h+=numRow('config.net.maxPlayers','最大玩家数',{min:1,max:32,step:1});
+  h+=numRow('config.net.snapHz','快照频率',{min:1,max:60,step:1,unit:'Hz'});
+  h+=numRow('config.net.moveHz','移动同步频率',{min:1,max:60,step:1,unit:'Hz'});
+  return h+`</div>`;
+}
+function pVoice(){
+  let h=`<div class="grp"><h2>语音对讲</h2>`;
+  h+=boolRow('config.voice.enabled','启用语音');
+  h+=numRow('config.voice.maxSeconds','单条最长',{min:1,max:120,step:1,unit:'秒'});
+  h+=numRow('config.voice.bitrate','码率',{min:6000,max:128000,step:1000,unit:'bps'});
+  h+=numRow('config.voice.minMs','最短判定',{min:100,max:5000,step:50,unit:'ms'});
+  return h+`</div>`;
+}
+function pFeel(){
+  let h=`<div class="grp"><h2>操作手感</h2>`;
+  h+=numRow('config.input.mouseSensitivity','鼠标灵敏度',{min:0.0001,max:0.02,step:0.0001});
+  h+=numRow('config.input.touchSensitivity','触屏灵敏度',{min:0.0001,max:0.02,step:0.0001});
+  h+=numRow('balance.player.moveSpeed','移动速度',{min:1,max:20,step:0.1});
+  h+=numRow('balance.player.sprint','冲刺倍率',{min:1,max:5,step:0.05});
+  return h+`</div>`;
+}
+function mapTarget(){
+  const a=D.config.map.active;
+  if(a && D.config.map.presets[a]) return `config.map.presets.${a}`;
+  return 'config.map';
+}
+function pMap(){
+  const presets=D.config.map.presets||{};
+  const names=Object.keys(presets);
+  let h=`<div class="grp"><h2>地图</h2>
+    <p class="hint">每张“地图”= 一套站台尺寸 + 车厢配置。选中的那张即为当前生效地图。</p>
+    <div class="tabs2">
+      <button class="chip ${!D.config.map.active?'on':''}" onclick="setActive('')">基础地图</button>`;
+  names.forEach(n=>{ h+=`<button class="chip ${D.config.map.active===n?'on':''}" onclick="setActive('${n}')">${n}</button>`; });
+  h+=`</div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <button class="btn" onclick="addMap()">＋ 新增地图（复制当前设置）</button>
+      ${D.config.map.active?`<button class="btn bad" onclick="delMap()">删除「${D.config.map.active}」</button>`:''}
+      ${D.config.map.active?`<button class="btn" onclick="renameMap()">重命名当前地图</button>`:''}
+    </div>`;
+  const t=mapTarget();
+  h+=numRow(t+'.dimensions.zMin','纵向起点 zMin',{step:1,unit:'m'});
+  h+=numRow(t+'.dimensions.zMax','纵向终点 zMax',{step:1,unit:'m'});
+  h+=numRow(t+'.dimensions.plat','站台半宽 plat',{min:2,max:20,step:0.1,unit:'m'});
+  h+=numRow(t+'.dimensions.wallX','侧墙 wallX',{min:5,max:40,step:0.1,unit:'m'});
+  h+=numRow(t+'.dimensions.ceil','天花高 ceil',{min:2,max:12,step:0.1,unit:'m'});
+  h+=numRow(t+'.dimensions.bed','轨床高 bed',{step:0.05,unit:'m'});
+  h+=numRow(t+'.dimensions.rNear','近轨中心 rNear',{step:0.1,unit:'m'});
+  h+=numRow(t+'.dimensions.rFar','远轨中心 rFar',{step:0.1,unit:'m'});
+  h+=numRow(t+'.train.carLen','车厢长度',{min:5,max:40,step:0.5,unit:'m'});
+  h+=numRow(t+'.train.cars','车厢数',{min:1,max:8,step:1,unit:'节'});
+  return h+`</div>`;
+}
+function setActive(n){ D.config.map.active=n; render(); }
+function addMap(){
+  const name=prompt('新地图名称：','地图'+(Object.keys(D.config.map.presets||{}).length+1));
+  if(!name) return;
+  const t=mapTarget();
+  const src={
+    dimensions: clone(gv(t+'.dimensions')),
+    train: clone(gv(t+'.train'))
+  };
+  D.config.map.presets=D.config.map.presets||{};
+  D.config.map.presets[name]=src;
+  D.config.map.active=name;
+  render();
+}
+function delMap(){ const a=D.config.map.active; if(!a)return; if(!confirm('删除地图「'+a+'」？'))return; delete D.config.map.presets[a]; D.config.map.active=''; render(); }
+function renameMap(){ const a=D.config.map.active; if(!a)return; const n=prompt('改为：',a); if(!n||n===a)return; D.config.map.presets[n]=D.config.map.presets[a]; delete D.config.map.presets[a]; D.config.map.active=n; render(); }
+
+const WEAPON_FIELDS=[
+  ['dmg','伤害'],['rpm','射速'],['mag','弹匣'],['reserve','备弹'],['maxReserve','备弹上限'],
+  ['spread','散布'],['adsSpread','瞄准散布'],['pellets','弹丸数'],['reload','换弹(s)'],
+  ['adsFov','瞄准FOV'],['kick','后坐'],['pitch','上跳'],['yawK','横跳'],['tracerSpeed','曳光速度'],['hs','爆头倍率']
+];
+function pWeapons(){
+  let h=`<div class="grp"><h2>武器数值</h2>`;
+  for(const w of Object.keys(D.balance.weapons)){
+    h+=`<div class="card2"><div class="hd"><b>${w}</b></div><div class="cols2">`;
+    for(const [k,label] of WEAPON_FIELDS){
+      h+=`<div class="row" style="grid-template-columns:120px 1fr"><label>${label}</label>
+        <input type="number" data-path="balance.weapons.${w}.${k}" data-cast="num" step="any" value="${D.balance.weapons[w][k]}"></div>`;
+    }
+    h+=`</div></div>`;
+  }
+  return h+`</div>`;
+}
+const ENEMY_FIELDS=[['hp','血量'],['spd','速度'],['scale','体积'],['dmg','伤害'],['reach','攻击距离'],['pts','积分'],['gap','间距'],['wind','前摇']];
+function pEnemies(){
+  let h=`<div class="grp"><h2>僵尸 / 敌人</h2>`;
+  for(const t of Object.keys(D.balance.enemies)){
+    h+=`<div class="card2"><div class="hd"><b>${t}</b></div><div class="cols2">`;
+    for(const [k,label] of ENEMY_FIELDS){
+      h+=`<div class="row" style="grid-template-columns:120px 1fr"><label>${label}</label>
+        <input type="number" data-path="balance.enemies.${t}.${k}" data-cast="num" step="any" value="${D.balance.enemies[t][k]}"></div>`;
+    }
+    h+=`</div></div>`;
+  }
+  h+=`</div>`;
+  // 僵尸外观
+  h+=`<div class="grp"><h2>僵尸外观（替换僵尸模型）</h2>
+    <p class="hint">换成自己的 .glb：把模型文件放到游戏 vendor/ 目录，这里填相对路径即可。引擎按目标身高自动缩放。</p>`;
+  h+=`<div class="row"><label>模型文件</label>
+    <input type="text" data-path="config.assets.zombieModel" data-cast="str" value="${D.config.assets.zombieModel}" class="full"></div>`;
+  h+=`<div class="tabs2" style="margin:4px 0 10px">
+    <button class="chip" onclick="setZ('./vendor/zombie.glb')">原版僵尸 zombie.glb</button>
+    <button class="chip" onclick="setZ('./vendor/survivor.glb')">survivor.glb</button></div>`;
+  h+=numRow('config.assets.zombieTargetH','目标身高',{min:0.5,max:5,step:0.01,unit:'m'});
+  return h+`</div>`;
+}
+function setZ(u){ D.config.assets.zombieModel=u; render(); }
+
+function pChars(){
+  let h=`<div class="grp"><h2>角色（玩家可选外观）</h2>
+    <p class="hint">每个角色可独立配色与身高；模型指向 vendor/ 下的 .glb。当前数量：${D.characters.length}</p>`;
+  D.characters.forEach((c,i)=>{
+    h+=`<div class="card2"><div class="hd"><b>${c.name||c.id}</b>
+      <button class="btn bad" onclick="delChar(${i})">删除</button></div>
+      <div class="cols2">
+        <div class="row" style="grid-template-columns:90px 1fr"><label>id</label><input type="text" data-path="characters.${i}.id" data-cast="str" value="${c.id}"></div>
+        <div class="row" style="grid-template-columns:90px 1fr"><label>名字</label><input type="text" data-path="characters.${i}.name" data-cast="str" value="${c.name}"></div>
+        <div class="row" style="grid-template-columns:90px 1fr"><label>模型</label><input type="text" data-path="characters.${i}.model.url" data-cast="str" value="${c.model.url}"></div>
+        <div class="row" style="grid-template-columns:90px 1fr"><label>身高</label><input type="number" step="0.01" data-path="characters.${i}.model.targetH" data-cast="num" value="${c.model.targetH}"></div>
+      </div>
+      <div class="cols2" style="margin-top:8px">
+        <div class="row" style="grid-template-columns:90px 1fr 60px"><label>上衣</label><input type="color" data-path="characters.${i}.palette.shirt" data-cast="str" value="${c.palette.shirt}"><span class="u">${c.palette.shirt}</span></div>
+        <div class="row" style="grid-template-columns:90px 1fr 60px"><label>皮肤</label><input type="color" data-path="characters.${i}.palette.skin" data-cast="str" value="${c.palette.skin}"><span class="u">${c.palette.skin}</span></div>
+        <div class="row" style="grid-template-columns:90px 1fr 60px"><label>裤子</label><input type="color" data-path="characters.${i}.palette.pants" data-cast="str" value="${c.palette.pants}"><span class="u">${c.palette.pants}</span></div>
+        <div class="row" style="grid-template-columns:90px 1fr 60px"><label>靴子</label><input type="color" data-path="characters.${i}.palette.boot" data-cast="str" value="${c.palette.boot}"><span class="u">${c.palette.boot}</span></div>
+        <div class="row" style="grid-template-columns:90px 1fr 60px"><label>默认色</label><input type="color" data-path="characters.${i}.defaultColor" data-cast="str" value="${c.defaultColor}"><span class="u">${c.defaultColor}</span></div>
+      </div>
+    </div>`;
+  });
+  h+=`<button class="btn" onclick="addChar()">＋ 新增角色</button></div>`;
+  return h;
+}
+function addChar(){
+  const id=prompt('角色 id（英文，如 scout）：','scout'); if(!id)return;
+  D.characters.push({ id, name:id, skeleton:'humanoid-v1', defaultColor:'#66ccff',
+    model:{ url:'./vendor/survivor.glb', targetH:1.8 },
+    palette:{ shirt:'#66ccff', skin:'#e8bd98', pants:'#232f3f', boot:'#14171b' } });
+  render();
+}
+function delChar(i){ if(!confirm('删除角色「'+(D.characters[i].name||D.characters[i].id)+'」？'))return; D.characters.splice(i,1); render(); }
+
+function pWaves(){
+  let h=`<div class="grp"><h2>波次</h2>`;
+  h+=numRow('balance.waves.finalWave','末班车波数',{min:1,max:99,step:1,unit:'波'});
+  return h+`</div>`;
+}
+
+const PANELS={net:pNet,voice:pVoice,feel:pFeel,map:pMap,weapons:pWeapons,enemies:pEnemies,chars:pChars,waves:pWaves};
+
+/* ===== 渲染 ===== */
+function render(){
+  renderTabs();
+  document.getElementById('panel').innerHTML = PANELS[CUR]();
+  updateOut();
+}
+
+/* ===== 输入事件（委托） ===== */
+document.addEventListener('input',e=>{
+  const t=e.target; const p=t.dataset.path; if(!p)return;
+  let v;
+  if(t.dataset.cast==='num') v=parseFloat(t.value);
+  else if(t.dataset.cast==='bool') v=(t.value==='true');
+  else v=t.value;
+  sv(p,v);
+  updateOut();
+});
+
+/* ===== 差异统计 ===== */
+function changedPaths(){
+  const out=[];
+  function walk(a,b,prefix){
+    if(typeof b!=='object'||b===null){ if(a!==b) out.push(prefix+'：'+a+' → '+b); return; }
+    for(const k of Object.keys(b)){
+      const np=prefix?prefix+'.'+k:k;
+      if(typeof b[k]==='object'&&b[k]!==null) walk(a?a[k]:undefined,b[k],np);
+      else if((a?a[k]:undefined)!==b[k]) out.push(np+'：'+a?[a[k],'→',b[k]].join(' '):'');
+    }
+  }
+  walk(BASE.config,D.config,'config');
+  walk(BASE.balance,D.balance,'balance');
+  return out;
+}
+
+function buildLive(){
+  return {
+    version: 1,
+    meta: { savedAt: new Date().toISOString(), by: 'admin' },
+    config: D.config,
+    balance: D.balance,
+    characters: D.characters
+  };
+}
+
+function updateOut(){
+  document.getElementById('out').textContent = JSON.stringify(buildLive(),null,2);
+  const n=changedPaths().length;
+  document.getElementById('chgCount').innerHTML = n? `<span class="changed">已改动 ${n} 项</span>` : '<span class="muted">未改动</span>';
+}
+
+/* ===== 导出 / 复制 / 还原 / 导入 ===== */
+function doExport(){
+  const blob=new Blob([JSON.stringify(buildLive(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='live.json'; a.click();
+  document.getElementById('stat').textContent='已下载 live.json';
+}
+async function doPublish(){
+  const st=document.getElementById('stat');
+  let tok=localStorage.getItem('aw_save_token')||'';
+  if(!tok){ tok=prompt('输入保存令牌（只问一次，本机记住）：')||''; if(!tok){ st.textContent='未保存'; return; } }
+  st.textContent='保存中…';
+  try{
+    const r=await fetch('../api/live',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:JSON.stringify(buildLive())});
+    let j={}; try{ j=await r.json(); }catch(e){}
+    if(r.ok&&j.ok){
+      localStorage.setItem('aw_save_token',tok);
+      LIVE_META={savedAt:j.savedAt,by:'panel'};
+      document.getElementById('liveInfo').textContent='已载入发布版 '+(j.savedAt||'');
+      BASE.config=clone(D.config); BASE.balance=clone(D.balance); BASE.characters=clone(D.characters);
+      updateOut();
+      st.textContent='已保存并生效 · '+j.bytes+' B · '+j.savedAt;
+    } else if(r.status===401){
+      localStorage.removeItem('aw_save_token');
+      st.textContent='保存令牌不对（再点保存重输）';
+    } else st.textContent='保存失败 '+(j.error||r.status);
+  }catch(e){ st.textContent='保存失败：'+e; }
+}
+async function doCopy(){
+  try{ await navigator.clipboard.writeText(JSON.stringify(buildLive(),null,2)); document.getElementById('stat').textContent='已复制到剪贴板'; }
+  catch(e){ document.getElementById('stat').textContent='复制失败，请手动全选'; }
+}
+function doReset(){ if(!confirm('还原为线上当前生效值？未导出的改动将丢失。'))return; D=clone(BASE); render(); }
+function importClick(){ document.getElementById('fileIn').click(); }
+document.getElementById('fileIn').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    if(j.config) D.config=Object.assign(D.config,j.config);
+    if(j.balance) D.balance=Object.assign(D.balance,j.balance);
+    if(Array.isArray(j.characters)) D.characters=j.characters;
+    LIVE_META=j.meta||null; render();
+    document.getElementById('stat').textContent='已导入 '+f.name;
+  }catch(err){ alert('JSON 解析失败：'+err); }
+});
+</script>
+</body>
+</html>
