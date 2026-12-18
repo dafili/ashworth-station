@@ -58,8 +58,8 @@
 <div id="login">
   <div class="card">
     <h1>阿什沃斯站 · 参数后台</h1>
-    <p>超级管理员登录</p>
-    <input id="pw" type="password" placeholder="口令" autocomplete="current-password">
+    <p>管理令牌（服务端校验）</p>
+    <input id="pw" type="password" placeholder="管理令牌" autocomplete="off">
     <div style="height:12px"></div>
     <button class="btn pri" style="width:100%" onclick="tryLogin()">进入</button>
     <p id="pwErr" style="color:var(--bad);margin:10px 0 0;min-height:16px"></p>
@@ -76,7 +76,7 @@
     <div id="panel"></div>
     <div class="grp">
       <h2>发布预览 · live.json（覆盖游戏当前配置）</h2>
-      <p class="hint">「保存并生效」直接写入 <code>/demo/live.json</code>（首次需输入保存令牌，只问一次）。玩家下次进游戏即按此生效，无需重新构建、无需改代码。</p>
+      <p class="hint">「保存并生效」直接写入 <code>/demo/live.json</code>（写入口由服务端校验令牌）。玩家下次进游戏即按此生效，无需重新构建、无需改代码。</p>
       <pre id="out"></pre>
     </div>
     <div class="bar">
@@ -91,8 +91,7 @@
 
 <script>
 'use strict';
-/* ===== 口令（纯前端门禁，仅防误触，不是安全边界） ===== */
-const PASS = 'ashworth';
+/* ===== 登录闸：令牌交服务端核验，本页不保存任何口令 ===== */
 
 /* ===== 线上当前“生效值”快照（已含 demo-map / example-hardcore 两个 mod 合并后的结果）=====
    后台以这份为基线显示玩家真实体验到的数值；导出 live.json 时整体覆盖游戏。 */
@@ -145,16 +144,34 @@ let LIVE_META = null;
 function gv(p){ return p.split('.').reduce((o,k)=>(o==null?undefined:o[k]), D); }
 function sv(p,v){ const ks=p.split('.'); let o=D; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=='object')o[ks[i]]={}; o=o[ks[i]];} o[ks[ks.length-1]]=v; }
 
-/* ===== 登录 ===== */
-async function tryLogin(){
-  const v=document.getElementById('pw').value;
-  if(v!==PASS){ document.getElementById('pwErr').textContent='口令不对'; return; }
+/* ===== 登录：令牌交服务端核验（POST ../api/auth），本页不保存任何口令 ===== */
+async function checkToken(tok){
+  try{
+    const r=await fetch('../api/auth',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:'{}'});
+    return r.ok;
+  }catch(e){ return false; }
+}
+async function enterApp(){
   await loadLiveIfAny();
   document.getElementById('login').style.display='none';
   document.getElementById('app').style.display='grid';
   render();
 }
+async function tryLogin(){
+  const el=document.getElementById('pw'), err=document.getElementById('pwErr');
+  const v=el.value.trim();
+  if(!v){ err.textContent='请输入管理令牌'; return; }
+  err.textContent='校验中…';
+  if(!(await checkToken(v))){ err.textContent='令牌不对'; return; }
+  localStorage.setItem('aw_save_token', v);
+  err.textContent='';
+  await enterApp();
+}
 document.getElementById('pw').addEventListener('keydown',e=>{ if(e.key==='Enter')tryLogin(); });
+(async ()=>{
+  const tok=localStorage.getItem('aw_save_token')||'';
+  if(tok && await checkToken(tok)) await enterApp();
+})();
 
 /* ===== 尝试读取已发布的 live.json 作为当前编辑基线 ===== */
 async function loadLiveIfAny(){
