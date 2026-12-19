@@ -1145,7 +1145,95 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-8e96c9a3';
+const DEMO_VER='build 20261219-693018c4';
+
+/* ================= I18N (zh/en) — runtime translator =================
+   最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
+   LANG: localStorage('ashworthLang') 优先，否则按 navigator.language（zh*→zh，否则 en）。
+   切换语言：setLang() 写入后整页刷新（游戏本就每次从源码重建文案，最稳）。 */
+const LANG=(function(){
+  try{var s=localStorage.getItem('ashworthLang');if(s==='zh'||s==='en')return s;}catch(e){}
+  try{return ((navigator.language||'en').toLowerCase().indexOf('zh')===0)?'zh':'en';}catch(e){return 'en';}
+})();
+function setLang(l){try{localStorage.setItem('ashworthLang',l);}catch(e){}location.reload();}
+var __I18N_DICT={"尸潮只有在你倒下时才会停下。守住站台，撑到第 15 波末班车把车厢里的它们全吐出来。清掉第 15 波即可获得徽章。你的最高分就是纪录。": "The horde only stops when you fall. Hold the platform until the 15th wave — the last train — empties everything inside onto you. Clear wave 15 to earn a badge. Your best score is the record.", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak", "难度": "Difficulty", "舒适选项": "Comfort options", "新游戏+ ": "New Game + ", "/5 徽章": "/5 badges", "暂无徽章": "No badges yet", "个竞技": "Solo", "SIEGE · 阿什沃斯站": "SIEGE · Ashworth Station", "选择模式": "Choose mode", "两轨床夹一条站台，柱阵切视线，两端漏斗各收成 6 米口——一群东西从两头压上来。先挑怎么打：独自守点、拉人一起扛，还是真人混战。": "Two track beds flank a single platform, pillars break line of sight, and both ends funnel down to a 6 m mouth — a horde presses in from both sides. Pick how you fight: hold out alone, bring friends, or go player-vs-player.", "个人竞技": "Solo Survival", "团队合作": "Co-op", "死斗竞技": "Deathmatch", "孤身守站，波次一波比一波狠。适合先摸清地图和手感。": "Hold the station alone; each wave hits harder. Great for learning the map and the feel.", "2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。": "2–4 players online, host-as-server over this site's relay. Create a room and send the code to teammates.", "2–4 人真人混战，先到 ": "2–4 player free-for-all. First to ", " 杀或限时结束。无僵尸，只看枪法。": " kills or until time runs out. No zombies — pure gunplay.", "单人开始 →": "Start solo →", "组队开始 →": "Team up →", "进入死斗 →": "Enter deathmatch →", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br>": "WASD move · Mouse aim · LMB fire · R reload · ESC pause<br>Mobile: drag left half to move · drag right half to look · tap to fire<br>", "← 模式": "← Mode", "战前配置": "Loadout", "场景预览": "Map preview", "容错高，先熟悉地图": "Forgiving; learn the map", "英雄": "Hero", "数值更凶，敌人更多": "Tougher numbers, more enemies", "画质": "Quality", "高": "High", "中": "Medium", "低": "Low", "原生分辨率 + 抗锯齿": "Native resolution + AA", "1 倍渲染，稳住帧": "1x render, steady FPS", "省电，弱机/手机首选": "Low power; best on weak/phone", "声音与特效": "Sound & FX", "静音": "Mute", "减弱特效": "Reduce FX", "角色": "Character", "机器人（死斗）": "Bots (Deathmatch)", "纯真人": "Humans only", "少量": "A few", "混战": "Brawl", "热闹": "Busy", "房间": "Room", "创建房间": "Create room", "加入房间": "Join room", "房号（6 位，加入时填）": "Room code (6 chars, to join)", "你的代号（最多 8 字）": "Your name (max 8)", "房号": "Room code", "复制房号": "Copy room code", "复制": "Copy", "已复制": "Copied", "等待房主开始…": "Waiting for host to start…", "离开房间": "Leave room", "开始游戏": "Start game", "点开始直接进站，不再多一步。": "Hit start to deploy — no extra steps.", "载入战场…": "Loading battlefield…", "正在加入房间…": "Joining room…", "正在创建房间…": "Creating room…", "点「开始游戏」建房或进房，房号和队友就在这页出现。": "Hit Start to create or join; the code and teammates appear on this page.", "死斗同样建房/进房；开局后先到 ": "Deathmatch also creates/joins a room; once started, first to ", " 杀或时间到，分数最高者胜。": " kills or when time ends, highest score wins.", "地图已载入，改模式请刷新页面": "Map already loaded — refresh to change mode", "地图已在载入时锁定，换图请刷新页面": "Map is locked after load — refresh to switch maps", "已在房间中，改设置先点「离开房间」": "You're in a room — leave it before changing settings", "地图/难度/画质已在载入时锁定，改动请刷新页面": "Map/difficulty/quality are locked after load — refresh to change", "加入房间要填房号（≥4 位）。": "Enter a room code to join (≥4 chars).", "房间已就绪，再点「开始游戏」出发。": "Room ready — hit Start to deploy.", "已进房间，等房主点开始…": "In room — waiting for the host to start…", "幸存者": "Survivor", "阿什沃斯站": "Ashworth Station", "北行站台": "Northbound Platform", "集装箱货场": "Container Yard", "开阔场地": "Open lot", "守住站台": "Hold the platform", "列车进站": "Train arriving", "末班车": "Last train", "守好站台": "Guard the platform", "阿什沃斯街": "Ashworth Street", "站台还守得住，喘口气。": "The platform still holds. Catch your breath.", "操作被中断，站台在等你。": "Interrupted. The platform is waiting.", "站台安全": "Platform secured", "守住了": "You held", "末班车来了，而你依然站在站台上。": "The last train came — and you're still standing.", "站台失守": "Platform lost", "失去车站": "Station lost", "它们从车门涌入的速度，比你清剿的还快。": "They poured through the doors faster than you could clear them.", "守住货场": "Hold the yard", "敌人涌入": "Enemies incoming", "最后一波": "Final wave", "货场还守得住，喘口气。": "The yard still holds. Catch your breath.", "操作被中断，货场在等你。": "Interrupted. The yard is waiting.", "货场安全": "Yard secured", "最后一波退了，货场还在你手里。": "The final wave broke — the yard is yours.", "货场失守": "Yard lost", "失去货场": "Yard lost", "它们从四面围上来，比你清剿得还快。": "They closed in from all sides faster than you could clear them.", "守好货场": "Guard the yard", "开阔货场": "Open yard", "封闭站台：两轨床夹站台，柱阵切视线，两端漏斗收成 6 米口，纵深拉满的地铁巷战。": "Enclosed platform: two track beds flank the platform, pillars break sightlines, both ends funnel to 6 m — a deep subway firefight.", "集装箱货场：钢柜纵横切出十字通道，箱体与油桶当掩体，四面来怪，别被逼进死角。": "Container yard: steel boxes cut crossing lanes, containers and barrels are cover, enemies come from all sides — don't get cornered.", "自定义地图 · ": "Custom map · ", "无法启用 WEBGL": "WEBGL UNAVAILABLE", "这个浏览器开不了 WebGL，站台画不出来。换一个浏览器，或者打开硬件加速后重新加载。还是不行？来报个错：": "This browser can't start WebGL, so the station can't render. Try another browser, or enable hardware acceleration and reload. Still stuck? Report it:", "M9 手枪": "M9 Pistol", "1 手枪": "1 Pistol", "MK9 冲锋枪": "MK9 SMG", "2 冲锋枪": "2 SMG", "870 泵动": "870 Pump", "3 霰弹枪": "3 Shotgun", "爆头 +": "Headshot +", "勇猛": "Bravery", "+12% 武器伤害": "+12% weapon damage", "神射手": "Marksman", "+0.5 爆头倍率": "+0.5 headshot multiplier", "快装手": "Quickdraw", "-20% 换弹时间": "-20% reload time", "拾荒者": "Scavenger", "更多弹药掉落与补给": "More ammo drops & supplies", "飞毛腿": "Fleet-footed", "+10% 移动速度": "+10% move speed", "左拇指": "Left thumb", "右拇指": "Right thumb", "移动": "Move", "瞄准": "Aim", "开火": "Fire", "按住射击，拖动瞄准": "Hold to fire, drag to aim", "点击武器槽": "Tap a weapon slot", "转身": "Turn", "调头": "Turn around", "跳跃": "Jump", "换弹": "Reload", "重新装填": "Reload", "限时暂停": "Timed pause", "请横屏游玩": "Please rotate to landscape", "待命": "Standby", "轨道畅通": "Tracks clear", " 击杀 · ": " kills · ", "% 命中率": "% accuracy", "击杀": "Kills", "换弹中": "Reloading", "已暂停": "Paused", "继续": "Resume", "退出到标题": "Quit to title", "已挂起": "Suspended", "未消耗战术暂停": "Tactical pause not used", "获得徽章：": "Earned badge: ", "守住波次": "Waves held", "命中率": "Accuracy", "得分": "Score", "用时 ": "Time ", " · 最高分 ": " · Best ", "再次部署": "Deploy again", " · 新游戏+ ": " · New Game + ", "选择角色": "Choose character", "更换地图": "Change map", "地图": "Map", " · 更换": " · Change", "自由地图 · ": "Free map · ", "开放货场：集装箱与油桶是掩体，四面来怪，靠走位别被围死。选错地图随时点下方「更换」重挑。": "Open yard: containers and barrels are cover, enemies come from all sides — keep moving, don't get surrounded. Picked wrong? Hit Change below to reselect.", "联机组件未加载；刷新页面重试": "Networking component not loaded; refresh to retry", "连接凭据缺失": "Missing connection credentials", "连接失败：": "Connection failed: ", "已连接 · 房间 ": "Connected · Room ", "正在重连服务器…": "Reconnecting to server…", "网络错误：": "Network error: ", "连接超时，请重试": "Connection timed out, please retry", "正在建房…": "Creating room…", "返回异常": "Bad response", "建房失败：": "Failed to create room: ", "，请重试": " — please retry", "连接失败": "Connection failed", "房号不对，请核对": "Wrong room code, please check", "正在验证房间 ": "Validating room ", "房间不存在或已结束，核对房号": "Room doesn't exist or has ended — check the code", "加入失败：": "Failed to join: ", "房间就绪，把房号发给队友": "Room ready — send the code to teammates", "已加入 · 等待房主开始": "Joined · waiting for host to start", "浏览器不支持麦克风": "Browser doesn't support microphone", "对讲已静音": "Walkie-talkie muted", "浏览器不支持录音": "Browser doesn't support recording", "麦克风不可用": "Microphone unavailable", "录音初始化失败": "Recording init failed", "🎙 正在对讲…": "🎙 Talking…", "这段太长，没发出去": "Clip too long, not sent", "队友": "Teammate", " 对讲中": " talking", "机器人": "Bot", "死斗 · 先到 ": "Deathmatch · first to ", " 杀": " kills", "死斗开始": "Deathmatch started", "先到 ": "First to ", " 杀 · ": " kills · ", "死斗 · ": "Deathmatch · ", " · 先到 ": " · first to ", "重生": "Respawn", "出生保护 ": "Spawn protection ", "玩家": "Player", " 杀 / ": " kills / ", " 死": " deaths", "平局": "Draw", "你赢了": "You win", "对手": "Opponent", " 获胜": " wins", "死斗 · 对局结束": "Deathmatch · Match over", "命中率 ": "Accuracy ", "% · 时长 ": "% · Duration ", "再来一局": "Play again", "请求再来一局": "Request rematch", "已请求重开": "Rematch requested", "等房主开始新一局": "Waiting for host to start a new round", "阵亡": "You died", "约 ": "About ", " 秒后重生": "s to respawn", "阵亡 · ": "Dead · ", "s 后重生": "s to respawn", " 击杀 ": " eliminated ", "爆头": "HEADSHOT", "等待中…": "Waiting…", "房主": "Host", "队员": "Member", "当前没有角色 mod": "No character mods"};
+Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look"});
+Object.assign(__I18N_DICT,{"阿什沃斯站：联机合作": "Ashworth Station — Online Co-op"});
+var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
+var __I18N_TPL=[
+  [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
+  [/第 (\d+) 波/g,'Wave $1'],
+  [/下一波 (\d+) 秒/g,'Next wave in $1s'],
+  [/下一波 (\d+)/g,'Next wave $1'],
+  [/剩 (\d+)/g,'Left $1'],
+  [/(\d+) 秒后重生/g,'$1s to respawn'],
+  [/(\d+) 秒/g,'$1s'],
+  [/出生保护 ([\d.]+)/g,'Spawn protection $1'],
+  [/(\d+) 杀 \/ (\d+) 死/g,'$1 kills / $2 deaths'],
+  [/(\d+) 杀/g,'$1 kills'],
+  [/(\d+)% 命中率/g,'$1% accuracy'],
+  [/(\d+) 波/g,'Wave $1'],
+];
+function i18nTr(s){
+  if(LANG!=='en'||!s||!/[\u4e00-\u9fff]/.test(s))return s;
+  var d=__I18N_DICT[s];if(d!=null)return d;
+  var out=s;
+  for(var i=0;i<__I18N_KEYS.length;i++){var k=__I18N_KEYS[i];if(k&&out.indexOf(k)!==-1)out=out.split(k).join(__I18N_DICT[k]);}
+  for(var j=0;j<__I18N_TPL.length;j++)out=out.replace(__I18N_TPL[j][0],__I18N_TPL[j][1]);
+  return out;
+}
+function i18nNode(n){
+  if(LANG!=='en')return;
+  /* 语言切换按钮自身不翻译（否则「中文」会被字典里的「中」误伤成「Medium文」） */
+  var __root=(n.nodeType===1)?n:n.parentNode;
+  if(__root&&__root.closest&&__root.closest('#langSwitch'))return;
+  if(n.nodeType===3){var v=n.nodeValue;if(v&&/[\u4e00-\u9fff]/.test(v)){var t=i18nTr(v);if(t!==v)n.nodeValue=t;}return;}
+  if(n.nodeType===1){
+    var a=['placeholder','aria-label','title','alt'];
+    for(var i=0;i<a.length;i++){var val=n.getAttribute&&n.getAttribute(a[i]);if(val&&/[\u4e00-\u9fff]/.test(val)){var tv=i18nTr(val);if(tv!==val)n.setAttribute(a[i],tv);}}
+    if(n.childNodes)for(var c=0;c<n.childNodes.length;c++)i18nNode(n.childNodes[c]);
+  }
+}
+var __i18nObs=null;
+function i18nStart(){
+  try{i18nNode(document.body);}catch(e){}
+  if(window.MutationObserver&&!__i18nObs){
+    __i18nObs=new MutationObserver(function(muts){
+      for(var i=0;i<muts.length;i++){
+        var m=muts[i];
+        if(m.type==='characterData'){i18nNode(m.target);}
+        else if(m.type==='childList'){for(var k=0;k<m.addedNodes.length;k++)i18nNode(m.addedNodes[k]);}
+        else if(m.type==='attributes'&&m.target)i18nNode(m.target);
+      }
+      /* 启动台是后建的：每次 DOM 变更都尝试把语言按钮挂进 #launch（与语言无关，中英都跑） */
+      try{i18nMountSwitch();}catch(e){}
+    });
+    __i18nObs.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});
+  }
+  try{i18nMountSwitch();}catch(e){}
+}
+/* 语言切换：挂进启动台 #launch 的 .lwrap 顶部作为一行（flow 布局，不浮层），
+   因此竖屏/横屏都不会压住标题和说明文字；进入对局后 #launch 被移除，按钮随之消失，
+   绝不会遮挡游戏内 HUD（#score / #pauseBtn）。中英模式都无条件挂载。 */
+function i18nMountSwitch(){
+  var wrap=document.querySelector('#launch .lwrap');
+  var el=document.getElementById('langSwitch');
+  if(!wrap){ if(el&&el.parentNode)el.parentNode.removeChild(el); return; }
+  if(el){ if(el.parentNode!==wrap)wrap.insertBefore(el, wrap.firstChild); return; }
+  var b=document.createElement('div');b.id='langSwitch';
+  b.style.cssText='display:flex;gap:4px;align-self:flex-end;align-items:center;font-family:inherit;font-size:12px;letter-spacing:.06em;margin:2px 0 6px';
+  var cur=LANG;
+  function mk(v,txt){var e=document.createElement('button');e.type='button';e.textContent=txt;e.style.cssText='padding:5px 9px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,14,.7);color:#c4cad1;font-family:inherit;font-size:12px'+(v===cur?';border-color:#d9a441;color:#ffe6a8':'');e.onclick=function(){if(v!==cur)setLang(v);};return e;}
+  b.appendChild(mk('zh','中文'));b.appendChild(mk('en','EN'));
+  wrap.insertBefore(b, wrap.firstChild);
+}
+/* 自初始化 + 诊断钩子（probe 时可见） */
+try{
+  i18nStart();i18nMountSwitch();
+  window.__i18n={tr:i18nTr,start:i18nStart,mount:i18nMountSwitch,lang:function(){return LANG;},count:function(){return __I18N_KEYS.length;}};
+  try{if(LANG==='en')document.title=i18nTr(document.title);}catch(e){}
+}catch(e){try{console.warn('[i18n] self-init',e&&e.message);}catch(_){}}
+
 const SETUP_CSS = "#launch{position:fixed;inset:0;z-index:100000;overflow-y:auto;overscroll-behavior:contain;color:#f2f4f7;\n  font-family:\"Helvetica Neue\",Helvetica,Arial,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  background:radial-gradient(ellipse at 50% 0%,#131a24 0%,#080b10 55%,#04060a 100%);\n  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n#launch *{box-sizing:border-box}\n#launch .lwrap{width:min(1080px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column}\n#launch .ls-step{display:none;flex:1;flex-direction:column}\n#launch[data-step=\"1\"] .ls-step[data-step=\"1\"],\n#launch[data-step=\"2\"] .ls-step[data-step=\"2\"],\n#launch[data-step=\"3\"] .ls-step[data-step=\"3\"]{display:flex}\n#launch .brand{font-size:11.5px;font-weight:800;letter-spacing:.42em;text-indent:.42em;color:#d9a441;margin:8px 0 6px}\n#launch h1{font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:.14em;text-indent:.14em;margin:0 0 6px}\n#launch .lead{font-size:13.5px;line-height:1.7;color:#9aa1a9;margin:0 0 26px;max-width:60ch}\n#launch .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto 0}\n@media (max-width:980px){#launch .modes{grid-template-columns:1fr 1fr}}\n@media (max-width:760px){#launch .modes{grid-template-columns:1fr;gap:12px}}\n#launch .mode-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;\n  color:inherit;font-family:inherit;padding:26px 24px 22px;min-height:190px;border:1px solid rgba(255,255,255,.16);\n  background:linear-gradient(160deg,rgba(22,29,38,.95),rgba(8,11,15,.97));transition:border-color .15s,transform .1s,box-shadow .15s}\n#launch .mode-card:hover,#launch .mode-card:focus-visible{border-color:#d9a441;transform:translateY(-2px);outline:none;\n  box-shadow:0 16px 44px rgba(0,0,0,.55)}\n#launch .mc-no{font-size:11px;font-weight:800;letter-spacing:.3em;color:#6f767e}\n#launch .mc-name{font-size:clamp(21px,3.4vw,27px);font-weight:700;letter-spacing:.08em}\n#launch .mc-desc{font-size:13px;line-height:1.65;color:#aab1b9;flex:1}\n#launch .mc-go{font-size:12px;font-weight:800;letter-spacing:.22em;color:#d9a441;margin-top:6px}\n#launch .ls-foot{margin-top:auto;padding-top:26px;font-size:11px;letter-spacing:.12em;color:#5f666d;line-height:1.9}\n/* ---- step 2 ---- */\n#launch .cfg-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}\n#launch .cfg-back{align-self:center;flex:none;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:transparent;\n  color:#c4cad1;font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}\n#launch .cfg-back:hover{border-color:#d9a441;color:#d9a441}\n#launch .cfg-kick{font-size:11px;font-weight:800;letter-spacing:.3em;color:#d9a441}\n#launch .cfg-title{font-size:22px;font-weight:700;letter-spacing:.1em;margin:4px 0 0}\n#launch .cfg-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;margin-top:18px;align-items:start}\n@media (max-width:820px){#launch .cfg-body{grid-template-columns:1fr;gap:18px}}\n#launch .preview-img{position:relative;width:100%;aspect-ratio:16/9;background:#0a0e14;border:1px solid rgba(255,255,255,.14);overflow:hidden}\n#launch .preview-img img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.02)}\n#launch .preview-tag{position:absolute;left:10px;top:10px;padding:4px 9px;background:rgba(6,9,12,.72);\n  border:1px solid rgba(255,255,255,.16);font-size:10px;letter-spacing:.22em;color:#c4cad1}\n#launch .preview-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px}\n#launch .preview-meta b{font-size:19px;letter-spacing:.06em}\n#launch .preview-meta span{font-size:11px;letter-spacing:.16em;color:#8b929a}\n#launch .preview-blurb{font-size:13px;line-height:1.75;color:#b6bcc3;margin:8px 0 0;min-height:3.4em}\n#launch .maplist{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}\n#launch .mapbtn{padding:7px 10px;border:1px solid rgba(255,255,255,.16);background:#0a0e14;cursor:pointer;color:#c4cad1;font-family:inherit;text-align:left}\n#launch .mapbtn span{display:block;font-size:11.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}\n#launch .mapbtn:hover{border-color:rgba(217,164,65,.6)}\n#launch .mapbtn.on{border-color:#d9a441;box-shadow:inset 0 0 0 1px #d9a441}\n#launch .mapbtn.on span{color:#ffe6a8}\n#launch .opt-group{margin-bottom:18px}\n#launch .opt-label{font-size:11px;font-weight:800;letter-spacing:.26em;color:#8b929a;margin-bottom:9px}\n#launch .opts{display:flex;gap:8px;flex-wrap:wrap}\n#launch .opt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 13px;border:1px solid rgba(255,255,255,.16);\n  background:rgba(10,14,20,.6);color:#c4cad1;font-family:inherit;cursor:pointer;min-width:88px}\n#launch .opt b{font-size:13px;font-weight:700;letter-spacing:.08em}\n#launch .opt small{font-size:10.5px;letter-spacing:.02em;color:#7b828a}\n#launch .opt:hover{border-color:rgba(217,164,65,.55)}\n#launch .opt.on{border-color:#f2f4f7;background:#f2f4f7;color:#0b111c}\n#launch .opt.on small{color:#3d444c}\n#launch .opt.chip{padding:9px 15px;min-width:0;flex-direction:row;align-items:center;gap:7px}\n#launch .toggles{display:flex;gap:8px;flex-wrap:wrap}\n#launch .toggle{padding:9px 15px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,20,.6);color:#c4cad1;\n  font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}\n#launch .toggle.on{border-color:#d9a441;color:#ffe6a8}\n#launch .cfg-net{border-top:1px solid rgba(255,255,255,.1);padding-top:16px;display:none}\n#launch[data-mode=\"coop\"] .cfg-net,#launch[data-mode=\"dm\"] .cfg-net{display:block}\n#launch .net-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}\n#launch .net-intent{margin-bottom:10px}\n#launch .net-row>span{font-size:11.5px;letter-spacing:.16em;color:#8b929a;min-width:64px}\n#launch .cfg-input{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,20,.72);\n  color:#f2f4f7;font-family:inherit;font-size:13px;letter-spacing:.06em;outline:none;margin-bottom:8px}\n#launch .cfg-input:focus{border-color:#d9a441}\n#launch .cfg-input[hidden]{display:none}\n#launch .cfg-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}\n#launch .cfg-start{padding:14px 40px;border:1px solid #f2f4f7;background:#f2f4f7;color:#0b111c;font-family:inherit;\n  font-size:14px;font-weight:800;letter-spacing:.26em;text-indent:.26em;cursor:pointer;transition:background .12s}\n#launch .cfg-start:hover{background:#fff}\n#launch .cfg-tip{font-size:11.5px;letter-spacing:.08em;color:#7b828a;line-height:1.7}\n#launch .cfg-tip.bad{color:#ff8272}\n/* ---- step 3 ---- */\n#launch .ls-step[data-step=\"3\"]{align-items:center;justify-content:center;text-align:center;gap:14px}\n#launch .spinner{width:34px;height:34px;border:2px solid rgba(255,255,255,.18);border-top-color:#d9a441;border-radius:50%;\n  animation:lspin .9s linear infinite}\n@keyframes lspin{to{transform:rotate(360deg)}}\n#launch .loading-t{font-size:13px;letter-spacing:.3em;color:#c4cad1}\n#launch .cfg-room{display:none}\n#launch[data-room=\"1\"] .cfg-room{display:block}\n#launch .cfg-room{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}\n#launch .cfg-room .nl-btn{margin-top:8px;padding:10px 10px}\n#launch[data-room=\"1\"] .cfg-back{visibility:hidden;pointer-events:none}\n#launch .cfg-room .nl-roomhead{margin:4px 0 12px}\n#launch .cfg-room .nl-roomcode{font-size:13px;letter-spacing:.16em}\n#launch .cfg-room .nl-copy{padding:2px 8px;border:1px solid rgba(217,164,65,.45);background:transparent;color:#d9a441;font-family:inherit;font-size:11px;line-height:1.6;letter-spacing:.12em;cursor:pointer}\n#launch .cfg-room .nl-copy:hover{background:rgba(217,164,65,.12);border-color:#d9a441}\n#launch .cfg-room .nl-copy.done{background:#d9a441;color:#0b111c}\n#launch .cfg-room .nl-stat{margin:4px 0 10px}\n#launch .cfg-room #nl-wait{margin-top:12px}\n#launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}\n@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}}\n";
 
 function setupDefaults(){
@@ -1200,7 +1288,7 @@ function chooseSetup(){
       if(!chars.length) return '<span class="cfg-tip">当前没有角色 mod</span>';
       return chars.map(function(c){
         return '<button type="button" class="opt chip" data-opt="char" data-val="'+esc(c.id)+'">'+
-          '<b>'+esc(c.name||c.id)+'</b></button>';
+          '<b>'+esc((LANG==='en'&&c.nameEn)?c.nameEn:(c.name||c.id))+'</b></button>';
       }).join('');
     }
 
@@ -1293,6 +1381,7 @@ function chooseSetup(){
       '<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>'+
       '</div>';
     document.body.appendChild(root);
+    try{i18nMountSwitch();}catch(e){}
 
     var shot=root.querySelector('#cfgShot'), mtitle=root.querySelector('#cfgMapTitle'),
         msize=root.querySelector('#cfgMapSize'), mblurb=root.querySelector('#cfgMapBlurb'),
@@ -6010,7 +6099,7 @@ const Net={mode:'solo',room:'',pid:'',name:'幸存者',color:PLAYER_COLORS[0],
 const NETRP={};              // id -> {id,name,color,x,z,jy,yaw,hp,alive}
 /* 调试窗口：浏览器控制台 / 自动化测试里看房间状态与 avatar 图层用，不参与逻辑 */
 /* ---------- 角色选择（register API 产出的 characters，出生流程用）---------- */
-function charChoices(){return (BRIDGE.characters||[]).map(function(c){return {id:c.id,name:c.name};});}
+function charChoices(){return (BRIDGE.characters||[]).map(function(c){return {id:c.id,name:(LANG==='en'&&c.nameEn)?c.nameEn:c.name};});}
 function _charValid(id){return !!(id&&BRIDGE.charById(id));}
 function loadCharChoice(){
   try{var q=new URLSearchParams(location.search).get('char');if(_charValid(q))return q;}catch(e){}
@@ -6041,7 +6130,7 @@ function injectCharPicker(){
   box.appendChild(lab);
   chars.forEach(function(c){
     var b=document.createElement('button');
-    b.type='button';b.className='chip';b.setAttribute('data-char',c.id);b.textContent=c.name||c.id;
+    b.type='button';b.className='chip';b.setAttribute('data-char',c.id);b.textContent=(LANG==='en'&&c.nameEn)?c.nameEn:(c.name||c.id);
     box.appendChild(b);
   });
   elPanel.appendChild(box);
@@ -7517,6 +7606,7 @@ if(new URLSearchParams(location.search).get('probe')==='1'){
     charOptions:function(){return (BRIDGE.characters||[]).map(function(c){return c.id;});},setChar:function(id){return setChar(id);}};
 }
 requestAnimationFrame(frame);
+i18nStart();i18nMountSwitch();
 injectCharPicker();applyMapBranding();injectMapSwitch();
 }
 boot();

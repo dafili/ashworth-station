@@ -1,36 +1,40 @@
-# 阿什沃斯站：联机合作（Ashworth Station）
+# Ashworth Station — Co-op / Deathmatch (single-file browser FPS)
 
-单文件浏览器僵尸生存 FPS，three.js + WebGL，无构建步骤。
+A single-file browser zombie-survival FPS built with three.js + WebGL. No build step.
 
-**线上试玩：<https://siege.dafili.cn/demo/>**
+**Live demo: <https://siege.dafili.cn/demo/>**
 
-基于 [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station)（MIT）的改版；本仓库的 `main` 就是 `https://siege.dafili.cn/demo/` 当前部署的文件，逐字节一致。
+A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) (MIT). The `main` branch of this repo is byte-for-byte the file currently deployed at `https://siege.dafili.cn/demo/`.
 
-## 与上游的差别
+> 中文文档见 [`README.zh-CN.md`](README.zh-CN.md).
 
-- 中文界面，两张地图：Ashworth Station / Shipment
-- 最多 4 人联机合作（MQTT over WSS，见 `live.json` 的 `config.net`）
-- 参数后台 `admin/index.html`，读写 `live.json`
-- 手机触屏 HUD，竖屏出「请横屏游玩」遮罩
-- 页面版本戳 `build 20261219-3a2cc818`
+## Differences from upstream
 
-## 多方开发
+- Bilingual UI (English / 中文) with an in-game language switch; defaults from `navigator.language`
+- Two maps: Ashworth Station / Shipment
+- Up to 4-player online co-op (MQTT over WSS, see `config.net` in `live.json`)
+- Deathmatch mode (host-authoritative FFA) with optional AI bots
+- Config panel `admin/index.html` that reads/writes `live.json`
+- Mobile touch HUD with a "rotate to landscape" overlay
+- Page build stamp `build YYYYMMDD-xxxxxxxx`
 
-这个仓库给多个 agent/开发者并行改版用：`main` = 线上 `/demo/`，改版一律从 `main` 拉分支提 PR，不直推。约定见 `AGENTS.md`（最小 diff、分支命名、build 戳换新）。
+## Multi-agent development
 
-## 目录
+This repo is used by several agents/developers in parallel: `main` = the live `/demo/`, and every change goes through a branch + PR (never push to `main` directly). See `AGENTS.md` for the rules (minimum diff, branch naming, bumping the build stamp).
 
-| 路径 | 内容 |
+## Layout
+
+| Path | Contents |
 |---|---|
-| `AGENTS.md` | 多 agent 并行开发的约定 |
-| `index.html` | 游戏本体（单文件） |
-| `live.json` | 运行期配置：联机 / 平衡数值 / 角色 |
-| `admin/index.html` | 参数后台页面 |
-| `vendor/` | three.js、GLTFLoader、模型、许可 |
-| `tex/` | 贴图 |
-| `shots/` | 地图缩略图 |
-| `og-image.jpg` | 分享封面 |
+| `AGENTS.md` | Conventions for parallel multi-agent development |
+| `index.html` | The game itself (single file) |
+| `live.json` | Runtime config: networking / balance / characters |
+| `admin/index.html` | Config panel page |
+| `vendor/` | three.js, GLTFLoader, models, licenses |
+| `tex/` | Textures |
+| `shots/` | Map thumbnails |
+| `og-image.jpg` | Social share cover |
 
-## 许可
+## License
 
-MIT，见 `LICENSE`（上游版权归 AUAggy）；`vendor/LICENSE` 为 three.js 的许可。
+MIT, see `LICENSE` (upstream copyright AUAggy); `vendor/LICENSE` is the three.js license.
