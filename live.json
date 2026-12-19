@@ -13,6 +13,20 @@
    "snapHz": 8,
    "moveHz": 15
   },
+  "dm": {
+   "killsToWin": 15,
+   "timeLimit": 180,
+   "respawn": 3,
+   "protect": 2,
+   "snapHz": 18,
+   "countdown": 3,
+   "moveHz": 20,
+   "bots": 3,
+   "botDmg": 11,
+   "botSpeed": 3.4,
+   "botRange": 35,
+   "botFireInterval": 0.42
+  },
   "input": {
    "mouseSensitivity": 0.0022,
    "touchSensitivity": 0.0028
