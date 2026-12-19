@@ -815,6 +815,8 @@ function makeBridge(modkit) {
         botDmg: num(d.botDmg, 11),
         botSpeed: num(d.botSpeed, 3.4),
         botRange: num(d.botRange, 35),
+        botFireRange: num(d.botFireRange, 24),
+        botAimCone: num(d.botAimCone, 0.30),
         botFireInterval: num(d.botFireInterval, 0.42)
       };
     })(cfg.dm),
@@ -1145,7 +1147,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-693018c4';
+const DEMO_VER='build 20261219-f589b3c4';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -6846,14 +6848,16 @@ function netEnsureAvatar(id){
           const gsc=(1/(((Math.abs(ws.x)+Math.abs(ws.y)+Math.abs(ws.z))/3)||1))*0.60;
           handGun.scale.setScalar(gsc);
           handBone.add(handGun);
-          /* 枪口火光：三片交叠 + 关闭深度测试，保证从远处/暗处一眼看得到（原版 0.5 面片会贴在手侧、被手/枪挡掉） */
+          /* 枪口火光：三片小幅交叠 + 关闭深度测试（从远处也看得到）。尺寸要小：
+             枪挂在手骨下，最终世界缩放约 0.6，故局部 0.32≈0.19m，避免糊成一大团/竖直火舌像冲天。 */
           handFlashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
-          const fm1=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.85),handFlashMat);fm1.position.copy(built.muzzle);handGun.add(fm1);
-          const fm2=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.85),handFlashMat);fm2.position.copy(built.muzzle);fm2.rotation.y=Math.PI/2;handGun.add(fm2);
-          const fm3=new THREE.Mesh(new THREE.PlaneGeometry(0.55,0.55),handFlashMat);fm3.position.copy(built.muzzle);fm3.rotation.x=Math.PI/2;handGun.add(fm3);
-          /* 曳光：沿枪管(-Z)伸出的细长光束，只在开枪瞬间亮起，几帧内淡出 */
+          const fm1=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),handFlashMat);fm1.position.copy(built.muzzle);handGun.add(fm1);
+          const fm2=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),handFlashMat);fm2.position.copy(built.muzzle);fm2.rotation.y=Math.PI/2;handGun.add(fm2);
+          const fm3=new THREE.Mesh(new THREE.PlaneGeometry(0.20,0.20),handFlashMat);fm3.position.copy(built.muzzle);fm3.rotation.x=Math.PI/2;handGun.add(fm3);
+          /* 曳光：沿枪管(-Z)伸出的短光束（局部 3 ≈ 世界 1.8m），只在开枪瞬间亮起、几帧内淡出；
+             不要 14（≈8.4m 长条），否则看起来像一道冲天光柱。 */
           handTracerMat=new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
-          const TL=14,tg=new THREE.BoxGeometry(0.06,0.06,TL);tg.translate(0,0,-TL/2);
+          const TL=3,tg=new THREE.BoxGeometry(0.035,0.035,TL);tg.translate(0,0,-TL/2);
           const tm=new THREE.Mesh(tg,handTracerMat);tm.position.copy(built.muzzle);handGun.add(tm);
           /* 双手持枪姿要用的骨骼：肩 / 上臂 / 前臂 / 掌骨，左右各一套 */
           aimBones={shR:clone.getObjectByName('ShoulderR'),shL:clone.getObjectByName('ShoulderL'),
@@ -7204,12 +7208,16 @@ function dmHasLOS(ax,ay,az,bx,by,bz){
     _botRc.set(_botO,_botD);_botRc.far=dist+1;
     const hits=_botRc.intersectObjects(hitTargets,false);
     return !(hits.length&&hits[0].distance<dist-0.6);
-  }catch(e){return true;}
+  }catch(e){return false;}   /* 无法判定视线时视为「看不见」，绝不开枪 */
 }
 function dmBotTick(dt){
   if(!Net.isHost||DM.phase!=='playing')return;
   const now=performance.now();
   const SPD=DM_CFG.botSpeed||3.4, RANGE=DM_CFG.botRange||35, DMG=DM_CFG.botDmg||11, FI=DM_CFG.botFireInterval||0.42;
+  /* 开火判定比「移动追踪距离」更严：只在确实对准、且在合理交火距离内才开枪，
+     避免隔着大半张图（RANGE=35≈地图尺度）无休止地远距离连射。 */
+  const FRANGE=Math.min(RANGE, DM_CFG.botFireRange||24);
+  const AIM_CONE=(DM_CFG.botAimCone!=null?DM_CFG.botAimCone:0.30);   /* 约 17° 前向锥 */
   for(const id in BOTS){
     const p=NETRP[id];if(!p||!p.alive)continue;
     if(p.f>0)p.f=Math.max(0,p.f-dt);
@@ -7233,12 +7241,19 @@ function dmBotTick(dt){
     if(moved<step*0.35){p.strafeSign=-(p.strafeSign||1);c=MAP.clampPlayer(p.x-uz*(p.strafeSign)*step,p.z+ux*(p.strafeSign)*step,0.4);}
     p.x=c.x;p.z=c.z;p.jy=MAP.floorY(p.x,p.z)||0;
     p.fireCd=(p.fireCd==null?Math.random()*FI:p.fireCd)-dt;
-    if(dist<=RANGE&&p.fireCd<=0){
-      if(dmHasLOS(p.x,(p.jy||0)+1.4,p.z,tp.x||0,(tp.jy||0)+1.15,tp.z||0)){
+    if(dist<=FRANGE&&p.fireCd<=0){
+      /* 与目标前向夹角（归一化到 [-π,π]，避免 ±π 边界被误判成「没对准」） */
+      let aimErr=wantYaw-(p.yaw||0);
+      while(aimErr>Math.PI)aimErr-=TAU; while(aimErr<-Math.PI)aimErr+=TAU;
+      aimErr=Math.abs(aimErr);
+      if(aimErr<=AIM_CONE&&dmHasLOS(p.x,(p.jy||0)+1.4,p.z,tp.x||0,(tp.jy||0)+1.15,tp.z||0)){
+        /* 真的看得见、且已把枪口转向对手，才开火 */
         const head=Math.random()<0.08;
         dmDamage(tgt.id,DMG*(head?1.6:1),id,head,{x:ux,z:uz});
         p.f=0.12;
         p.fireCd=FI*(0.8+Math.random()*0.5);
+      }else if(aimErr>AIM_CONE){
+        /* 还没转向对手：不开枪，等对准 */
       }else{p.fireCd=0.25;p.strafeSign=-(p.strafeSign||1);}
     }
   }
@@ -7247,7 +7262,7 @@ function netSendBotMoves(){
   if(!Net.connected)return;
   for(const id in BOTS){
     const p=NETRP[id];if(!p)continue;
-    nPub(nTopic('mv/'+id),{i:id,n:p.name,c:p.color,x:+p.x.toFixed(2),z:+p.z.toFixed(2),j:+(p.jy||0).toFixed(2),yaw:+p.yaw.toFixed(2),f:(p.f>0?1:0)});
+    nPub(nTopic('mv/'+id),{i:id,n:p.name,c:p.color,x:+p.x.toFixed(2),z:+p.z.toFixed(2),j:+(p.jy||0).toFixed(2),yaw:+p.yaw.toFixed(2),f:((p.alive&&p.f>0)?1:0)});
   }
 }
 
@@ -7261,7 +7276,7 @@ function dmResetPlayer(id,protect){
   const p=NETRP[id];if(!p)return;
   const sp=BOTS[id]?dmPickSpawn(id):dmSpawnPoint(p.slot);
   const now=performance.now();
-  p.hp=100;p.alive=true;p.deadScored=false;p.respawnAt=0;
+  p.hp=100;p.alive=true;p.deadScored=false;p.respawnAt=0;p.f=0;
   p.protectUntil=now+protect*1000;
   p.x=sp.x;p.z=sp.z;p.jy=sp.y||0;p.yaw=sp.yaw||0;
   if(BOTS[id]){p.fireCd=Math.random()*0.8;p.reactAt=now+protect*1000+500;p.strafeSign=(Math.random()<0.5?-1:1);}
@@ -7340,7 +7355,7 @@ function dmKill(victim,killer,head){
   if(!Net.isHost||DM.phase!=='playing')return;
   const vp=NETRP[victim];
   if(!vp||vp.deadScored)return;
-  vp.deadScored=true;vp.hp=0;vp.alive=false;
+  vp.deadScored=true;vp.hp=0;vp.alive=false;vp.f=0;
   vp.respawnAt=performance.now()+(DM_CFG.respawn||3)*1000;
   DM.deaths[victim]=(DM.deaths[victim]||0)+1;
   if(killer&&killer!==victim)DM.scores[killer]=(DM.scores[killer]||0)+1;
@@ -7369,7 +7384,7 @@ function dmRespawnHost(id){
   const sp=dmPickSpawn(id);
   const protect=DM_CFG.protect||1.5;
   const now=performance.now();
-  p.hp=100;p.alive=true;p.deadScored=false;p.respawnAt=0;p.protectUntil=now+protect*1000;
+  p.hp=100;p.alive=true;p.deadScored=false;p.respawnAt=0;p.protectUntil=now+protect*1000;p.f=0;
   p.x=sp.x;p.z=sp.z;p.jy=sp.y||0;p.yaw=sp.yaw||0;
   if(BOTS[id]){p.fireCd=Math.random()*0.8;p.reactAt=now+protect*1000+500;p.strafeSign=(Math.random()<0.5?-1:1);}
   nPub(nTopic('ctl'),{s:'respawn',id:id,x:sp.x,z:sp.z,y:sp.y||0,yaw:sp.yaw||0,protect:protect});

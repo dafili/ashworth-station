@@ -25,7 +25,9 @@
    "botDmg": 11,
    "botSpeed": 3.4,
    "botRange": 35,
-   "botFireInterval": 0.42
+   "botFireInterval": 0.42,
+   "botFireRange": 24,
+   "botAimCone": 0.3
   },
   "input": {
    "mouseSensitivity": 0.0022,
