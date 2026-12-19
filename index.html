@@ -1147,7 +1147,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-505d900d';
+const DEMO_VER='build 20261219-c57e91b1';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1162,7 +1162,7 @@ var __I18N_DICT={"尸潮只有在你倒下时才会停下。守住站台，撑�
 Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look"});
 Object.assign(__I18N_DICT,{"阿什沃斯站：联机合作": "Ashworth Station — Online Co-op"});
 Object.assign(__I18N_DICT,{"联排后院": "Backyard","守住后院": "Hold the backyard","翻墙来了": "They're coming over the fence","最后一夜": "Last night","守好后院": "Guard the backyard","枫林后院": "Maple Row backyard","后院还守得住，喘口气。": "The backyard still holds. Catch your breath.","操作被中断，后院在等你。": "Interrupted. The backyard is waiting.","后院安全": "Backyard secured","最后一夜过去了，后院还是你的。": "The last night is over — the backyard is still yours.","后院失守": "Backyard lost","失去后院": "Backyard lost","它们翻过栅栏的速度，比你清剿得还快。": "They came over the fence faster than you could clear them.","联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。": "Row-house backyard: three picket fences with just three gates, a grill and picnic tables for cover, and the house wall at your back — close-quarters at dusk.","选错地图随时点下方「更换」重挑。": "Picked wrong? Hit Change below to reselect."});
-Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege","不抛弃不放弃": "Never abandon. Never give up."});
+Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege"});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
   [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
@@ -1301,7 +1301,6 @@ function chooseSetup(){
       '<section class="ls-step" data-step="1">'+
         '<div class="brand">SIEGE · 丧尸围城</div>'+
         '<h1>选择模式</h1>'+
-        '<p class="lead">不抛弃不放弃</p>'+
         '<div class="modes">'+
           '<button type="button" class="mode-card" data-pick-mode="solo">'+
             '<span class="mc-no">01</span><span class="mc-name">个人竞技</span>'+
