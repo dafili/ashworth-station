@@ -17,7 +17,7 @@ A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) 
 - Two maps: Ashworth Station / Shipment
 - Up to 4-player online co-op (MQTT over WSS, see `config.net` in `live.json`)
 - Deathmatch mode (host-authoritative FFA) with optional AI bots
-- Config panel `admin/index.html` that reads/writes `live.json`
+- Config panel `admin.html` that reads/writes `live.json`
 - Mobile touch HUD with a "rotate to landscape" overlay
 - Page build stamp `build YYYYMMDD-xxxxxxxx`
 
@@ -33,7 +33,7 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 | `index.html` | The game itself (single file) |
 | `2d.html` | The 2D endless build (`丧尸围城 2D 版`), self-contained |
 | `live.json` | Runtime config: networking / balance / characters |
-| `admin/index.html` | Config panel page |
+| `admin.html` | Config panel page |
 | `vendor/` | three.js, GLTFLoader, models, licenses |
 | `tex/` | Textures |
 | `shots/` | Map thumbnails |

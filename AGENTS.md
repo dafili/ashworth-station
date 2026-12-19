@@ -16,7 +16,7 @@ This repo is used by multiple people/agents developing in parallel. `main` is th
 
 ## Bilingual UI
 
-- The game ships a zh/en language switch. Player-facing strings live in a runtime i18n table inside `index.html`; `admin/index.html` has its own. When adding new UI text, add an English entry too, and verify English mode shows no leftover Chinese.
+- The game ships a zh/en language switch. Player-facing strings live in a runtime i18n table inside `index.html`; `admin.html` has its own. When adding new UI text, add an English entry too, and verify English mode shows no leftover Chinese.
 - `live.json` data-driven labels (character names) carry a `nameEn` field; keep the Chinese `name` working.
 
 ## Local verification
