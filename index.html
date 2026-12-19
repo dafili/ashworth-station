@@ -1147,7 +1147,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-c53ac232';
+const DEMO_VER='build 20261219-7e11k5a2';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -7855,7 +7855,7 @@ function netSendSnap(){
     dmPr={};const _now=performance.now();
     for(const id in NETRP){const p=NETRP[id];if(p.alive&&p.protectUntil&&p.protectUntil>_now)dmPr[id]=Math.ceil((p.protectUntil-_now)/100)/10;}
   }
-  nPub(nTopic('snap'),{h:Net.pid,e:arr,hp:hp,r:r,w:waveNum,s:score,st:wave.state,g:gameState,
+  nPub(nTopic('snap'),{h:Net.pid,e:arr,hp:hp,r:r,w:waveNum,s:score,k:stats.kills,st:wave.state,g:gameState,
     dm:DM.on?{sc:DM.scores,de:DM.deaths,tl:+Math.max(0,DM.timeLeft).toFixed(1),ph:DM.phase,mid:DM.mid,lim:DM.limit,pr:dmPr}:null,
     pk:pk,hfx:hfx,tr:[trainState.mode,+trainState.z.toFixed(2),+trainState.doorOpen.toFixed(2)],
     ex:[express.state==='run'?1:0,express.dir,+express.z.toFixed(1)]});
@@ -8010,7 +8010,9 @@ function netApplySnap(m){
     else if(np<=0)gameOver();
   }
   if(m.w!=null)waveNum=m.w;
-  if(m.s!=null){score=m.s;hudKills();}
+  if(m.k!=null)stats.kills=m.k|0;
+  if(m.s!=null)score=m.s;
+  if(m.s!=null||m.k!=null)hudKills();
 }
 /* client 敌人插值（替换本地的敌人 AI） */
 function netUpdateEnemies(dt){
