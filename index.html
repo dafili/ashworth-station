@@ -256,8 +256,113 @@
     #banner .bs{margin-top:7px;font-size:clamp(11px,2.4vh,14px);letter-spacing:.2em;text-indent:.2em}
   }
 </style>
+<style id="launch-style">
+#launch{position:fixed;inset:0;z-index:100000;overflow-y:auto;overscroll-behavior:contain;color:#f2f4f7;
+  font-family:"Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:radial-gradient(ellipse at 50% 0%,#131a24 0%,#080b10 55%,#04060a 100%);
+  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#launch *{box-sizing:border-box}
+#launch .lwrap{width:min(1080px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+#launch .ls-step{display:none;flex:1;flex-direction:column}
+#launch[data-step="1"] .ls-step[data-step="1"],
+#launch[data-step="2"] .ls-step[data-step="2"],
+#launch[data-step="3"] .ls-step[data-step="3"]{display:flex}
+#launch .brand{font-size:11.5px;font-weight:800;letter-spacing:.42em;text-indent:.42em;color:#d9a441;margin:8px 0 6px}
+#launch h1{font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:.14em;text-indent:.14em;margin:0 0 6px}
+#launch .lead{font-size:13.5px;line-height:1.7;color:#9aa1a9;margin:0 0 26px;max-width:60ch}
+#launch .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto 0}
+@media (max-width:980px){#launch .modes{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){#launch .modes{grid-template-columns:1fr;gap:12px}}
+#launch .mode-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;
+  color:inherit;font-family:inherit;padding:26px 24px 22px;min-height:190px;border:1px solid rgba(255,255,255,.16);
+  background:linear-gradient(160deg,rgba(22,29,38,.95),rgba(8,11,15,.97));transition:border-color .15s,transform .1s,box-shadow .15s}
+#launch .mode-card:hover,#launch .mode-card:focus-visible{border-color:#d9a441;transform:translateY(-2px);outline:none;
+  box-shadow:0 16px 44px rgba(0,0,0,.55)}
+#launch .mc-no{font-size:11px;font-weight:800;letter-spacing:.3em;color:#6f767e}
+#launch .mc-name{font-size:clamp(21px,3.4vw,27px);font-weight:700;letter-spacing:.08em}
+#launch .mc-desc{font-size:13px;line-height:1.65;color:#aab1b9;flex:1}
+#launch .mc-go{font-size:12px;font-weight:800;letter-spacing:.22em;color:#d9a441;margin-top:6px}
+#launch .ls-foot{margin-top:auto;padding-top:26px;font-size:11px;letter-spacing:.12em;color:#5f666d;line-height:1.9}
+/* ---- step 2 ---- */
+#launch .cfg-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}
+#launch .cfg-back{align-self:center;flex:none;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:transparent;
+  color:#c4cad1;font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}
+#launch .cfg-back:hover{border-color:#d9a441;color:#d9a441}
+#launch .cfg-kick{font-size:11px;font-weight:800;letter-spacing:.3em;color:#d9a441}
+#launch .cfg-title{font-size:22px;font-weight:700;letter-spacing:.1em;margin:4px 0 0}
+#launch .cfg-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;margin-top:18px;align-items:start}
+@media (max-width:820px){#launch .cfg-body{grid-template-columns:1fr;gap:18px}}
+#launch .preview-img{position:relative;width:100%;aspect-ratio:16/9;background:#0a0e14;border:1px solid rgba(255,255,255,.14);overflow:hidden}
+#launch .preview-img img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.02)}
+#launch .preview-tag{position:absolute;left:10px;top:10px;padding:4px 9px;background:rgba(6,9,12,.72);
+  border:1px solid rgba(255,255,255,.16);font-size:10px;letter-spacing:.22em;color:#c4cad1}
+#launch .preview-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px}
+#launch .preview-meta b{font-size:19px;letter-spacing:.06em}
+#launch .preview-meta span{font-size:11px;letter-spacing:.16em;color:#8b929a}
+#launch .preview-blurb{font-size:13px;line-height:1.75;color:#b6bcc3;margin:8px 0 0;min-height:3.4em}
+#launch .maplist{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#launch .mapbtn{padding:7px 10px;border:1px solid rgba(255,255,255,.16);background:#0a0e14;cursor:pointer;color:#c4cad1;font-family:inherit;text-align:left}
+#launch .mapbtn span{display:block;font-size:11.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+#launch .mapbtn:hover{border-color:rgba(217,164,65,.6)}
+#launch .mapbtn.on{border-color:#d9a441;box-shadow:inset 0 0 0 1px #d9a441}
+#launch .mapbtn.on span{color:#ffe6a8}
+#launch .opt-group{margin-bottom:18px}
+#launch .opt-label{font-size:11px;font-weight:800;letter-spacing:.26em;color:#8b929a;margin-bottom:9px}
+#launch .opts{display:flex;gap:8px;flex-wrap:wrap}
+#launch .opt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 13px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(10,14,20,.6);color:#c4cad1;font-family:inherit;cursor:pointer;min-width:88px}
+#launch .opt b{font-size:13px;font-weight:700;letter-spacing:.08em}
+#launch .opt small{font-size:10.5px;letter-spacing:.02em;color:#7b828a}
+#launch .opt:hover{border-color:rgba(217,164,65,.55)}
+#launch .opt.on{border-color:#f2f4f7;background:#f2f4f7;color:#0b111c}
+#launch .opt.on small{color:#3d444c}
+#launch .opt.chip{padding:9px 15px;min-width:0;flex-direction:row;align-items:center;gap:7px}
+#launch .toggles{display:flex;gap:8px;flex-wrap:wrap}
+#launch .toggle{padding:9px 15px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,20,.6);color:#c4cad1;
+  font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}
+#launch .toggle.on{border-color:#d9a441;color:#ffe6a8}
+#launch .cfg-net{border-top:1px solid rgba(255,255,255,.1);padding-top:16px;display:none}
+#launch[data-mode="coop"] .cfg-net,#launch[data-mode="dm"] .cfg-net{display:block}
+#launch .net-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+#launch .net-intent{margin-bottom:10px}
+#launch .net-row>span{font-size:11.5px;letter-spacing:.16em;color:#8b929a;min-width:64px}
+#launch .cfg-input{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,20,.72);
+  color:#f2f4f7;font-family:inherit;font-size:13px;letter-spacing:.06em;outline:none;margin-bottom:8px}
+#launch .cfg-input:focus{border-color:#d9a441}
+#launch .cfg-input[hidden]{display:none}
+#launch .cfg-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}
+#launch .cfg-start{padding:14px 40px;border:1px solid #f2f4f7;background:#f2f4f7;color:#0b111c;font-family:inherit;
+  font-size:14px;font-weight:800;letter-spacing:.26em;text-indent:.26em;cursor:pointer;transition:background .12s}
+#launch .cfg-start:hover{background:#fff}
+#launch .cfg-tip{font-size:11.5px;letter-spacing:.08em;color:#7b828a;line-height:1.7}
+#launch .cfg-tip.bad{color:#ff8272}
+/* ---- step 3 ---- */
+#launch .ls-step[data-step="3"]{align-items:center;justify-content:center;text-align:center;gap:14px}
+#launch .spinner{width:34px;height:34px;border:2px solid rgba(255,255,255,.18);border-top-color:#d9a441;border-radius:50%;
+  animation:lspin .9s linear infinite}
+@keyframes lspin{to{transform:rotate(360deg)}}
+#launch .loading-t{font-size:13px;letter-spacing:.3em;color:#c4cad1}
+#launch .cfg-room{display:none}
+#launch[data-room="1"] .cfg-room{display:block}
+#launch .cfg-room{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+#launch .cfg-room .nl-btn{margin-top:8px;padding:10px 10px}
+#launch[data-room="1"] .cfg-back{border-color:rgba(217,164,65,.55);color:#d9a441}
+#launch .cfg-room .nl-roomhead{margin:4px 0 12px}
+#launch .cfg-room .nl-roomcode{font-size:13px;letter-spacing:.16em}
+#launch .cfg-room .nl-copy{padding:2px 8px;border:1px solid rgba(217,164,65,.45);background:transparent;color:#d9a441;font-family:inherit;font-size:11px;line-height:1.6;letter-spacing:.12em;cursor:pointer}
+#launch .cfg-room .nl-copy:hover{background:rgba(217,164,65,.12);border-color:#d9a441}
+#launch .cfg-room .nl-copy.done{background:#d9a441;color:#0b111c}
+#launch .cfg-room .nl-stat{margin:4px 0 10px}
+#launch .cfg-room #nl-wait{margin-top:12px}
+#launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}
+@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}}
+
+</style>
 </head>
 <body class="booting">
+<!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
+     launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261219-69d36b37</span></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1264,7 +1369,6 @@ try{
   try{if(LANG==='en')document.title=i18nTr(document.title);}catch(e){}
 }catch(e){try{console.warn('[i18n] self-init',e&&e.message);}catch(_){}}
 
-const SETUP_CSS = "#launch{position:fixed;inset:0;z-index:100000;overflow-y:auto;overscroll-behavior:contain;color:#f2f4f7;\n  font-family:\"Helvetica Neue\",Helvetica,Arial,\"PingFang SC\",\"Microsoft YaHei\",sans-serif;\n  background:radial-gradient(ellipse at 50% 0%,#131a24 0%,#080b10 55%,#04060a 100%);\n  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}\n#launch *{box-sizing:border-box}\n#launch .lwrap{width:min(1080px,100%);margin:0 auto;min-height:100%;display:flex;flex-direction:column}\n#launch .ls-step{display:none;flex:1;flex-direction:column}\n#launch[data-step=\"1\"] .ls-step[data-step=\"1\"],\n#launch[data-step=\"2\"] .ls-step[data-step=\"2\"],\n#launch[data-step=\"3\"] .ls-step[data-step=\"3\"]{display:flex}\n#launch .brand{font-size:11.5px;font-weight:800;letter-spacing:.42em;text-indent:.42em;color:#d9a441;margin:8px 0 6px}\n#launch h1{font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:.14em;text-indent:.14em;margin:0 0 6px}\n#launch .lead{font-size:13.5px;line-height:1.7;color:#9aa1a9;margin:0 0 26px;max-width:60ch}\n#launch .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto 0}\n@media (max-width:980px){#launch .modes{grid-template-columns:1fr 1fr}}\n@media (max-width:760px){#launch .modes{grid-template-columns:1fr;gap:12px}}\n#launch .mode-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;\n  color:inherit;font-family:inherit;padding:26px 24px 22px;min-height:190px;border:1px solid rgba(255,255,255,.16);\n  background:linear-gradient(160deg,rgba(22,29,38,.95),rgba(8,11,15,.97));transition:border-color .15s,transform .1s,box-shadow .15s}\n#launch .mode-card:hover,#launch .mode-card:focus-visible{border-color:#d9a441;transform:translateY(-2px);outline:none;\n  box-shadow:0 16px 44px rgba(0,0,0,.55)}\n#launch .mc-no{font-size:11px;font-weight:800;letter-spacing:.3em;color:#6f767e}\n#launch .mc-name{font-size:clamp(21px,3.4vw,27px);font-weight:700;letter-spacing:.08em}\n#launch .mc-desc{font-size:13px;line-height:1.65;color:#aab1b9;flex:1}\n#launch .mc-go{font-size:12px;font-weight:800;letter-spacing:.22em;color:#d9a441;margin-top:6px}\n#launch .ls-foot{margin-top:auto;padding-top:26px;font-size:11px;letter-spacing:.12em;color:#5f666d;line-height:1.9}\n/* ---- step 2 ---- */\n#launch .cfg-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}\n#launch .cfg-back{align-self:center;flex:none;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:transparent;\n  color:#c4cad1;font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}\n#launch .cfg-back:hover{border-color:#d9a441;color:#d9a441}\n#launch .cfg-kick{font-size:11px;font-weight:800;letter-spacing:.3em;color:#d9a441}\n#launch .cfg-title{font-size:22px;font-weight:700;letter-spacing:.1em;margin:4px 0 0}\n#launch .cfg-body{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;margin-top:18px;align-items:start}\n@media (max-width:820px){#launch .cfg-body{grid-template-columns:1fr;gap:18px}}\n#launch .preview-img{position:relative;width:100%;aspect-ratio:16/9;background:#0a0e14;border:1px solid rgba(255,255,255,.14);overflow:hidden}\n#launch .preview-img img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(1.02)}\n#launch .preview-tag{position:absolute;left:10px;top:10px;padding:4px 9px;background:rgba(6,9,12,.72);\n  border:1px solid rgba(255,255,255,.16);font-size:10px;letter-spacing:.22em;color:#c4cad1}\n#launch .preview-meta{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px}\n#launch .preview-meta b{font-size:19px;letter-spacing:.06em}\n#launch .preview-meta span{font-size:11px;letter-spacing:.16em;color:#8b929a}\n#launch .preview-blurb{font-size:13px;line-height:1.75;color:#b6bcc3;margin:8px 0 0;min-height:3.4em}\n#launch .maplist{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}\n#launch .mapbtn{padding:7px 10px;border:1px solid rgba(255,255,255,.16);background:#0a0e14;cursor:pointer;color:#c4cad1;font-family:inherit;text-align:left}\n#launch .mapbtn span{display:block;font-size:11.5px;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}\n#launch .mapbtn:hover{border-color:rgba(217,164,65,.6)}\n#launch .mapbtn.on{border-color:#d9a441;box-shadow:inset 0 0 0 1px #d9a441}\n#launch .mapbtn.on span{color:#ffe6a8}\n#launch .opt-group{margin-bottom:18px}\n#launch .opt-label{font-size:11px;font-weight:800;letter-spacing:.26em;color:#8b929a;margin-bottom:9px}\n#launch .opts{display:flex;gap:8px;flex-wrap:wrap}\n#launch .opt{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px 13px;border:1px solid rgba(255,255,255,.16);\n  background:rgba(10,14,20,.6);color:#c4cad1;font-family:inherit;cursor:pointer;min-width:88px}\n#launch .opt b{font-size:13px;font-weight:700;letter-spacing:.08em}\n#launch .opt small{font-size:10.5px;letter-spacing:.02em;color:#7b828a}\n#launch .opt:hover{border-color:rgba(217,164,65,.55)}\n#launch .opt.on{border-color:#f2f4f7;background:#f2f4f7;color:#0b111c}\n#launch .opt.on small{color:#3d444c}\n#launch .opt.chip{padding:9px 15px;min-width:0;flex-direction:row;align-items:center;gap:7px}\n#launch .toggles{display:flex;gap:8px;flex-wrap:wrap}\n#launch .toggle{padding:9px 15px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,20,.6);color:#c4cad1;\n  font-family:inherit;font-size:12px;letter-spacing:.14em;cursor:pointer}\n#launch .toggle.on{border-color:#d9a441;color:#ffe6a8}\n#launch .cfg-net{border-top:1px solid rgba(255,255,255,.1);padding-top:16px;display:none}\n#launch[data-mode=\"coop\"] .cfg-net,#launch[data-mode=\"dm\"] .cfg-net{display:block}\n#launch .net-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}\n#launch .net-intent{margin-bottom:10px}\n#launch .net-row>span{font-size:11.5px;letter-spacing:.16em;color:#8b929a;min-width:64px}\n#launch .cfg-input{width:100%;padding:10px 12px;border:1px solid rgba(255,255,255,.18);background:rgba(10,14,20,.72);\n  color:#f2f4f7;font-family:inherit;font-size:13px;letter-spacing:.06em;outline:none;margin-bottom:8px}\n#launch .cfg-input:focus{border-color:#d9a441}\n#launch .cfg-input[hidden]{display:none}\n#launch .cfg-foot{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:22px;border-top:1px solid rgba(255,255,255,.1)}\n#launch .cfg-start{padding:14px 40px;border:1px solid #f2f4f7;background:#f2f4f7;color:#0b111c;font-family:inherit;\n  font-size:14px;font-weight:800;letter-spacing:.26em;text-indent:.26em;cursor:pointer;transition:background .12s}\n#launch .cfg-start:hover{background:#fff}\n#launch .cfg-tip{font-size:11.5px;letter-spacing:.08em;color:#7b828a;line-height:1.7}\n#launch .cfg-tip.bad{color:#ff8272}\n/* ---- step 3 ---- */\n#launch .ls-step[data-step=\"3\"]{align-items:center;justify-content:center;text-align:center;gap:14px}\n#launch .spinner{width:34px;height:34px;border:2px solid rgba(255,255,255,.18);border-top-color:#d9a441;border-radius:50%;\n  animation:lspin .9s linear infinite}\n@keyframes lspin{to{transform:rotate(360deg)}}\n#launch .loading-t{font-size:13px;letter-spacing:.3em;color:#c4cad1}\n#launch .cfg-room{display:none}\n#launch[data-room=\"1\"] .cfg-room{display:block}\n#launch .cfg-room{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}\n#launch .cfg-room .nl-btn{margin-top:8px;padding:10px 10px}\n#launch[data-room=\"1\"] .cfg-back{border-color:rgba(217,164,65,.55);color:#d9a441}\n#launch .cfg-room .nl-roomhead{margin:4px 0 12px}\n#launch .cfg-room .nl-roomcode{font-size:13px;letter-spacing:.16em}\n#launch .cfg-room .nl-copy{padding:2px 8px;border:1px solid rgba(217,164,65,.45);background:transparent;color:#d9a441;font-family:inherit;font-size:11px;line-height:1.6;letter-spacing:.12em;cursor:pointer}\n#launch .cfg-room .nl-copy:hover{background:rgba(217,164,65,.12);border-color:#d9a441}\n#launch .cfg-room .nl-copy.done{background:#d9a441;color:#0b111c}\n#launch .cfg-room .nl-stat{margin:4px 0 10px}\n#launch .cfg-room #nl-wait{margin-top:12px}\n#launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}\n@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}}\n";
 
 function setupDefaults(){
   var D={mode:'solo',map:null,diff:'easy',quality:'high',muted:false,reducedEffects:false,char:null,
@@ -1304,9 +1408,14 @@ function chooseSetup(){
     }
     if(D.char&&BRIDGE.charById&&!BRIDGE.charById(D.char)&&BRIDGE.defaultCharacter)D.char=BRIDGE.defaultCharacter.id;
 
-    var st=document.createElement('style'); st.id='launch-style'; st.textContent=SETUP_CSS;
-    document.head.appendChild(st);
-    var root=document.createElement('div'); root.id='launch'; root.setAttribute('data-step','1'); root.setAttribute('data-mode',D.mode);
+    /* CSS 已在 <head> 的 <style id="launch-style"> 里，首帧就能画；这里只在缺失时兜底建一个空壳（close() 仍要移除它） */
+    var st=document.getElementById('launch-style');
+    if(!st){ st=document.createElement('style'); st.id='launch-style'; document.head.appendChild(st); }
+    /* 首屏骨架已在 HTML 里预渲染，优先复用，避免再等一次 innerHTML 解析 */
+    var root=document.getElementById('launch'), preStep1=null;
+    if(root) preStep1=root.querySelector('.lwrap > .ls-step[data-step="1"]');
+    if(!root){ root=document.createElement('div'); root.id='launch'; }
+    root.setAttribute('data-step','1'); root.setAttribute('data-mode',D.mode);
 
     function thumb(id){ return 'shots/'+String(id).replace(/[^a-z0-9_-]/gi,'')+'.jpg'; }
     function mapButtons(){
@@ -1323,9 +1432,8 @@ function chooseSetup(){
       }).join('');
     }
 
-    root.innerHTML=
-      '<div class="lwrap">'+
-      '<section class="ls-step" data-step="1">'+
+    /* 三步模板拆成三段：S1 可能已在静态 HTML 里画好（见 keepPre 分支） */
+    var S1='<section class="ls-step" data-step="1">'+
         '<div class="brand">SIEGE · 丧尸围城</div>'+
         '<h1>选择模式</h1>'+
         '<div class="modes">'+
@@ -1343,8 +1451,8 @@ function chooseSetup(){
             '<span class="mc-go">进入死斗</span></button>'+
         '</div>'+
         '<div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">'+esc(DEMO_VER)+'</span></div>'+
-      '</section>'+
-      '<section class="ls-step" data-step="2">'+
+      '</section>';
+    var S2='<section class="ls-step" data-step="2">'+
         '<header class="cfg-head">'+
           '<button type="button" class="cfg-back" data-act="back">← 模式</button>'+
           '<div><div class="cfg-kick" id="cfgModeKick">个人竞技</div><h2 class="cfg-title">战前配置</h2></div>'+
@@ -1412,10 +1520,19 @@ function chooseSetup(){
           '<span class="cfg-tip" id="cfgTip">点开始直接进站，不再多一步。</span>'+
           '<span class="ver-stamp" id="verStamp2" style="margin-left:auto">'+esc(DEMO_VER)+'</span>'+
         '</footer>'+
-      '</section>'+
-      '<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>'+
-      '</div>';
-    document.body.appendChild(root);
+      '</section>';
+    var S3='<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>';
+    var keepPre=!!preStep1&&((cfgd&&cfgd.killsToWin)||15)===15;
+    try{window.__launchPreBuilt=keepPre?1:0;}catch(e){}
+    if(keepPre){
+      var wrapEl=root.querySelector('.lwrap');
+      if(!wrapEl){ wrapEl=document.createElement('div'); wrapEl.className='lwrap'; root.appendChild(wrapEl); }
+      var vsEl=root.querySelector('#verStamp'); if(vsEl)vsEl.textContent=DEMO_VER;
+      wrapEl.insertAdjacentHTML('beforeend',S2+S3);
+    }else{
+      root.innerHTML='<div class="lwrap">'+S1+S2+S3+'</div>';
+    }
+    if(!root.parentNode)document.body.appendChild(root);
     try{document.body.classList.remove('booting');}catch(e){}
     try{i18nMountSwitch();}catch(e){}
 
