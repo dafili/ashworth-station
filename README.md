@@ -2,9 +2,12 @@
 
 A single-file browser zombie-survival FPS built with three.js + WebGL. No build step.
 
-**Live demo: <https://siege.dafili.cn/demo/>**
+**Live demo: <https://siege.dafili.cn/>**
 
-A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) (MIT). The `main` branch of this repo is byte-for-byte the file currently deployed at `https://siege.dafili.cn/demo/`.
+**2D endless build (丧尸围城 2D 版): <https://siege.dafili.cn/2d.html>**
+
+A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) (MIT). The `main` branch of this repo is byte-for-byte what is deployed at `https://siege.dafili.cn/`
+(`index.html`) and `https://siege.dafili.cn/2d.html` (`2d.html`).
 
 > 中文文档见 [`README.zh-CN.md`](README.zh-CN.md).
 
@@ -20,7 +23,7 @@ A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) 
 
 ## Multi-agent development
 
-This repo is used by several agents/developers in parallel: `main` = the live `/demo/`, and every change goes through a branch + PR (never push to `main` directly). See `AGENTS.md` for the rules (minimum diff, branch naming, bumping the build stamp).
+This repo is used by several agents/developers in parallel: `main` = the live `/`, and every change goes through a branch + PR (never push to `main` directly). See `AGENTS.md` for the rules (minimum diff, branch naming, bumping the build stamp).
 
 ## Layout
 
@@ -28,6 +31,7 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 |---|---|
 | `AGENTS.md` | Conventions for parallel multi-agent development |
 | `index.html` | The game itself (single file) |
+| `2d.html` | The 2D endless build (`丧尸围城 2D 版`), self-contained |
 | `live.json` | Runtime config: networking / balance / characters |
 | `admin/index.html` | Config panel page |
 | `vendor/` | three.js, GLTFLoader, models, licenses |
