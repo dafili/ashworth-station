@@ -354,15 +354,15 @@
 #launch .cfg-room .nl-copy.done{background:#d9a441;color:#0b111c}
 #launch .cfg-room .nl-stat{margin:4px 0 10px}
 #launch .cfg-room #nl-wait{margin-top:12px}
-#launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}
-@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}.ls-alt{margin:.55rem 0 0;font-size:12px;line-height:1.4}.ls-alt a{color:inherit;opacity:.62;text-decoration:none;border-bottom:1px dotted currentColor}.ls-alt a:hover{opacity:1}}
+#launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}#launch .ls-alt{margin:.5rem 0 0;font-size:11px;letter-spacing:.12em;line-height:1.9;color:#5f666d}#launch .ls-alt a{color:#8a939c;text-decoration:none;border-bottom:1px dotted currentColor}#launch .ls-alt a:hover{color:#f2f4f7}
+@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}}
 
 </style>
 </head>
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-572a07f3</span></div><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版 →</a></p></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-bdb880b4</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版 →</a></p></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1260,7 +1260,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261220-572a07f3';
+const DEMO_VER='build 20261220-bdb880b4';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1450,8 +1450,9 @@ function chooseSetup(){
             '<span class="mc-desc">2–4 人真人混战，先到 '+((cfgd&&cfgd.killsToWin)||15)+' 杀或限时结束。无僵尸，只看枪法。</span>'+
             '<span class="mc-go">进入死斗</span></button>'+
         '</div>'+
-        '<div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">'+esc(DEMO_VER)+'</span></div>'+
+        '<div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">'+esc(DEMO_VER)+'</span>'+
         '<p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版 →</a></p>'+
+        '</div>'+
       '</section>';
     var S2='<section class="ls-step" data-step="2">'+
         '<header class="cfg-head">'+
