@@ -421,7 +421,7 @@ body.touch #pttBtn.on{transform:scale(.96)}
 
 
 <script>
-window.__MODKIT_EMBED__ = {"config.json": {"$comment": "运行时配置：联机 / 输入 / 地图 / 画质。改这里不用碰代码。dev 版由 dev-mp.html 启动时 fetch 覆盖游戏内默认值。map.dimensions=地图维度 prefab（zMin/zMax/plat/wallX/ceil/bed/rNear/rFar）；map.train=车厢（carLen/cars）。缺省值必须与 _cur_mp.html 原始常量一致。","version": 1,"net": {"brokerUrl": "wss://siege.dafili.cn/mqtt","topicRoot": "awmp1","maxPlayers": 4,"snapHz": 8,"moveHz": 15},"input": {"mouseSensitivity": 0.0022,"touchSensitivity": 0.0028},"map": {"dimensions": {"zMin": -42,"zMax": 42,"plat": 6.5,"wallX": 15.0,"ceil": 4.6,"bed": -1.25,"rNear": 8.4,"rFar": 11.7},"train": {"carLen": 17,"cars": 3}},"voice": {"enabled": true,"maxSeconds": 15,"bitrate": 24000,"minMs": 260}},"balance.json": {"$comment": "数值表：玩家 / 波次 / 武器 / 敌人。纯标量；pos/ads 这类 THREE.Vector3 留在代码里（JSON 表达不了向量），只覆盖标量字段。","version": 1,"player": {"moveSpeed": 4.5,"sprint": 1.62},"waves": {"finalWave": 15},"weapons": {"pistol": {"dmg": 38,"rpm": 330,"mag": 15,"reserve": 120,"maxReserve": 180,"spread": 0.006,"adsSpread": 0.0016,"pellets": 1,"reload": 1.35,"adsFov": 62,"kick": 0.1,"pitch": 0.85,"yawK": 0.35,"tracerSpeed": 210,"hs": 2.9},"smg": {"dmg": 21,"rpm": 820,"mag": 32,"reserve": 280,"maxReserve": 400,"spread": 0.019,"adsSpread": 0.008,"pellets": 1,"reload": 1.85,"adsFov": 57,"kick": 0.055,"pitch": 0.42,"yawK": 0.28,"tracerSpeed": 230,"hs": 2.2},"shotgun": {"dmg": 19,"rpm": 78,"mag": 6,"reserve": 48,"maxReserve": 80,"spread": 0.075,"adsSpread": 0.046,"pellets": 9,"reload": 2.6,"adsFov": 60,"kick": 0.2,"pitch": 2.1,"yawK": 0.7,"tracerSpeed": 170,"hs": 1.7}},"enemies": {"walker": {"hp": 100,"spd": 1.55,"scale": 0.92,"dmg": 7,"reach": 1.95,"pts": 100,"gap": 1.05,"wind": 0.24},"runner": {"hp": 66,"spd": 3.35,"scale": 0.82,"dmg": 6,"reach": 1.85,"pts": 150,"gap": 0.85,"wind": 0.18},"crawler": {"hp": 58,"spd": 2.55,"scale": 0.95,"dmg": 9,"reach": 1.6,"pts": 180,"gap": 0.95,"wind": 0.18},"brute": {"hp": 420,"spd": 1.15,"scale": 1.32,"dmg": 18,"reach": 2.35,"pts": 400,"gap": 1.35,"wind": 0.34},"conductor": {"hp": 750,"spd": 1.0,"scale": 1.85,"dmg": 24,"reach": 2.7,"pts": 1500,"gap": 1.2,"wind": 0.34}}},"mods/index.json": {"$comment": "已启用 mod 清单。加一个 mod = 在 mods/ 下建目录 + 这里加 id。空数组 = 不加载任何 mod（纯默认）。","version": 1,"mods": ["example-hardcore","demo-map","character-ranger"]},"mods/example-hardcore/manifest.json": {"id": "example-hardcore","name": "范例·硬核难度","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例数据 mod：清一色改数值，不碰代码。武器略伤、敌人更耐打、末班车延长到 20 波。用来验证 patch 覆盖链路。","patch": "patch.json"},"mods/example-hardcore/patch.json": {"$comment": "只覆盖想改的字段，其余沿用 balance.json。武器手枪伤害 38→30（更难），所有敌人血 +50%，末班车 15→20 波。","balance": {"waves": {"finalWave": 20},"weapons": {"pistol": {"dmg": 30}},"enemies": {"walker": {"hp": 150},"runner": {"hp": 99},"crawler": {"hp": 87},"brute": {"hp": 630},"conductor": {"hp": 1125}}}},"mods/demo-map/manifest.json": {"id": "demo-map","name": "范例·站台加宽","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例地图 mod：只改 config.map.dimensions，不动代码。站台半宽 6.5→6.8、天花高 4.6→5.2，用来证明地图 prefab 维度真的从 MODKIT.config 读入并重塑几何。","patch": "patch.json"},"mods/demo-map/patch.json": {"$comment": "只覆盖想改的地图维度字段，其余沿用 config.json。站台加宽、天花抬高，并把纵向从 ±42 拉长到 ±50（验证 zMin/zMax 真重塑 + 出生点 Z_MAX-12 相对化不把玩家甩进墙）。","config": {"map": {"dimensions": {"plat": 6.8,"ceil": 5.2,"zMin": -50,"zMax": 50}}}},"mods/character-ranger/manifest.json": {"id": "character-ranger","name": "范例·角色（绿衫/灰衫）","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "角色 mod 骨架范例：不改代码、不碰 patch，靠 register API 注册角色定义。每个角色用标准骨架 humanoid-v1 + 调色板 + model.targetH；引擎按 targetH 自动归一化模型尺寸（bbox→缩放/居中/落地），mod 作者不用算缩放。","register": "characters.json"},"mods/character-ranger/characters.json": {"$comment": "角色定义示例。字段全部可选，缺省由 mod-core.normalizeCharacter 补齐。skeleton=humanoid-v1（骨名与 survivor 一致）；model.targetH=目标身高，引擎按 nativeH 自动算缩放/居中/落地；palette 决定身体配色，队色仍染地环+名牌。","characters": [{"id": "ranger","name": "绿衫","skeleton": "humanoid-v1","defaultColor": "#3f7d3a","model": {"url": "./vendor/survivor.glb","targetH": 1.82},"palette": {"shirt": "#3f7d3a","skin": "#e8bd98","pants": "#2b2f26","boot": "#14171b"}},{"id": "medic","name": "灰衫","skeleton": "humanoid-v1","defaultColor": "#d8dde3","model": {"url": "./vendor/survivor.glb","targetH": 1.78},"palette": {"shirt": "#d8dde3","skin": "#f0c9a8","pants": "#8a2f2f","boot": "#1a1c1f"}}]}};
+window.__MODKIT_EMBED__ = {"config.json": {"$comment": "运行时配置：联机 / 输入 / 地图 / 画质。改这里不用碰代码。dev 版由 dev-mp.html 启动时 fetch 覆盖游戏内默认值。map.dimensions=地图维度 prefab（zMin/zMax/plat/wallX/ceil/bed/rNear/rFar）；map.train=车厢（carLen/cars）。缺省值必须与 _cur_mp.html 原始常量一致。","version": 1,"net": {"brokerUrl": "wss://siege.dafili.cn/mqtt","topicRoot": "awmp1","maxPlayers": 4,"snapHz": 8,"moveHz": 15},"input": {"mouseSensitivity": 0.0022,"touchSensitivity": 0.0062},"map": {"dimensions": {"zMin": -42,"zMax": 42,"plat": 6.5,"wallX": 15.0,"ceil": 4.6,"bed": -1.25,"rNear": 8.4,"rFar": 11.7},"train": {"carLen": 17,"cars": 3}},"voice": {"enabled": true,"maxSeconds": 15,"bitrate": 24000,"minMs": 260}},"balance.json": {"$comment": "数值表：玩家 / 波次 / 武器 / 敌人。纯标量；pos/ads 这类 THREE.Vector3 留在代码里（JSON 表达不了向量），只覆盖标量字段。","version": 1,"player": {"moveSpeed": 4.5,"sprint": 1.62},"waves": {"finalWave": 15},"weapons": {"pistol": {"dmg": 38,"rpm": 330,"mag": 15,"reserve": 120,"maxReserve": 180,"spread": 0.006,"adsSpread": 0.0016,"pellets": 1,"reload": 1.35,"adsFov": 62,"kick": 0.1,"pitch": 0.85,"yawK": 0.35,"tracerSpeed": 210,"hs": 2.9},"smg": {"dmg": 21,"rpm": 820,"mag": 32,"reserve": 280,"maxReserve": 400,"spread": 0.019,"adsSpread": 0.008,"pellets": 1,"reload": 1.85,"adsFov": 57,"kick": 0.055,"pitch": 0.42,"yawK": 0.28,"tracerSpeed": 230,"hs": 2.2},"shotgun": {"dmg": 19,"rpm": 78,"mag": 6,"reserve": 48,"maxReserve": 80,"spread": 0.075,"adsSpread": 0.046,"pellets": 9,"reload": 2.6,"adsFov": 60,"kick": 0.2,"pitch": 2.1,"yawK": 0.7,"tracerSpeed": 170,"hs": 1.7}},"enemies": {"walker": {"hp": 100,"spd": 1.55,"scale": 0.92,"dmg": 7,"reach": 1.95,"pts": 100,"gap": 1.05,"wind": 0.24},"runner": {"hp": 66,"spd": 3.35,"scale": 0.82,"dmg": 6,"reach": 1.85,"pts": 150,"gap": 0.85,"wind": 0.18},"crawler": {"hp": 58,"spd": 2.55,"scale": 0.95,"dmg": 9,"reach": 1.6,"pts": 180,"gap": 0.95,"wind": 0.18},"brute": {"hp": 420,"spd": 1.15,"scale": 1.32,"dmg": 18,"reach": 2.35,"pts": 400,"gap": 1.35,"wind": 0.34},"conductor": {"hp": 750,"spd": 1.0,"scale": 1.85,"dmg": 24,"reach": 2.7,"pts": 1500,"gap": 1.2,"wind": 0.34}}},"mods/index.json": {"$comment": "已启用 mod 清单。加一个 mod = 在 mods/ 下建目录 + 这里加 id。空数组 = 不加载任何 mod（纯默认）。","version": 1,"mods": ["example-hardcore","demo-map","character-ranger"]},"mods/example-hardcore/manifest.json": {"id": "example-hardcore","name": "范例·硬核难度","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例数据 mod：清一色改数值，不碰代码。武器略伤、敌人更耐打、末班车延长到 20 波。用来验证 patch 覆盖链路。","patch": "patch.json"},"mods/example-hardcore/patch.json": {"$comment": "只覆盖想改的字段，其余沿用 balance.json。武器手枪伤害 38→30（更难），所有敌人血 +50%，末班车 15→20 波。","balance": {"waves": {"finalWave": 20},"weapons": {"pistol": {"dmg": 30}},"enemies": {"walker": {"hp": 150},"runner": {"hp": 99},"crawler": {"hp": 87},"brute": {"hp": 630},"conductor": {"hp": 1125}}}},"mods/demo-map/manifest.json": {"id": "demo-map","name": "范例·站台加宽","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例地图 mod：只改 config.map.dimensions，不动代码。站台半宽 6.5→6.8、天花高 4.6→5.2，用来证明地图 prefab 维度真的从 MODKIT.config 读入并重塑几何。","patch": "patch.json"},"mods/demo-map/patch.json": {"$comment": "只覆盖想改的地图维度字段，其余沿用 config.json。站台加宽、天花抬高，并把纵向从 ±42 拉长到 ±50（验证 zMin/zMax 真重塑 + 出生点 Z_MAX-12 相对化不把玩家甩进墙）。","config": {"map": {"dimensions": {"plat": 6.8,"ceil": 5.2,"zMin": -50,"zMax": 50}}}},"mods/character-ranger/manifest.json": {"id": "character-ranger","name": "范例·角色（绿衫/灰衫）","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "角色 mod 骨架范例：不改代码、不碰 patch，靠 register API 注册角色定义。每个角色用标准骨架 humanoid-v1 + 调色板 + model.targetH；引擎按 targetH 自动归一化模型尺寸（bbox→缩放/居中/落地），mod 作者不用算缩放。","register": "characters.json"},"mods/character-ranger/characters.json": {"$comment": "角色定义示例。字段全部可选，缺省由 mod-core.normalizeCharacter 补齐。skeleton=humanoid-v1（骨名与 survivor 一致）；model.targetH=目标身高，引擎按 nativeH 自动算缩放/居中/落地；palette 决定身体配色，队色仍染地环+名牌。","characters": [{"id": "ranger","name": "绿衫","skeleton": "humanoid-v1","defaultColor": "#3f7d3a","model": {"url": "./vendor/survivor.glb","targetH": 1.82},"palette": {"shirt": "#3f7d3a","skin": "#e8bd98","pants": "#2b2f26","boot": "#14171b"}},{"id": "medic","name": "灰衫","skeleton": "humanoid-v1","defaultColor": "#d8dde3","model": {"url": "./vendor/survivor.glb","targetH": 1.78},"palette": {"shirt": "#d8dde3","skin": "#f0c9a8","pants": "#8a2f2f","boot": "#1a1c1f"}}]}};
 </script>
 
 <script>
@@ -824,7 +824,7 @@ function makeBridge(modkit) {
     /* 输入 */
     moveSpeed: num(p.moveSpeed, 4.5),
     sensitivity: num(inp.mouseSensitivity, 0.0022),
-    touchSensitivity: num(inp.touchSensitivity, 0.0028),
+    touchSensitivity: num(inp.touchSensitivity, 0.0062),
 
     /* 波次 */
     finalWave: num(waves.finalWave, 15),
@@ -1147,7 +1147,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-61dbc48c';
+const DEMO_VER='build 20261219-7bc020db';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1159,7 +1159,7 @@ const LANG=(function(){
 })();
 function setLang(l){try{localStorage.setItem('ashworthLang',l);}catch(e){}location.reload();}
 var __I18N_DICT={"尸潮只有在你倒下时才会停下。守住站台，撑到第 15 波末班车把车厢里的它们全吐出来。清掉第 15 波即可获得徽章。你的最高分就是纪录。": "The horde only stops when you fall. Hold the platform until the 15th wave — the last train — empties everything inside onto you. Clear wave 15 to earn a badge. Your best score is the record.", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak", "难度": "Difficulty", "舒适选项": "Comfort options", "新游戏+ ": "New Game + ", "/5 徽章": "/5 badges", "暂无徽章": "No badges yet", "个竞技": "Solo", "SIEGE · 阿什沃斯站": "SIEGE · Ashworth Station", "选择模式": "Choose mode", "两轨床夹一条站台，柱阵切视线，两端漏斗各收成 6 米口——一群东西从两头压上来。先挑怎么打：独自守点、拉人一起扛，还是真人混战。": "Two track beds flank a single platform, pillars break line of sight, and both ends funnel down to a 6 m mouth — a horde presses in from both sides. Pick how you fight: hold out alone, bring friends, or go player-vs-player.", "个人竞技": "Solo Survival", "团队合作": "Co-op", "死斗竞技": "Deathmatch", "孤身守站，波次一波比一波狠。适合先摸清地图和手感。": "Hold the station alone; each wave hits harder. Great for learning the map and the feel.", "2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。": "2–4 players online, host-as-server over this site's relay. Create a room and send the code to teammates.", "2–4 人真人混战，先到 ": "2–4 player free-for-all. First to ", " 杀或限时结束。无僵尸，只看枪法。": " kills or until time runs out. No zombies — pure gunplay.", "单人开始 →": "Start solo →", "组队开始 →": "Team up →", "进入死斗 →": "Enter deathmatch →", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br>": "WASD move · Mouse aim · LMB fire · R reload · ESC pause<br>Mobile: drag left half to move · drag right half to look · tap to fire<br>", "← 模式": "← Mode", "战前配置": "Loadout", "场景预览": "Map preview", "容错高，先熟悉地图": "Forgiving; learn the map", "英雄": "Hero", "数值更凶，敌人更多": "Tougher numbers, more enemies", "画质": "Quality", "高": "High", "中": "Medium", "低": "Low", "原生分辨率 + 抗锯齿": "Native resolution + AA", "1 倍渲染，稳住帧": "1x render, steady FPS", "省电，弱机/手机首选": "Low power; best on weak/phone", "声音与特效": "Sound & FX", "静音": "Mute", "减弱特效": "Reduce FX", "角色": "Character", "机器人（死斗）": "Bots (Deathmatch)", "纯真人": "Humans only", "少量": "A few", "混战": "Brawl", "热闹": "Busy", "房间": "Room", "创建房间": "Create room", "加入房间": "Join room", "房号（6 位，加入时填）": "Room code (6 chars, to join)", "你的代号（最多 8 字）": "Your name (max 8)", "房号": "Room code", "复制房号": "Copy room code", "复制": "Copy", "已复制": "Copied", "等待房主开始…": "Waiting for host to start…", "离开房间": "Leave room", "开始游戏": "Start game", "点开始直接进站，不再多一步。": "Hit start to deploy — no extra steps.", "载入战场…": "Loading battlefield…", "正在加入房间…": "Joining room…", "正在创建房间…": "Creating room…", "点「开始游戏」建房或进房，房号和队友就在这页出现。": "Hit Start to create or join; the code and teammates appear on this page.", "死斗同样建房/进房；开局后先到 ": "Deathmatch also creates/joins a room; once started, first to ", " 杀或时间到，分数最高者胜。": " kills or when time ends, highest score wins.", "地图已载入，改模式请刷新页面": "Map already loaded — refresh to change mode", "地图已在载入时锁定，换图请刷新页面": "Map is locked after load — refresh to switch maps", "已在房间中，改设置先点「离开房间」": "You're in a room — leave it before changing settings", "地图/难度/画质已在载入时锁定，改动请刷新页面": "Map/difficulty/quality are locked after load — refresh to change", "加入房间要填房号（≥4 位）。": "Enter a room code to join (≥4 chars).", "房间已就绪，再点「开始游戏」出发。": "Room ready — hit Start to deploy.", "已进房间，等房主点开始…": "In room — waiting for the host to start…", "幸存者": "Survivor", "阿什沃斯站": "Ashworth Station", "北行站台": "Northbound Platform", "集装箱货场": "Container Yard", "开阔场地": "Open lot", "守住站台": "Hold the platform", "列车进站": "Train arriving", "末班车": "Last train", "守好站台": "Guard the platform", "阿什沃斯街": "Ashworth Street", "站台还守得住，喘口气。": "The platform still holds. Catch your breath.", "操作被中断，站台在等你。": "Interrupted. The platform is waiting.", "站台安全": "Platform secured", "守住了": "You held", "末班车来了，而你依然站在站台上。": "The last train came — and you're still standing.", "站台失守": "Platform lost", "失去车站": "Station lost", "它们从车门涌入的速度，比你清剿的还快。": "They poured through the doors faster than you could clear them.", "守住货场": "Hold the yard", "敌人涌入": "Enemies incoming", "最后一波": "Final wave", "货场还守得住，喘口气。": "The yard still holds. Catch your breath.", "操作被中断，货场在等你。": "Interrupted. The yard is waiting.", "货场安全": "Yard secured", "最后一波退了，货场还在你手里。": "The final wave broke — the yard is yours.", "货场失守": "Yard lost", "失去货场": "Yard lost", "它们从四面围上来，比你清剿得还快。": "They closed in from all sides faster than you could clear them.", "守好货场": "Guard the yard", "开阔货场": "Open yard", "封闭站台：两轨床夹站台，柱阵切视线，两端漏斗收成 6 米口，纵深拉满的地铁巷战。": "Enclosed platform: two track beds flank the platform, pillars break sightlines, both ends funnel to 6 m — a deep subway firefight.", "集装箱货场：钢柜纵横切出十字通道，箱体与油桶当掩体，四面来怪，别被逼进死角。": "Container yard: steel boxes cut crossing lanes, containers and barrels are cover, enemies come from all sides — don't get cornered.", "自定义地图 · ": "Custom map · ", "无法启用 WEBGL": "WEBGL UNAVAILABLE", "这个浏览器开不了 WebGL，站台画不出来。换一个浏览器，或者打开硬件加速后重新加载。还是不行？来报个错：": "This browser can't start WebGL, so the station can't render. Try another browser, or enable hardware acceleration and reload. Still stuck? Report it:", "M9 手枪": "M9 Pistol", "1 手枪": "1 Pistol", "MK9 冲锋枪": "MK9 SMG", "2 冲锋枪": "2 SMG", "870 泵动": "870 Pump", "3 霰弹枪": "3 Shotgun", "爆头 +": "Headshot +", "勇猛": "Bravery", "+12% 武器伤害": "+12% weapon damage", "神射手": "Marksman", "+0.5 爆头倍率": "+0.5 headshot multiplier", "快装手": "Quickdraw", "-20% 换弹时间": "-20% reload time", "拾荒者": "Scavenger", "更多弹药掉落与补给": "More ammo drops & supplies", "飞毛腿": "Fleet-footed", "+10% 移动速度": "+10% move speed", "左拇指": "Left thumb", "右拇指": "Right thumb", "移动": "Move", "瞄准": "Aim", "开火": "Fire", "按住射击，拖动瞄准": "Hold to fire, drag to aim", "点击武器槽": "Tap a weapon slot", "转身": "Turn", "调头": "Turn around", "跳跃": "Jump", "换弹": "Reload", "重新装填": "Reload", "限时暂停": "Timed pause", "请横屏游玩": "Please rotate to landscape", "待命": "Standby", "轨道畅通": "Tracks clear", " 击杀 · ": " kills · ", "% 命中率": "% accuracy", "击杀": "Kills", "换弹中": "Reloading", "已暂停": "Paused", "继续": "Resume", "退出到标题": "Quit to title", "已挂起": "Suspended", "未消耗战术暂停": "Tactical pause not used", "获得徽章：": "Earned badge: ", "守住波次": "Waves held", "命中率": "Accuracy", "得分": "Score", "用时 ": "Time ", " · 最高分 ": " · Best ", "再次部署": "Deploy again", " · 新游戏+ ": " · New Game + ", "选择角色": "Choose character", "更换地图": "Change map", "地图": "Map", " · 更换": " · Change", "自由地图 · ": "Free map · ", "开放货场：集装箱与油桶是掩体，四面来怪，靠走位别被围死。选错地图随时点下方「更换」重挑。": "Open yard: containers and barrels are cover, enemies come from all sides — keep moving, don't get surrounded. Picked wrong? Hit Change below to reselect.", "联机组件未加载；刷新页面重试": "Networking component not loaded; refresh to retry", "连接凭据缺失": "Missing connection credentials", "连接失败：": "Connection failed: ", "已连接 · 房间 ": "Connected · Room ", "正在重连服务器…": "Reconnecting to server…", "网络错误：": "Network error: ", "连接超时，请重试": "Connection timed out, please retry", "正在建房…": "Creating room…", "返回异常": "Bad response", "建房失败：": "Failed to create room: ", "，请重试": " — please retry", "连接失败": "Connection failed", "房号不对，请核对": "Wrong room code, please check", "正在验证房间 ": "Validating room ", "房间不存在或已结束，核对房号": "Room doesn't exist or has ended — check the code", "加入失败：": "Failed to join: ", "房间就绪，把房号发给队友": "Room ready — send the code to teammates", "已加入 · 等待房主开始": "Joined · waiting for host to start", "浏览器不支持麦克风": "Browser doesn't support microphone", "对讲已静音": "Walkie-talkie muted", "浏览器不支持录音": "Browser doesn't support recording", "麦克风不可用": "Microphone unavailable", "录音初始化失败": "Recording init failed", "🎙 正在对讲…": "🎙 Talking…", "这段太长，没发出去": "Clip too long, not sent", "队友": "Teammate", " 对讲中": " talking", "机器人": "Bot", "死斗 · 先到 ": "Deathmatch · first to ", " 杀": " kills", "死斗开始": "Deathmatch started", "先到 ": "First to ", " 杀 · ": " kills · ", "死斗 · ": "Deathmatch · ", " · 先到 ": " · first to ", "重生": "Respawn", "出生保护 ": "Spawn protection ", "玩家": "Player", " 杀 / ": " kills / ", " 死": " deaths", "平局": "Draw", "你赢了": "You win", "对手": "Opponent", " 获胜": " wins", "死斗 · 对局结束": "Deathmatch · Match over", "命中率 ": "Accuracy ", "% · 时长 ": "% · Duration ", "再来一局": "Play again", "请求再来一局": "Request rematch", "已请求重开": "Rematch requested", "等房主开始新一局": "Waiting for host to start a new round", "阵亡": "You died", "约 ": "About ", " 秒后重生": "s to respawn", "阵亡 · ": "Dead · ", "s 后重生": "s to respawn", " 击杀 ": " eliminated ", "爆头": "HEADSHOT", "等待中…": "Waiting…", "房主": "Host", "队员": "Member", "当前没有角色 mod": "No character mods"};
-Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look"});
+Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look", "触屏灵敏度": "Touch sensitivity", "按住开火自动连发并辅助瞄准": "Hold fire to auto-fire with aim assist"});
 Object.assign(__I18N_DICT,{"阿什沃斯站：联机合作": "Ashworth Station — Online Co-op"});
 Object.assign(__I18N_DICT,{"联排后院": "Backyard","守住后院": "Hold the backyard","翻墙来了": "They're coming over the fence","最后一夜": "Last night","守好后院": "Guard the backyard","枫林后院": "Maple Row backyard","后院还守得住，喘口气。": "The backyard still holds. Catch your breath.","操作被中断，后院在等你。": "Interrupted. The backyard is waiting.","后院安全": "Backyard secured","最后一夜过去了，后院还是你的。": "The last night is over — the backyard is still yours.","后院失守": "Backyard lost","失去后院": "Backyard lost","它们翻过栅栏的速度，比你清剿得还快。": "They came over the fence faster than you could clear them.","联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。": "Row-house backyard: three picket fences with just three gates, a grill and picnic tables for cover, and the house wall at your back — close-quarters at dusk.","选错地图随时点下方「更换」重挑。": "Picked wrong? Hit Change below to reselect."});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege"});
@@ -1242,13 +1242,14 @@ const SETUP_CSS = "#launch{position:fixed;inset:0;z-index:100000;overflow-y:auto
 
 function setupDefaults(){
   var D={mode:'solo',map:null,diff:'easy',quality:'high',muted:false,reducedEffects:false,char:null,
-         name:'',intent:'create',code:'',bots:3};
+         sens:'med',name:'',intent:'create',code:'',bots:3};
   function ls(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lj(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
   var d=ls('ashworthDiff'); if(d==='0')D.diff='hero';
   var q=ls('ashworthQuality'); if(q==='high'||q==='medium'||q==='low')D.quality=q;
   var p=lj('ashworthPrefs'); if(p&&typeof p==='object'){ if(typeof p.muted==='boolean')D.muted=p.muted; if(typeof p.reducedEffects==='boolean')D.reducedEffects=p.reducedEffects; }
   var c=ls('ashworthChar'); if(c)D.char=c;
+  var sn=ls('ashworthSens'); if(sn==='low'||sn==='med'||sn==='high')D.sens=sn;
   var m0=ls('ashworthMode'); if(m0==='coop'||m0==='dm')D.mode=m0;
   var n=lj('ashworthNet'); if(n&&typeof n==='object'){ if(typeof n.name==='string')D.name=n.name; if(n.intent==='join')D.intent='join'; if(typeof n.code==='string')D.code=n.code; if(Number.isInteger(n.bots))D.bots=n.bots; }
   return D;
@@ -1339,6 +1340,11 @@ function chooseSetup(){
               '<button type="button" class="opt" data-opt="quality" data-val="medium"><b>中</b><small>1 倍渲染，稳住帧</small></button>'+
               '<button type="button" class="opt" data-opt="quality" data-val="low"><b>低</b><small>省电，弱机/手机首选</small></button>'+
             '</div></div>'+
+            '<div class="opt-group"><div class="opt-label">触屏灵敏度</div><div class="opts">'+
+              '<button type="button" class="opt" data-opt="sens" data-val="low"><b>低</b></button>'+
+              '<button type="button" class="opt" data-opt="sens" data-val="med"><b>中</b></button>'+
+              '<button type="button" class="opt" data-opt="sens" data-val="high"><b>高</b></button>'+
+            '</div></div>'+
             '<div class="opt-group"><div class="opt-label">声音与特效</div><div class="toggles">'+
               '<button type="button" class="toggle" data-opt="muted" data-val="1">静音</button>'+
               '<button type="button" class="toggle" data-opt="reducedEffects" data-val="1">减弱特效</button>'+
@@ -1403,6 +1409,7 @@ function chooseSetup(){
         if(k==='diff')on=(D.diff===v); else if(k==='quality')on=(D.quality===v);
         else if(k==='char')on=(D.char===v); else if(k==='intent')on=(D.intent===v);
         else if(k==='muted')on=D.muted; else if(k==='reducedEffects')on=D.reducedEffects;
+        else if(k==='sens')on=(D.sens===v);
         else if(k==='bots')on=(String(D.bots)===v);
         b.classList.toggle('on',!!on);
       });
@@ -1444,7 +1451,7 @@ function chooseSetup(){
         if(root.getAttribute('data-room')==='1'){ fail('已在房间中，改设置先点「离开房间」'); return; }
         if(booted&&(k==='diff'||k==='quality'||k==='char')){ fail('地图/难度/画质已在载入时锁定，改动请刷新页面'); return; }
         if(k==='muted')D.muted=!D.muted; else if(k==='reducedEffects')D.reducedEffects=!D.reducedEffects;
-        else if(k==='diff')D.diff=v; else if(k==='quality')D.quality=v; else if(k==='char')D.char=v;
+        else if(k==='sens')D.sens=v; else if(k==='diff')D.diff=v; else if(k==='quality')D.quality=v; else if(k==='char')D.char=v;
         else if(k==='intent')D.intent=v; else if(k==='bots')D.bots=parseInt(v,10)||0;
         if(tip)tip.classList.remove('bad'); paint(); return;
       }
@@ -1460,6 +1467,7 @@ function chooseSetup(){
       function sw(k,v){try{localStorage.setItem(k,v);}catch(e){}}
       sw('ashworthDiff',D.diff==='hero'?'0':'1');
       sw('ashworthQuality',D.quality);
+      sw('ashworthSens',D.sens||'med');
       if(D.char)sw('ashworthChar',D.char);
       sw('ashworthMode',D.mode);
       try{localStorage.setItem('ashworthPrefs',JSON.stringify({muted:!!D.muted,reducedEffects:!!D.reducedEffects}));}catch(e){}
@@ -6350,15 +6358,27 @@ function fire(){
     }
     _dir.addScaledVector(_right,sx).addScaledVector(_upv,sy).normalize();
     if(touchMode){
-      let bestE=null,bd=0.992;
+      let bx=0,by=0,bz=0,has=false,bd=0.985;
       for(const e of enemies){
         if(e.dead)continue;
-        _av.set(e.pos.x,e.pos.y+e.aimY*e.scale,e.pos.z).sub(_o).normalize();
+        const ey=e.pos.y+e.aimY*e.scale;
+        _av.set(e.pos.x,ey,e.pos.z).sub(_o).normalize();
         const d=_av.dot(_dir);
-        if(d>bd){bd=d;bestE=e;}
+        if(d>bd){bd=d;has=true;bx=e.pos.x;by=ey;bz=e.pos.z;}
       }
-      if(bestE){_av.set(bestE.pos.x,bestE.pos.y+bestE.aimY*bestE.scale,bestE.pos.z).sub(_o).normalize();
-        _dir.lerp(_av,0.55).normalize();}
+      if(DM.on){
+        const nowP=performance.now();
+        for(const id in NETRP){
+          if(id===Net.pid)continue;
+          const p=NETRP[id];if(!p||!p.alive)continue;
+          if(p.protectUntil&&nowP<p.protectUntil)continue;
+          const py=(p.jy||0)+1.3,px=p.x||0,pz=p.z||0;
+          _av.set(px,py,pz).sub(_o).normalize();
+          const d=_av.dot(_dir);
+          if(d>bd){bd=d;has=true;bx=px;by=py;bz=pz;}
+        }
+      }
+      if(has){_av.set(bx,by,bz).sub(_o).normalize();_dir.lerp(_av,0.65).normalize();}
     }
 
     stats.shots++;waveShots++;
@@ -6507,6 +6527,48 @@ function updateWeapon(dt){
 
 /* ============================================================== MOVEMENT */
 let MOVE_SPD=BRIDGE.moveSpeed||4.5;const SPRINT=1.62,ACCEL=52,FRICTION=11;
+/* 触屏辅助瞄准：按住开火时把准星缓缓吸向准星前锥内最近的目标（僵尸 / 死斗对手）。
+   只做小角度修正；玩家正在主动拖视角时减弱吸附，避免抢拇指控制权。 */
+function touchAimAssist(dt){
+  if(!touchMode||gameState!=='playing'||(!touch.fire&&!firing))return;
+  if(DM.on&&DM.dead)return;
+  if(player.hp<=0)return;
+  const eyeY=EYE+player.y;
+  const cp=Math.cos(player.pitch);
+  const fwdX=-Math.sin(player.yaw)*cp, fwdY=Math.sin(player.pitch), fwdZ=-Math.cos(player.yaw)*cp;
+  let bx=0,by=0,bz=0,has=false,best=0.978;
+  const consider=(x,y,z)=>{
+    let dx=x-player.pos.x,dy=y-eyeY,dz=z-player.pos.z;
+    const len=Math.hypot(dx,dy,dz);if(len<0.5||len>34)return;
+    dx/=len;dy/=len;dz/=len;
+    const dot=fwdX*dx+fwdY*dy+fwdZ*dz;
+    if(dot>best){best=dot;has=true;bx=x;by=y;bz=z;}
+  };
+  for(let i=0;i<enemies.length;i++){
+    const e=enemies[i];if(e.dead)continue;
+    consider(e.pos.x,e.pos.y+e.aimY*e.scale,e.pos.z);
+  }
+  if(DM.on){
+    const now=performance.now();
+    for(const id in NETRP){
+      if(id===Net.pid)continue;
+      const p=NETRP[id];if(!p||!p.alive)continue;
+      if(p.protectUntil&&now<p.protectUntil)continue;
+      consider(p.x||0,(p.jy||0)+1.3,p.z||0);
+    }
+  }
+  if(!has)return;
+  if(!dmHasLOS(player.pos.x,eyeY,player.pos.z,bx,by,bz))return;
+  const dx=bx-player.pos.x,dz=bz-player.pos.z,dy=by-eyeY;
+  const wantYaw=Math.atan2(-dx,-dz);
+  const wantPitch=Math.atan2(dy,Math.hypot(dx,dz));
+  let ey=wantYaw-player.yaw;ey=Math.atan2(Math.sin(ey),Math.cos(ey));
+  const ep=wantPitch-player.pitch;
+  const dragging=(performance.now()-(touch.lastAt||0))<140;
+  const k=1-Math.exp(-(dragging?2.5:7)*dt);
+  player.yaw+=ey*k;
+  player.pitch=clamp(player.pitch+ep*k,-1.35,1.35);
+}
 function updatePlayer(dt){
   /* 视角旋转只由输入事件驱动（指针锁相对位移 / 触控相对位移 / 兜底相对位移），
      帧循环里不再按鼠标绝对坐标每帧累积偏航。旧版在此用 fbX/fbY 持续转向：
@@ -6598,6 +6660,7 @@ function updatePlayer(dt){
 
   player.shake=Math.max(0,player.shake-dt*1.6);
   const motion=prefs.reducedEffects?0:1,sh=player.shake*motion;
+  touchAimAssist(dt);
 
   camera.position.set(
     player.pos.x+Math.sin(player.bob)*0.028*player.bobAmt*motion+rand(-sh,sh)*0.12,
@@ -6937,10 +7000,13 @@ const touchMode=isTouch;
 if(isTouch)document.body.classList.add('touch');
 let lastTouchT=0;
 const touch={joyId:-1,joyOn:false,joyX:0,joyZ:0,joyMag:0,joyCX:0,joyCY:0,
-             lookId:-1,lastLx:0,lastLy:0,fire:false,jump:false};
+             lookId:-1,lastLx:0,lastLy:0,lastAt:0,fire:false,jump:false};
 const joyEl=document.getElementById('joy'), joyK=document.getElementById('joyK');
 const JOY_R=70;
-const TSENS=BRIDGE.touchSensitivity||0.0028;   // touch look sensitivity
+const TOUCH_SENS_BASE=BRIDGE.touchSensitivity||0.0062;   // touch look sensitivity
+const TOUCH_SENS_MUL={low:0.65,med:1,high:1.45};
+let TSENS=TOUCH_SENS_BASE;
+try{TSENS*=TOUCH_SENS_MUL[localStorage.getItem('ashworthSens')||'med']||1;}catch(e){}
 function joyReset(){
   touch.joyId=-1;touch.joyOn=false;touch.joyX=0;touch.joyZ=0;touch.joyMag=0;
   joyK.style.transform='translate(-50%,-50%)';
@@ -6980,6 +7046,7 @@ window.addEventListener('pointerdown',e=>{
   } else if(touch.lookId===-1){
     touch.lookId=e.pointerId;
     touch.lastLx=e.clientX;touch.lastLy=e.clientY;
+    if(canvasEl.setPointerCapture)try{canvasEl.setPointerCapture(e.pointerId);}catch(_){}
   }
 },false);
 window.addEventListener('pointermove',e=>{
@@ -6993,7 +7060,7 @@ window.addEventListener('pointermove',e=>{
     touch.joyMag=Math.min(1,d/JOY_R);touch.joyOn=true;
   } else if(e.pointerId===touch.lookId){
     const dx=e.clientX-touch.lastLx, dy=e.clientY-touch.lastLy;
-    touch.lastLx=e.clientX;touch.lastLy=e.clientY;
+    touch.lastLx=e.clientX;touch.lastLy=e.clientY;touch.lastAt=performance.now();
     player.yaw-=dx*TSENS;
     player.pitch=clamp(player.pitch-dy*TSENS,-1.35,1.35);
     lookDX+=dx*0.0016;lookDY+=dy*0.0016;
@@ -7016,6 +7083,7 @@ window.addEventListener('pointermove',e=>{
     const dx=e.clientX-lx, dy=e.clientY-ly;
     lx=e.clientX;ly=e.clientY;
     if(Math.abs(dx)+Math.abs(dy)<2)return;
+    touch.lastAt=performance.now();
     player.yaw-=dx*TSENS;
     player.pitch=clamp(player.pitch-dy*TSENS,-1.35,1.35);
     lookDX+=dx*0.0016;lookDY+=dy*0.0016;
