@@ -1147,7 +1147,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-a3f7c2d9';
+const DEMO_VER='build 20261219-bb17a533';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -7172,16 +7172,14 @@ function netEnsureAvatar(id){
           const gsc=(1/(((Math.abs(ws.x)+Math.abs(ws.y)+Math.abs(ws.z))/3)||1))*0.60;
           handGun.scale.setScalar(gsc);
           handBone.add(handGun);
-          /* 枪口火光：三片小幅交叠 + 关闭深度测试（从远处也看得到）。尺寸要小：
-             枪挂在手骨下，最终世界缩放约 0.6，故局部 0.32≈0.19m，避免糊成一大团/竖直火舌像冲天。 */
+          /* 枪口火光：两片很小幅交叠（局部 0.16，世界约 0.10m），「一点点」即可。
+             枪挂在手骨下最终世界缩放约 0.6；小面片不会糊成一大团，也不会像竖直火舌。 */
           handFlashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
-          const fm1=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),handFlashMat);fm1.position.copy(built.muzzle);handGun.add(fm1);
-          const fm2=new THREE.Mesh(new THREE.PlaneGeometry(0.32,0.32),handFlashMat);fm2.position.copy(built.muzzle);fm2.rotation.y=Math.PI/2;handGun.add(fm2);
-          const fm3=new THREE.Mesh(new THREE.PlaneGeometry(0.20,0.20),handFlashMat);fm3.position.copy(built.muzzle);fm3.rotation.x=Math.PI/2;handGun.add(fm3);
-          /* 曳光：沿枪管(-Z)伸出的短光束（局部 3 ≈ 世界 1.8m），只在开枪瞬间亮起、几帧内淡出；
-             不要 14（≈8.4m 长条），否则看起来像一道冲天光柱。 */
+          const fm1=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.16),handFlashMat);fm1.position.copy(built.muzzle);handGun.add(fm1);
+          const fm2=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.16),handFlashMat);fm2.position.copy(built.muzzle);fm2.rotation.y=Math.PI/2;handGun.add(fm2);
+          /* 曳光：只留一点点——沿枪管(-Z)的短细光束（局部 1 ≈ 世界 0.6m）。 */
           handTracerMat=new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
-          const TL=3,tg=new THREE.BoxGeometry(0.035,0.035,TL);tg.translate(0,0,-TL/2);
+          const TL=1,tg=new THREE.BoxGeometry(0.02,0.02,TL);tg.translate(0,0,-TL/2);
           const tm=new THREE.Mesh(tg,handTracerMat);tm.position.copy(built.muzzle);handGun.add(tm);
           /* 双手持枪姿要用的骨骼：肩 / 上臂 / 前臂 / 掌骨，左右各一套 */
           aimBones={shR:clone.getObjectByName('ShoulderR'),shL:clone.getObjectByName('ShoulderL'),
@@ -7193,7 +7191,7 @@ function netEnsureAvatar(id){
       av={gltf:true,mixer:mixer,actions:actions,cur:'idle',shirtMat:shirtMatRef};
       if(aimBones)av.bones=aimBones;
       if(handGun){av.gun=handGun;av.flashMat=handFlashMat;av.tracerMat=handTracerMat;av.gunQ0=handGun.quaternion.clone();
-        av.flashT=0;av.flashMax=0.16;av.recoilT=0;av.recoilMax=0.16;av.bodyKickT=0;av.fireLatch=false;av.forceFire=false;av._qk=new THREE.Quaternion();av._ax=new THREE.Vector3(1,0,0);}
+        av.flashT=0;av.flashMax=0.10;av.recoilT=0;av.recoilMax=0.12;av.bodyKickT=0;av.fireLatch=false;av.forceFire=false;av._qk=new THREE.Quaternion();av._ax=new THREE.Vector3(1,0,0);}
     }
   }
   if(!av){
@@ -7391,10 +7389,12 @@ function netUpdateAvatars(dt){
       }
       if(a.flashT>0&&a.flashMat){a.flashT=Math.max(0,a.flashT-dt);a.flashMat.opacity=Math.min(1,a.flashT/(a.flashMax||0.16));}
       if(a.tracerMat&&a.tracerMat.opacity>0){a.tracerMat.opacity=Math.max(0,a.tracerMat.opacity-dt*13);}
-      if(a.gun&&a.gunQ0){const rm=a.recoilMax||0.16;const ang=a.recoilT>0?(a.recoilT/rm)*0.42:0;if(a.recoilT>0)a.recoilT=Math.max(0,a.recoilT-dt);
+      if(a.gun&&a.gunQ0){const rm=a.recoilMax||0.16;const ang=a.recoilT>0?(a.recoilT/rm)*0.05:0;if(a.recoilT>0)a.recoilT=Math.max(0,a.recoilT-dt);
         a.gun.quaternion.copy(a.gunQ0);if(ang>0){a._qk.setFromAxisAngle(a._ax,ang);a.gun.quaternion.multiply(a._qk);}}
       /* 全身被后坐力顶一下：躯干上仰一下，让「正在开枪」从远处也看得出来 */
-      if(a.bodyKickT>0){a.bodyKickT=Math.max(0,a.bodyKickT-dt);const e=a.bodyKickT/0.18;a.body.rotation.x-=e*0.22;}
+      /* 后坐力只做极轻微的上身后仰（≈2°）。原来 0.22rad(≈12.6°) 会让 avPoseRifle
+         顺着倾斜的躯干把枪管/双臂朝天上瞄，表现为「对着天空开枪」——故大幅减小。 */
+      if(a.bodyKickT>0){a.bodyKickT=Math.max(0,a.bodyKickT-dt);const e=a.bodyKickT/0.18;a.body.rotation.x-=e*0.04;}
       /* 最后一步覆写双臂：任何动画（idle/walk/run）下都保持双手持枪抵肩 */
       avPoseRifle(a);
     } else {
