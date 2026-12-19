@@ -1,21 +1,29 @@
-# AGENTS.md — 给在这个仓库里干活的 agent 看的约定
+# AGENTS.md — conventions for agents working in this repo
 
-这个仓库是多人/多 agent 并行开发用的：`main` = 线上 `https://siege.dafili.cn/demo/` 的现状，任何改版都从 `main` 拉分支、提 PR 回来。
+This repo is used by multiple people/agents developing in parallel. `main` is the live
+`https://siege.dafili.cn/demo/`. Every change starts from a branch off `main` and comes back as a PR.
 
-## 硬规则
+> 中文版见 [`AGENTS.zh-CN.md`](AGENTS.zh-CN.md).
 
-1. **不直推 `main`**。分支名 `agent/<来源>-<主题>`（例 `agent/nuwax-deathmatch`），PR 写清 base build、新 build、改了哪几个函数。
-2. **只做最小 diff**。`index.html` 是 687 KB 单文件，禁止整份重排/展开/格式化——一旦变成 3.5 MB 全文件 diff，别人就没法合。
-3. 页面里的版本戳 `build YYYYMMDD-xxxxxxxx` 每次改动要换新，合并后用它核对线上是不是同一份。
-4. `live.json` 是公开运行期配置（音效、平衡、角色、联机地址），不写密钥。
-5. 动语音/音频（`audioSession`、`getUserMedia`、`MediaRecorder`）必须在真实浏览器里验一遍，写清测过的浏览器。
-6. 不引外部 CDN、不加构建步骤：`index.html` 必须单文件可直接打开。
+## Hard rules
 
-## 本地验证
+1. **Never push to `main` directly.** Branch name `agent/<source>-<topic>` (e.g. `agent/nuwax-deathmatch`). The PR states base build, new build, and which functions changed.
+2. **Minimum diff only.** `index.html` is a ~690 KB single file — do NOT reformat/reflow/expand the whole file. A 3.5 MB whole-file diff can't be reviewed or merged.
+3. Bump the page build stamp `build YYYYMMDD-xxxxxxxx` on every change; it's how we verify the deploy matches after merge.
+4. `live.json` is public runtime config (audio, balance, characters, relay address). Never put secrets in it.
+5. Touching voice/audio (`audioSession`, `getUserMedia`, `MediaRecorder`) requires real-browser testing; state which browsers/devices you tested.
+6. No external CDN, no build step: `index.html` must still open standalone.
 
-- 直接开 `index.html` 或打 `https://siege.dafili.cn/demo/`。
-- 联机/语音走 `wss://siege.dafili.cn/mqtt`（见 `live.json` 的 `config.net`），要 HTTPS + 真实麦克风权限。
+## Bilingual UI
 
-## 许可
+- The game ships a zh/en language switch. Player-facing strings live in a runtime i18n table inside `index.html`; `admin/index.html` has its own. When adding new UI text, add an English entry too, and verify English mode shows no leftover Chinese.
+- `live.json` data-driven labels (character names) carry a `nameEn` field; keep the Chinese `name` working.
 
-MIT，见 `LICENSE`（上游版权归 AUAggy）；`vendor/LICENSE` 为 three.js 的许可。
+## Local verification
+
+- Open `index.html` directly, or hit `https://siege.dafili.cn/demo/`.
+- Networking/voice go through `wss://siege.dafili.cn/mqtt` (see `config.net` in `live.json`) and need HTTPS + a real microphone permission.
+
+## License
+
+MIT, see `LICENSE` (upstream copyright AUAggy); `vendor/LICENSE` is the three.js license.

@@ -190,7 +190,8 @@
     "skin": "#e8bd98",
     "pants": "#2b2f26",
     "boot": "#14171b"
-   }
+   },
+   "nameEn": "Green shirt"
   },
   {
    "id": "medic",
@@ -206,7 +207,8 @@
     "skin": "#f0c9a8",
     "pants": "#8a2f2f",
     "boot": "#1a1c1f"
-   }
+   },
+   "nameEn": "Grey shirt"
   }
  ]
 }
