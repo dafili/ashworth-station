@@ -144,10 +144,10 @@ let LIVE_META = null;
 function gv(p){ return p.split('.').reduce((o,k)=>(o==null?undefined:o[k]), D); }
 function sv(p,v){ const ks=p.split('.'); let o=D; for(let i=0;i<ks.length-1;i++){ if(o[ks[i]]==null||typeof o[ks[i]]!=='object')o[ks[i]]={}; o=o[ks[i]];} o[ks[ks.length-1]]=v; }
 
-/* ===== 登录：令牌交服务端核验（POST ../api/auth），本页不保存任何口令 ===== */
+/* ===== 登录：令牌交服务端核验（POST api/auth），本页不保存任何口令 ===== */
 async function checkToken(tok){
   try{
-    const r=await fetch('../api/auth',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:'{}'});
+    const r=await fetch('api/auth',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:'{}'});
     return r.ok;
   }catch(e){ return false; }
 }
@@ -176,7 +176,7 @@ document.getElementById('pw').addEventListener('keydown',e=>{ if(e.key==='Enter'
 /* ===== 尝试读取已发布的 live.json 作为当前编辑基线 ===== */
 async function loadLiveIfAny(){
   try{
-    const r=await fetch('../live.json',{cache:'no-store'});
+    const r=await fetch('live.json',{cache:'no-store'});
     if(r.ok){
       const j=await r.json();
       if(j && typeof j==='object'){
@@ -449,7 +449,7 @@ async function doPublish(){
   if(!tok){ tok=prompt('输入保存令牌（只问一次，本机记住）：')||''; if(!tok){ st.textContent='未保存'; return; } }
   st.textContent='保存中…';
   try{
-    const r=await fetch('../api/live',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:JSON.stringify(buildLive())});
+    const r=await fetch('api/live',{method:'POST',headers:{'Content-Type':'application/json','X-Save-Token':tok},body:JSON.stringify(buildLive())});
     let j={}; try{ j=await r.json(); }catch(e){}
     if(r.ok&&j.ok){
       localStorage.setItem('aw_save_token',tok);

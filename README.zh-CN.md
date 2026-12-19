@@ -17,7 +17,7 @@
 - 两张地图：Ashworth Station / Shipment
 - 最多 4 人联机合作（MQTT over WSS，见 `live.json` 的 `config.net`）
 - 死斗模式（房主权威 FFA），可带机器人
-- 参数后台 `admin/index.html`，读写 `live.json`
+- 参数后台 `admin.html`，读写 `live.json`
 - 手机触屏 HUD，竖屏出「请横屏游玩」遮罩
 - 页面版本戳 `build YYYYMMDD-xxxxxxxx`
 
@@ -33,7 +33,7 @@
 | `index.html` | 游戏本体（单文件） |
 | `2d.html` | 丧尸围城 2D 版（无尽波次），自包含单文件 |
 | `live.json` | 运行期配置：联机 / 平衡数值 / 角色 |
-| `admin/index.html` | 参数后台页面 |
+| `admin.html` | 参数后台页面 |
 | `vendor/` | three.js、GLTFLoader、模型、许可 |
 | `tex/` | 贴图 |
 | `shots/` | 地图缩略图 |
