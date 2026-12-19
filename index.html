@@ -102,6 +102,9 @@
       max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
     background:radial-gradient(ellipse at center,rgba(6,9,12,.82),rgba(0,0,0,.96))}
   #screens.hide{display:none}
+  /* 启动期先由 #launch（选择模式）接管：旧标题面板别在首屏抢一帧，否则刷新会闪一下「阿什沃斯站」。
+     #launch 挂上即摘 body.booting；它没建起来时由 4 秒兜底摘掉，不会留黑屏。 */
+  body.booting #screens{display:none}
   .panel{width:min(760px,100%);flex:none;margin:auto;text-align:center}
   #screens button{font-family:inherit;cursor:pointer;touch-action:manipulation;
     min-height:44px;border-radius:0;-webkit-tap-highlight-color:transparent}
@@ -254,7 +257,7 @@
   }
 </style>
 </head>
-<body>
+<body class="booting">
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -319,6 +322,11 @@
     <div class="note" id="note">弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。</div>
   </div>
 </div>
+
+<script>
+/* 兜底：#launch 若因脚本报错没建起来，4 秒后照样把旧标题面板放出来，不留无出口的黑屏。 */
+setTimeout(function(){try{document.body.classList.remove('booting');}catch(e){}},4000);
+</script>
 
 <script type="importmap">
 { "imports": {
@@ -1408,6 +1416,7 @@ function chooseSetup(){
       '<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>'+
       '</div>';
     document.body.appendChild(root);
+    try{document.body.classList.remove('booting');}catch(e){}
     try{i18nMountSwitch();}catch(e){}
 
     var shot=root.querySelector('#cfgShot'), mtitle=root.querySelector('#cfgMapTitle'),
