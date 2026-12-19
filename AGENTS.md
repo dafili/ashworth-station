@@ -1,7 +1,7 @@
 # AGENTS.md — conventions for agents working in this repo
 
 This repo is used by multiple people/agents developing in parallel. `main` is the live
-`https://siege.dafili.cn/demo/`. Every change starts from a branch off `main` and comes back as a PR.
+`https://siege.dafili.cn/` (`2d.html` ships as `https://siege.dafili.cn/2d.html`). Every change starts from a branch off `main` and comes back as a PR.
 
 > 中文版见 [`AGENTS.zh-CN.md`](AGENTS.zh-CN.md).
 
@@ -21,7 +21,7 @@ This repo is used by multiple people/agents developing in parallel. `main` is th
 
 ## Local verification
 
-- Open `index.html` directly, or hit `https://siege.dafili.cn/demo/`.
+- Open `index.html` directly, or hit `https://siege.dafili.cn/`.
 - Networking/voice go through `wss://siege.dafili.cn/mqtt` (see `config.net` in `live.json`) and need HTTPS + a real microphone permission.
 
 ## License

@@ -2,9 +2,12 @@
 
 单文件浏览器僵尸生存 FPS，three.js + WebGL，无构建步骤。
 
-**线上试玩：<https://siege.dafili.cn/demo/>**
+**线上试玩：<https://siege.dafili.cn/>**
 
-基于 [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station)（MIT）的改版；本仓库的 `main` 就是 `https://siege.dafili.cn/demo/` 当前部署的文件。
+**2D 版（丧尸围城 2D 版）：<https://siege.dafili.cn/2d.html>**
+
+基于 [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station)（MIT）的改版；本仓库的 `main` 就是线上 `https://siege.dafili.cn/`（`index.html`）与
+`https://siege.dafili.cn/2d.html`（`2d.html`）当前部署的文件。
 
 > English docs: see [`README.md`](README.md).
 
@@ -20,7 +23,7 @@
 
 ## 多方开发
 
-这个仓库给多个 agent/开发者并行改版用：`main` = 线上 `/demo/`，改版一律从 `main` 拉分支提 PR，不直推。约定见 `AGENTS.md`（最小 diff、分支命名、build 戳换新）。
+这个仓库给多个 agent/开发者并行改版用：`main` = 线上 `/`，改版一律从 `main` 拉分支提 PR，不直推。约定见 `AGENTS.md`（最小 diff、分支命名、build 戳换新）。
 
 ## 目录
 
@@ -28,6 +31,7 @@
 |---|---|
 | `AGENTS.md` | 多 agent 并行开发的约定 |
 | `index.html` | 游戏本体（单文件） |
+| `2d.html` | 丧尸围城 2D 版（无尽波次），自包含单文件 |
 | `live.json` | 运行期配置：联机 / 平衡数值 / 角色 |
 | `admin/index.html` | 参数后台页面 |
 | `vendor/` | three.js、GLTFLoader、模型、许可 |

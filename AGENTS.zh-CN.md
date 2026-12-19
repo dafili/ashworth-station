@@ -1,6 +1,6 @@
 # AGENTS.md — 给在这个仓库里干活的 agent 看的约定
 
-这个仓库是多人/多 agent 并行开发用的：`main` = 线上 `https://siege.dafili.cn/demo/` 的现状，任何改版都从 `main` 拉分支、提 PR 回来。
+这个仓库是多人/多 agent 并行开发用的：`main` = 线上 `https://siege.dafili.cn/` 的现状（`2d.html` 发布在 `https://siege.dafili.cn/2d.html`），任何改版都从 `main` 拉分支、提 PR 回来。
 
 > English version: see [`AGENTS.md`](AGENTS.md).
 
@@ -20,7 +20,7 @@
 
 ## 本地验证
 
-- 直接开 `index.html` 或打 `https://siege.dafili.cn/demo/`。
+- 直接开 `index.html` 或打 `https://siege.dafili.cn/`。
 - 联机/语音走 `wss://siege.dafili.cn/mqtt`（见 `live.json` 的 `config.net`），要 HTTPS + 真实麦克风权限。
 
 ## 许可
