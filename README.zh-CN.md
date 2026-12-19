@@ -1,8 +1,9 @@
-# 阿什沃斯站：联机合作 / 死斗（Ashworth Station）
+# 丧尸围城（Undead Siege）· 联机合作 / 死斗
 
 单文件浏览器僵尸生存 FPS，three.js + WebGL，无构建步骤。
+最多 4 人联机合作，另有死斗模式；界面中英文可切换。
 
-**线上试玩：<https://siege.dafili.cn/>**
+**3D 版（丧尸围城）：<https://siege.dafili.cn/>**
 
 **2D 版（丧尸围城 2D 版）：<https://siege.dafili.cn/2d.html>**
 
@@ -13,10 +14,12 @@
 
 ## 与上游的差别
 
+- 改名「丧尸围城 / Undead Siege」，进场改成启动台（选模式 → 选地图 → 选角色），不再是上游那套菜单
 - 双语界面（English / 中文），菜单内可切换，默认按 `navigator.language`
 - 两张地图：Ashworth Station / Shipment
 - 最多 4 人联机合作（MQTT over WSS，见 `live.json` 的 `config.net`）
 - 死斗模式（房主权威 FFA），可带机器人
+- 2D 版（`2d.html`）：自包含单文件，无尽波次打到死为止
 - 参数后台 `admin.html`，读写 `live.json`
 - 手机触屏 HUD，竖屏出「请横屏游玩」遮罩
 - 页面版本戳 `build YYYYMMDD-xxxxxxxx`
@@ -37,7 +40,6 @@
 | `vendor/` | three.js、GLTFLoader、模型、许可 |
 | `tex/` | 贴图 |
 | `shots/` | 地图缩略图 |
-| `og-image.jpg` | 分享封面 |
 
 ## 许可
 
