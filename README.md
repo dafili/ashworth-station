@@ -1,8 +1,9 @@
-# Ashworth Station — Co-op / Deathmatch (single-file browser FPS)
+# 丧尸围城 / Undead Siege — co-op zombie survival FPS in one HTML file
 
 A single-file browser zombie-survival FPS built with three.js + WebGL. No build step.
+Up to 4-player online co-op plus deathmatch, with an in-game English / 中文 switch.
 
-**Live demo: <https://siege.dafili.cn/>**
+**3D build (丧尸围城): <https://siege.dafili.cn/>**
 
 **2D endless build (丧尸围城 2D 版): <https://siege.dafili.cn/2d.html>**
 
@@ -13,10 +14,12 @@ A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) 
 
 ## Differences from upstream
 
+- Rebranded as 丧尸围城 / Undead Siege, with a start-screen launcher (pick mode -> map -> character) instead of the upstream menu
 - Bilingual UI (English / 中文) with an in-game language switch; defaults from `navigator.language`
 - Two maps: Ashworth Station / Shipment
 - Up to 4-player online co-op (MQTT over WSS, see `config.net` in `live.json`)
 - Deathmatch mode (host-authoritative FFA) with optional AI bots
+- 2D endless build (`2d.html`), standalone single file, waves until you die
 - Config panel `admin.html` that reads/writes `live.json`
 - Mobile touch HUD with a "rotate to landscape" overlay
 - Page build stamp `build YYYYMMDD-xxxxxxxx`
@@ -37,7 +40,6 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 | `vendor/` | three.js, GLTFLoader, models, licenses |
 | `tex/` | Textures |
 | `shots/` | Map thumbnails |
-| `og-image.jpg` | Social share cover |
 
 ## License
 
