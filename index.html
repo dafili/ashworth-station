@@ -1223,13 +1223,31 @@ function i18nMountSwitch(){
   var wrap=document.querySelector('#launch .lwrap');
   var el=document.getElementById('langSwitch');
   if(!wrap){ if(el&&el.parentNode)el.parentNode.removeChild(el); return; }
-  if(el){ if(el.parentNode!==wrap)wrap.insertBefore(el, wrap.firstChild); return; }
-  var b=document.createElement('div');b.id='langSwitch';
-  b.style.cssText='display:flex;gap:4px;align-self:flex-end;align-items:center;font-family:inherit;font-size:12px;letter-spacing:.06em;margin:2px 0 6px';
-  var cur=LANG;
-  function mk(v,txt){var e=document.createElement('button');e.type='button';e.textContent=txt;e.style.cssText='padding:5px 9px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,14,.7);color:#c4cad1;font-family:inherit;font-size:12px'+(v===cur?';border-color:#d9a441;color:#ffe6a8':'');e.onclick=function(){if(v!==cur)setLang(v);};return e;}
+  if(!document.getElementById('langSwitchCss')){
+    var st=document.createElement('style');st.id='langSwitchCss';
+    st.textContent='#langSwitch{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;'
+      +'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);align-self:flex-end;flex:0 0 auto;'
+      +'margin:2px 0 6px;font-family:inherit}'
+      +'#langSwitch button{-webkit-appearance:none;appearance:none;border:0;background:transparent;'
+      +'color:rgba(234,238,244,.72);font:inherit;font-size:12.5px;line-height:1;letter-spacing:.05em;'
+      +'padding:8px 15px;border-radius:999px;cursor:pointer;'
+      +'transition:background .18s ease,color .18s ease,box-shadow .18s ease}'
+      +'#langSwitch button:hover{color:#fff}'
+      +'#langSwitch button[aria-pressed="true"]{background:#e4e9f0;color:#28313e;box-shadow:0 1px 2px rgba(0,0,0,.22);cursor:default}'
+      +'#langSwitch button:focus-visible{outline:2px solid #9ec9ff;outline-offset:2px}';
+    (document.head||document.documentElement).appendChild(st);
+  }
+  if(el){ if(el.parentNode!==wrap)wrap.insertBefore(el, wrap.firstChild); langSync(el); return; }
+  var b=document.createElement('div');b.id='langSwitch';b.setAttribute('role','group');b.setAttribute('aria-label','语言 / Language');
+  function mk(v,txt){var e=document.createElement('button');e.type='button';e.textContent=txt;e.setAttribute('data-lang',v);e.onclick=function(){if(v!==LANG)setLang(v);};return e;}
   b.appendChild(mk('zh','中文'));b.appendChild(mk('en','EN'));
   wrap.insertBefore(b, wrap.firstChild);
+  langSync(b);
+}
+/* 只刷 aria-pressed，不碰 DOM 结构（MutationObserver 不观察该属性，不会自激） */
+function langSync(root){
+  var all=root.querySelectorAll('button'),i;
+  for(i=0;i<all.length;i++)all[i].setAttribute('aria-pressed',all[i].getAttribute('data-lang')===LANG?'true':'false');
 }
 /* 自初始化 + 诊断钩子（probe 时可见） */
 try{
