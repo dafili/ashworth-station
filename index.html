@@ -1145,7 +1145,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261219-b6986c75';
+const DEMO_VER='build 20261219-693018c4';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1196,7 +1196,6 @@ function i18nNode(n){
 }
 var __i18nObs=null;
 function i18nStart(){
-  if(LANG!=='en')return;
   try{i18nNode(document.body);}catch(e){}
   if(window.MutationObserver&&!__i18nObs){
     __i18nObs=new MutationObserver(function(muts){
@@ -1206,26 +1205,27 @@ function i18nStart(){
         else if(m.type==='childList'){for(var k=0;k<m.addedNodes.length;k++)i18nNode(m.addedNodes[k]);}
         else if(m.type==='attributes'&&m.target)i18nNode(m.target);
       }
-      try{if(window.__syncLangSwitch)window.__syncLangSwitch();}catch(e){}
+      /* 启动台是后建的：每次 DOM 变更都尝试把语言按钮挂进 #launch（与语言无关，中英都跑） */
+      try{i18nMountSwitch();}catch(e){}
     });
     __i18nObs.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','aria-label','title','alt']});
   }
+  try{i18nMountSwitch();}catch(e){}
 }
-/* 语言切换：仅在启动台（#launch 存在）显示，避免与游戏内 HUD（#score / #pauseBtn）
-   的矩形区域重叠；进入对局后 #launch 被移除，按钮自动隐藏。位置也下移到右上 HUD 之下。 */
+/* 语言切换：挂进启动台 #launch 的 .lwrap 顶部作为一行（flow 布局，不浮层），
+   因此竖屏/横屏都不会压住标题和说明文字；进入对局后 #launch 被移除，按钮随之消失，
+   绝不会遮挡游戏内 HUD（#score / #pauseBtn）。中英模式都无条件挂载。 */
 function i18nMountSwitch(){
-  if(document.getElementById('langSwitch'))return;
+  var wrap=document.querySelector('#launch .lwrap');
+  var el=document.getElementById('langSwitch');
+  if(!wrap){ if(el&&el.parentNode)el.parentNode.removeChild(el); return; }
+  if(el){ if(el.parentNode!==wrap)wrap.insertBefore(el, wrap.firstChild); return; }
   var b=document.createElement('div');b.id='langSwitch';
-  b.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 82px);right:max(12px,env(safe-area-inset-right));z-index:100003;display:flex;gap:4px;font-family:inherit;font-size:12px;letter-spacing:.06em';
+  b.style.cssText='display:flex;gap:4px;align-self:flex-end;align-items:center;font-family:inherit;font-size:12px;letter-spacing:.06em;margin:2px 0 6px';
   var cur=LANG;
   function mk(v,txt){var e=document.createElement('button');e.type='button';e.textContent=txt;e.style.cssText='padding:5px 9px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(10,12,14,.7);color:#c4cad1;font-family:inherit;font-size:12px'+(v===cur?';border-color:#d9a441;color:#ffe6a8':'');e.onclick=function(){if(v!==cur)setLang(v);};return e;}
   b.appendChild(mk('zh','中文'));b.appendChild(mk('en','EN'));
-  document.body.appendChild(b);
-  window.__syncLangSwitch=function(){
-    var el=document.getElementById('langSwitch');if(!el)return;
-    el.style.display=document.getElementById('launch')?'flex':'none';
-  };
-  window.__syncLangSwitch();
+  wrap.insertBefore(b, wrap.firstChild);
 }
 /* 自初始化 + 诊断钩子（probe 时可见） */
 try{
@@ -1381,6 +1381,7 @@ function chooseSetup(){
       '<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>'+
       '</div>';
     document.body.appendChild(root);
+    try{i18nMountSwitch();}catch(e){}
 
     var shot=root.querySelector('#cfgShot'), mtitle=root.querySelector('#cfgMapTitle'),
         msize=root.querySelector('#cfgMapSize'), mblurb=root.querySelector('#cfgMapBlurb'),
