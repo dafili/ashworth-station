@@ -794,6 +794,12 @@ function buildGround(){
 
 function splat(x,y,power){
   if(power<=0) return;
+  // 合作模式：血迹只在房主侧产生（僵尸伤害/死亡都由房主模拟），
+  // 所以这里顺手记一条事件，随 5Hz 快照发给队友（见 publishSnap / applySnap）
+  if(Net.mode==='host'&&Net.connected&&!Net.inLobby&&state.running&&!state.over){
+    if(Net.bloodQ.length>=60) Net.bloodQ.shift();
+    Net.bloodQ.push([Math.round(x),Math.round(y),Math.round(power*10)/10]);
+  }
   bctx.save();
   const n=Math.min(9,2+power|0);
   for(let i=0;i<n;i++){
@@ -1868,7 +1874,7 @@ const INPUT_HZ=15;    // 客户端上报自身位置与输入：15Hz
 const Net={
   mode:'solo', room:'', pid:'', name:'幸存者',
   mq:null, connected:false, inLobby:false,
-  lastSnap:0, hostLost:false, pendingEv:[],
+  lastSnap:0, hostLost:false, pendingEv:[], bloodQ:[],
   inputAcc:0, lobbyAcc:0, snapAcc:0, moveAcc:0, joinTimer:null, hostTimer:null
 };
 
@@ -2339,6 +2345,8 @@ function applySnap(s){
 
   if(s.w) for(let i=0;i<windows.length&&i<s.w.length;i++) windows[i].boards=s.w[i];
   if(s.d) for(let i=0;i<doors.length&&i<s.d.length;i++) doors[i].open=!!s.d[i];
+  // 房主发来的血迹事件：画到本地的血迹层，这样队友也能看见地上有血
+  if(s.bl) for(let i=0;i<s.bl.length;i++){ const a=s.bl[i]; splat(a[0],a[1],a[2]); }
 
   if(s.r!==state.round){
     state.round=s.r;
@@ -2609,12 +2617,17 @@ function publishSnap(){
   const pk=pickups.map(o=>[Math.round(o.x),Math.round(o.y),o.type]);
   const w=windows.map(o=>o.boards);
   const drs=doors.map(dr=>dr.open?1:0);
-  Net.mq.publish(T('snap'),JSON.stringify({
+  // 这一帧攒下的血迹事件（qos 0 会丢包，血迹丢一两条不影响观感）
+  const bl=Net.bloodQ.length?Net.bloodQ:null;
+  if(bl) Net.bloodQ=[];
+  const snapObj={
     ph:'play',ts:Date.now(),r:state.round,ra:state.roundActive?1:0,bq:state.bossQueue,
     it:+state.instaT.toFixed(1),dt2:+state.doubleT.toFixed(1),
     bx:+state.boxSpin.toFixed(2),bn:state.boxName,
     ps,zs,bs,pk,w,d:drs
-  }),{qos:0});
+  };
+  if(bl) snapObj.bl=bl;
+  Net.mq.publish(T('snap'),JSON.stringify(snapObj),{qos:0});
 }
 
 /* 高频轻量：只发玩家的 [id,x,y,vx,vy,aim,dead]，让队友移动 15Hz 刷新；
