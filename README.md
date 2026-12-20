@@ -1,6 +1,6 @@
 # 丧尸围城 / Undead Siege — co-op zombie survival FPS in one HTML file
 
-A single-file browser zombie-survival FPS built with three.js + WebGL. No build step.
+A browser zombie-survival FPS built with three.js + WebGL. No build step: `index.html` plus the `maps/` directory next to it.
 Up to 4-player online co-op plus deathmatch, with an in-game English / 中文 switch.
 
 **3D build (丧尸围城): <https://siege.dafili.cn/>**
@@ -33,7 +33,8 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 | Path | Contents |
 |---|---|
 | `AGENTS.md` | Conventions for parallel multi-agent development |
-| `index.html` | The game itself (single file) |
+| `index.html` | The game itself |
+| `maps/` | Map catalog + per-map data and scene builders (`maps/<id>.js`), loaded on demand as classic scripts |
 | `2d.html` | The 2D endless build (`丧尸围城 2D 版`), self-contained |
 | `live.json` | Runtime config: networking / balance / characters |
 | `admin.html` | Config panel page |

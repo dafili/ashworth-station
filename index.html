@@ -557,9 +557,7 @@ body.touch #pttBtn.on{transform:scale(.96)}
 window.__MODKIT_EMBED__ = {"config.json": {"$comment": "运行时配置：联机 / 输入 / 地图 / 画质。改这里不用碰代码。dev 版由 dev-mp.html 启动时 fetch 覆盖游戏内默认值。map.dimensions=地图维度 prefab（zMin/zMax/plat/wallX/ceil/bed/rNear/rFar）；map.train=车厢（carLen/cars）。缺省值必须与 _cur_mp.html 原始常量一致。","version": 1,"net": {"brokerUrl": "wss://siege.dafili.cn/mqtt","topicRoot": "awmp1","maxPlayers": 4,"snapHz": 8,"moveHz": 15},"input": {"mouseSensitivity": 0.0022,"touchSensitivity": 0.0062},"map": {"dimensions": {"zMin": -42,"zMax": 42,"plat": 6.5,"wallX": 15.0,"ceil": 4.6,"bed": -1.25,"rNear": 8.4,"rFar": 11.7},"train": {"carLen": 17,"cars": 3}},"voice": {"enabled": true,"maxSeconds": 15,"bitrate": 24000,"minMs": 260}},"balance.json": {"$comment": "数值表：玩家 / 波次 / 武器 / 敌人。纯标量；pos/ads 这类 THREE.Vector3 留在代码里（JSON 表达不了向量），只覆盖标量字段。","version": 1,"player": {"moveSpeed": 4.5,"sprint": 1.62},"waves": {"finalWave": 15},"weapons": {"pistol": {"dmg": 38,"rpm": 330,"mag": 15,"reserve": 120,"maxReserve": 180,"spread": 0.006,"adsSpread": 0.0016,"pellets": 1,"reload": 1.35,"adsFov": 62,"kick": 0.1,"pitch": 0.85,"yawK": 0.35,"tracerSpeed": 210,"hs": 2.9},"smg": {"dmg": 21,"rpm": 820,"mag": 32,"reserve": 280,"maxReserve": 400,"spread": 0.019,"adsSpread": 0.008,"pellets": 1,"reload": 1.85,"adsFov": 57,"kick": 0.055,"pitch": 0.42,"yawK": 0.28,"tracerSpeed": 230,"hs": 2.2},"shotgun": {"dmg": 19,"rpm": 78,"mag": 6,"reserve": 48,"maxReserve": 80,"spread": 0.075,"adsSpread": 0.046,"pellets": 9,"reload": 2.6,"adsFov": 60,"kick": 0.2,"pitch": 2.1,"yawK": 0.7,"tracerSpeed": 170,"hs": 1.7}},"enemies": {"walker": {"hp": 100,"spd": 1.55,"scale": 0.92,"dmg": 7,"reach": 1.95,"pts": 100,"gap": 1.05,"wind": 0.24},"runner": {"hp": 66,"spd": 3.35,"scale": 0.82,"dmg": 6,"reach": 1.85,"pts": 150,"gap": 0.85,"wind": 0.18},"crawler": {"hp": 58,"spd": 2.55,"scale": 0.95,"dmg": 9,"reach": 1.6,"pts": 180,"gap": 0.95,"wind": 0.18},"brute": {"hp": 420,"spd": 1.15,"scale": 1.32,"dmg": 18,"reach": 2.35,"pts": 400,"gap": 1.35,"wind": 0.34},"conductor": {"hp": 750,"spd": 1.0,"scale": 1.85,"dmg": 24,"reach": 2.7,"pts": 1500,"gap": 1.2,"wind": 0.34}}},"mods/index.json": {"$comment": "已启用 mod 清单。加一个 mod = 在 mods/ 下建目录 + 这里加 id。空数组 = 不加载任何 mod（纯默认）。","version": 1,"mods": ["example-hardcore","demo-map","character-ranger"]},"mods/example-hardcore/manifest.json": {"id": "example-hardcore","name": "范例·硬核难度","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例数据 mod：清一色改数值，不碰代码。武器略伤、敌人更耐打、末班车延长到 20 波。用来验证 patch 覆盖链路。","patch": "patch.json"},"mods/example-hardcore/patch.json": {"$comment": "只覆盖想改的字段，其余沿用 balance.json。武器手枪伤害 38→30（更难），所有敌人血 +50%，末班车 15→20 波。","balance": {"waves": {"finalWave": 20},"weapons": {"pistol": {"dmg": 30}},"enemies": {"walker": {"hp": 150},"runner": {"hp": 99},"crawler": {"hp": 87},"brute": {"hp": 630},"conductor": {"hp": 1125}}}},"mods/demo-map/manifest.json": {"id": "demo-map","name": "范例·站台加宽","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "示例地图 mod：只改 config.map.dimensions，不动代码。站台半宽 6.5→6.8、天花高 4.6→5.2，用来证明地图 prefab 维度真的从 MODKIT.config 读入并重塑几何。","patch": "patch.json"},"mods/demo-map/patch.json": {"$comment": "只覆盖想改的地图维度字段，其余沿用 config.json。站台加宽、天花抬高，并把纵向从 ±42 拉长到 ±50（验证 zMin/zMax 真重塑 + 出生点 Z_MAX-12 相对化不把玩家甩进墙）。","config": {"map": {"dimensions": {"plat": 6.8,"ceil": 5.2,"zMin": -50,"zMax": 50}}}},"mods/character-ranger/manifest.json": {"id": "character-ranger","name": "范例·角色（绿衫/灰衫）","version": "1.0.0","engineApi": ">=1.0.0 <2","author": "wiplink","description": "角色 mod 骨架范例：不改代码、不碰 patch，靠 register API 注册角色定义。每个角色用标准骨架 humanoid-v1 + 调色板 + model.targetH；引擎按 targetH 自动归一化模型尺寸（bbox→缩放/居中/落地），mod 作者不用算缩放。","register": "characters.json"},"mods/character-ranger/characters.json": {"$comment": "角色定义示例。字段全部可选，缺省由 mod-core.normalizeCharacter 补齐。skeleton=humanoid-v1（骨名与 survivor 一致）；model.targetH=目标身高，引擎按 nativeH 自动算缩放/居中/落地；palette 决定身体配色，队色仍染地环+名牌。","characters": [{"id": "ranger","name": "绿衫","skeleton": "humanoid-v1","defaultColor": "#3f7d3a","model": {"url": "./vendor/survivor.glb","targetH": 1.82},"palette": {"shirt": "#3f7d3a","skin": "#e8bd98","pants": "#2b2f26","boot": "#14171b"}},{"id": "medic","name": "灰衫","skeleton": "humanoid-v1","defaultColor": "#d8dde3","model": {"url": "./vendor/survivor.glb","targetH": 1.78},"palette": {"shirt": "#d8dde3","skin": "#f0c9a8","pants": "#8a2f2f","boot": "#1a1c1f"}}]}};
 </script>
 
-<script>
-window.__MAPS_EMBED__ = [{"version":2,"id":"ashworth-station","name":"Ashworth Station","env":{"background":"#05070a","fog":{"color":"#06090c","density":0.0205},"ambient":{"color":"#2a3138","intensity":0.6},"hemi":{"sky":"#6b7b86","ground":"#161a1c","intensity":0.45}},"play":{"playerBounds":{"minX":-6.08,"maxX":6.08,"minZ":-39.0,"maxZ":39.0},"enemyBounds":{"minX":-14.0,"maxX":14.0,"minZ":-41.45,"maxZ":41.45},"playerSpawn":{"x":0,"y":0,"z":30.0},"floor":{"axis":"x","bands":[{"to":6.25,"y":0.0},{"to":7.1,"y0":0.0,"y1":-1.25},{"to":1000000000.0,"y":-1.25}]},"obstacles":[{"type":"circle","x":-4.3,"z":-32,"r":0.55},{"type":"circle","x":4.3,"z":-32,"r":0.55},{"type":"circle","x":-4.3,"z":-24,"r":0.55},{"type":"circle","x":4.3,"z":-24,"r":0.55},{"type":"circle","x":-4.3,"z":-16,"r":0.55},{"type":"circle","x":4.3,"z":-16,"r":0.55},{"type":"circle","x":-4.3,"z":-8,"r":0.55},{"type":"circle","x":4.3,"z":-8,"r":0.55},{"type":"circle","x":-4.3,"z":0,"r":0.55},{"type":"circle","x":4.3,"z":0,"r":0.55},{"type":"circle","x":-4.3,"z":8,"r":0.55},{"type":"circle","x":4.3,"z":8,"r":0.55},{"type":"circle","x":-4.3,"z":16,"r":0.55},{"type":"circle","x":4.3,"z":16,"r":0.55},{"type":"circle","x":-4.3,"z":24,"r":0.55},{"type":"circle","x":4.3,"z":24,"r":0.55},{"type":"circle","x":-4.3,"z":32,"r":0.55},{"type":"circle","x":4.3,"z":32,"r":0.55},{"type":"circle","x":-2.6,"z":-30,"r":0.85},{"type":"circle","x":2.6,"z":-20,"r":0.85},{"type":"circle","x":-2.6,"z":-8,"r":0.85},{"type":"circle","x":2.6,"z":4,"r":0.85},{"type":"circle","x":-2.6,"z":16,"r":0.85},{"type":"circle","x":2.6,"z":28,"r":0.85},{"type":"circle","x":-2.6,"z":36,"r":0.85},{"type":"circle","x":-5.1,"z":-34,"r":0.5},{"type":"circle","x":5.1,"z":-24,"r":0.5},{"type":"circle","x":-5.1,"z":-12,"r":0.5},{"type":"circle","x":5.1,"z":2,"r":0.5},{"type":"circle","x":-5.1,"z":10,"r":0.5},{"type":"circle","x":5.1,"z":20,"r":0.5},{"type":"circle","x":-5.1,"z":33,"r":0.5},{"type":"circle","x":-5.2,"z":-6,"r":0.75},{"type":"circle","x":5.2,"z":12,"r":0.75},{"type":"circle","x":-5.2,"z":26,"r":0.75},{"type":"box","minX":-6.5,"maxX":-3.0,"minZ":36,"maxZ":39},{"type":"box","minX":3.0,"maxX":6.5,"minZ":36,"maxZ":39},{"type":"box","minX":-6.5,"maxX":-3.0,"minZ":-39,"maxZ":-36},{"type":"box","minX":3.0,"maxX":6.5,"minZ":-39,"maxZ":-36}],"spawnZones":[{"name":"funnel-n","weight":2,"y":0,"rect":{"minX":-2.8,"maxX":2.8,"minZ":39.4,"maxZ":41.0}},{"name":"funnel-s","weight":2,"y":0,"rect":{"minX":-2.8,"maxX":2.8,"minZ":-41.0,"maxZ":-39.4}},{"name":"trackbed-neg","weight":1,"y":-1.25,"rect":{"minX":-9.7,"maxX":-7.4,"minZ":-41.0,"maxZ":-39.4}},{"name":"trackbed-pos","weight":1,"y":-1.25,"rect":{"minX":7.4,"maxX":9.7,"minZ":39.4,"maxZ":41.0}}]}},{"version":1,"id":"shipment","name":"Shipment","env":{"background":"#9facb8","fog":{"color":"#aab6c1","density":0.013},"ambient":{"color":"#b9c4ce","intensity":0.95},"hemi":{"sky":"#d6e0e8","ground":"#565248","intensity":1.0}},"play":{"playerBounds":{"minX":-23.0,"maxX":23.0,"minZ":-23.0,"maxZ":23.0},"enemyBounds":{"minX":-23.0,"maxX":23.0,"minZ":-23.0,"maxZ":23.0},"playerSpawn":{"x":0.0,"y":0.0,"z":20.5},"floor":{"bands":[{"to":1000000000.0,"y":0}]},"obstacles":[{"type":"box","minX":-18.25,"maxX":-15.75,"minZ":-18.75,"maxZ":-6.25},{"type":"box","minX":-18.25,"maxX":-15.75,"minZ":-6.25,"maxZ":6.25},{"type":"box","minX":-18.25,"maxX":-15.75,"minZ":6.25,"maxZ":18.75},{"type":"box","minX":15.75,"maxX":18.25,"minZ":-18.75,"maxZ":-6.25},{"type":"box","minX":15.75,"maxX":18.25,"minZ":-6.25,"maxZ":6.25},{"type":"box","minX":15.75,"maxX":18.25,"minZ":6.25,"maxZ":18.75},{"type":"box","minX":-5.25,"maxX":-2.75,"minZ":-14.25,"maxZ":-1.75},{"type":"box","minX":2.75,"maxX":5.25,"minZ":-14.25,"maxZ":-1.75},{"type":"box","minX":-5.25,"maxX":-2.75,"minZ":1.75,"maxZ":14.25},{"type":"box","minX":2.75,"maxX":5.25,"minZ":1.75,"maxZ":14.25},{"type":"box","minX":-9.2,"maxX":-7.8,"minZ":-6.7,"maxZ":-5.3},{"type":"box","minX":7.8,"maxX":9.2,"minZ":5.3,"maxZ":6.7},{"type":"box","minX":-9.2,"maxX":-7.8,"minZ":5.3,"maxZ":6.7},{"type":"box","minX":7.8,"maxX":9.2,"minZ":-6.7,"maxZ":-5.3},{"type":"box","minX":-11.7,"maxX":-10.3,"minZ":-0.7,"maxZ":0.7},{"type":"box","minX":10.3,"maxX":11.7,"minZ":-0.7,"maxZ":0.7},{"type":"circle","x":-11.0,"z":-16.5,"r":0.42},{"type":"circle","x":-9.8,"z":-16.5,"r":0.42},{"type":"circle","x":11.0,"z":16.5,"r":0.42},{"type":"circle","x":9.8,"z":16.5,"r":0.42},{"type":"circle","x":-6.5,"z":-2.5,"r":0.42},{"type":"circle","x":6.5,"z":2.5,"r":0.42},{"type":"circle","x":-14.5,"z":0.0,"r":0.42},{"type":"circle","x":14.5,"z":0.0,"r":0.42}],"spawnZones":[{"name":"north","rect":{"minX":-20.0,"maxX":20.0,"minZ":-23.2,"maxZ":-19.4},"weight":2},{"name":"south-west","rect":{"minX":-20.0,"maxX":-9.0,"minZ":19.4,"maxZ":23.2},"weight":1},{"name":"south-east","rect":{"minX":9.0,"maxX":20.0,"minZ":19.4,"maxZ":23.2},"weight":1},{"name":"west","rect":{"minX":-23.2,"maxX":-19.6,"minZ":-15.0,"maxZ":15.0},"weight":1},{"name":"east","rect":{"minX":19.6,"maxX":23.2,"minZ":-15.0,"maxZ":15.0},"weight":1}]},"visual":{"bounds":{"minX":-23.5,"maxX":23.5,"minZ":-23.5,"maxZ":23.5},"solids":[{"min":[-18.25,0.0,-18.75],"max":[-15.75,2.6,-6.25],"mat":"container","tint":"#5b6b3f","orient":"z"},{"min":[-18.25,0.0,-6.25],"max":[-15.75,2.6,6.25],"mat":"container","tint":"#8a3a2a","orient":"z"},{"min":[-18.25,0.0,6.25],"max":[-15.75,2.6,18.75],"mat":"container","tint":"#2f4f66","orient":"z"},{"min":[15.75,0.0,-18.75],"max":[18.25,2.6,-6.25],"mat":"container","tint":"#3f5a3f","orient":"z"},{"min":[15.75,0.0,-6.25],"max":[18.25,2.6,6.25],"mat":"container","tint":"#7a6a3a","orient":"z"},{"min":[15.75,0.0,6.25],"max":[18.25,2.6,18.75],"mat":"container","tint":"#6a4a2a","orient":"z"},{"min":[-5.25,0.0,-14.25],"max":[-2.75,2.6,-1.75],"mat":"container","tint":"#8a3a2a","orient":"z"},{"min":[2.75,0.0,-14.25],"max":[5.25,2.6,-1.75],"mat":"container","tint":"#2f4f66","orient":"z"},{"min":[-5.25,0.0,1.75],"max":[-2.75,2.6,14.25],"mat":"container","tint":"#3f5a3f","orient":"z"},{"min":[2.75,0.0,1.75],"max":[5.25,2.6,14.25],"mat":"container","tint":"#5b6b3f","orient":"z"},{"min":[-9.2,0.0,-6.7],"max":[-7.8,1.4,-5.3],"mat":"crate"},{"min":[7.8,0.0,5.3],"max":[9.2,1.4,6.7],"mat":"crate"},{"min":[-9.2,0.0,5.3],"max":[-7.8,1.4,6.7],"mat":"crate"},{"min":[7.8,0.0,-6.7],"max":[9.2,1.4,-5.3],"mat":"crate"},{"min":[-11.7,0.0,-0.7],"max":[-10.3,1.4,0.7],"mat":"crate"},{"min":[10.3,0.0,-0.7],"max":[11.7,1.4,0.7],"mat":"crate"},{"min":[-11.42,0.0,-16.92],"max":[-10.58,1.1,-16.08],"mat":"barrel"},{"min":[-10.22,0.0,-16.92],"max":[-9.38,1.1,-16.08],"mat":"barrel"},{"min":[10.58,0.0,16.08],"max":[11.42,1.1,16.92],"mat":"barrel"},{"min":[9.38,0.0,16.08],"max":[10.22,1.1,16.92],"mat":"barrel"},{"min":[-6.92,0.0,-2.92],"max":[-6.08,1.1,-2.08],"mat":"barrel"},{"min":[6.08,0.0,2.08],"max":[6.92,1.1,2.92],"mat":"barrel"},{"min":[-14.92,0.0,-0.42],"max":[-14.08,1.1,0.42],"mat":"barrel"},{"min":[14.08,0.0,-0.42],"max":[14.92,1.1,0.42],"mat":"barrel"},{"min":[-23.5,0,-23.75],"max":[23.5,4.2,-23.25],"mat":"perimeter"},{"min":[-23.5,0,23.25],"max":[23.5,4.2,23.75],"mat":"perimeter"},{"min":[-23.75,0,-23.5],"max":[-23.25,4.2,23.5],"mat":"perimeter"},{"min":[23.25,0,-23.5],"max":[23.75,4.2,23.5],"mat":"perimeter"}]}},{"version":1,"id":"backyard","name":"Backyard","env":{"background":"#3a4a5c","fog":{"color":"#8b9598","density":0.013},"ambient":{"color":"#9fb0c0","intensity":0.85},"hemi":{"sky":"#a8bccd","ground":"#4a4a3e","intensity":0.9}},"play":{"playerBounds":{"minX":-16.0,"maxX":16.0,"minZ":-17.4,"maxZ":18.0},"enemyBounds":{"minX":-16.0,"maxX":16.0,"minZ":-17.4,"maxZ":18.0},"playerSpawn":{"x":0.0,"y":0.0,"z":8.0},"floor":{"bands":[{"to":1000000000.0,"y":0}]},"obstacles":[{"type":"box","minX":-5.0,"maxX":-4.0,"minZ":1.8,"maxZ":4.2},{"type":"box","minX":4.5,"maxX":5.5,"minZ":2.8,"maxZ":5.2},{"type":"box","minX":-8.6,"maxX":-7.4,"minZ":-9.3,"maxZ":-6.7},{"type":"box","minX":-2.0,"maxX":2.0,"minZ":11.5,"maxZ":12.5},{"type":"box","minX":10.5,"maxX":12.5,"minZ":-11.0,"maxZ":-9.0},{"type":"box","minX":-14.6,"maxX":-9.8,"minZ":11.45,"maxZ":13.35},{"type":"box","minX":-16.0,"maxX":-12.2,"minZ":-17.4,"maxZ":-13.6},{"type":"box","minX":11.4,"maxX":12.6,"minZ":9.4,"maxZ":10.6},{"type":"circle","x":0.0,"z":-4.0,"r":1.1},{"type":"circle","x":7.5,"z":-7.0,"r":0.5},{"type":"circle","x":8.6,"z":-6.0,"r":0.45},{"type":"circle","x":8.6,"z":-7.6,"r":0.45},{"type":"circle","x":-11.0,"z":2.5,"r":0.15},{"type":"circle","x":-11.0,"z":6.5,"r":0.15}],"spawnZones":[{"name":"south-gate","rect":{"minX":-1.6,"maxX":1.6,"minZ":15.8,"maxZ":17.6},"weight":2},{"name":"east-gate","rect":{"minX":14.2,"maxX":15.8,"minZ":-1.2,"maxZ":1.2},"weight":1},{"name":"west-drive","rect":{"minX":-15.5,"maxX":-14.2,"minZ":13.9,"maxZ":15.2},"weight":1}]},"visual":{"bounds":{"minX":-16.5,"maxX":16.5,"minZ":-18.6,"maxZ":18.5},"solids":[{"min":[-17.5,0.0,-18.6],"max":[17.5,5.8,-17.5],"mat":"house"},{"min":[-17.0,0.0,17.7],"max":[-2.0,1.85,18.3],"mat":"fence"},{"min":[2.0,0.0,17.7],"max":[17.0,1.85,18.3],"mat":"fence"},{"min":[15.7,0.0,-17.4],"max":[16.3,1.85,-1.75],"mat":"fence"},{"min":[15.7,0.0,1.75],"max":[16.3,1.85,17.7],"mat":"fence"},{"min":[-16.3,0.0,-17.4],"max":[-15.7,1.85,10.0],"mat":"fence"},{"min":[-16.3,0.0,15.0],"max":[-15.7,1.85,17.7],"mat":"fence"},{"min":[-16.0,0.0,-17.4],"max":[-12.2,2.2,-13.6],"mat":"shed"},{"min":[-16.15,2.2,-17.55],"max":[-12.05,2.55,-13.45],"mat":"shedroof"},{"min":[-14.6,0.0,11.45],"max":[-9.8,1.9,13.35],"mat":"truck","tint":"#6c7c8a"},{"min":[-5.0,0.0,1.8],"max":[-4.0,0.78,4.2],"mat":"table"},{"min":[4.5,0.0,2.8],"max":[5.5,0.78,5.2],"mat":"table"},{"min":[-8.6,0.0,-9.3],"max":[-7.4,2.3,-6.7],"mat":"swing"},{"min":[-2.0,0.0,11.5],"max":[2.0,0.55,12.5],"mat":"planter"},{"min":[10.5,0.0,-11.0],"max":[12.5,0.9,-9.0],"mat":"firewood"},{"min":[11.4,0.0,9.4],"max":[12.6,0.75,10.6],"mat":"toybox"},{"min":[7.1,0.0,-7.4],"max":[7.9,1.05,-6.6],"mat":"bbq"},{"min":[8.2,0.0,-6.4],"max":[9.0,0.95,-5.6],"mat":"bin"},{"min":[8.2,0.0,-8.0],"max":[9.0,0.95,-7.2],"mat":"bin"}]}},{"version":1,"id":"supermarket","name":"Supermarket","env":{"background":"#0b100f","fog":{"color":"#101816","density":0.02},"ambient":{"color":"#3c4c50","intensity":0.55},"hemi":{"sky":"#4e5e68","ground":"#20262a","intensity":0.5}},"play":{"playerBounds":{"minX":-16.2,"maxX":16.2,"minZ":-14.2,"maxZ":14.2},"enemyBounds":{"minX":-16.2,"maxX":16.2,"minZ":-14.2,"maxZ":14.2},"playerSpawn":{"x":0.0,"y":0.0,"z":8.2},"floor":{"bands":[{"to":1000000000.0,"y":0}]},"obstacles":[{"type":"box","kind":"shelf","minX":-12.6,"maxX":-11.4,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":-8.6,"maxX":-7.4,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":-4.6,"maxX":-3.4,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":-0.6,"maxX":0.6,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":3.4,"maxX":4.6,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":7.4,"maxX":8.6,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"shelf","minX":11.4,"maxX":12.6,"minZ":-6.0,"maxZ":6.0},{"type":"box","kind":"counter","minX":-7.7,"maxX":-5.9,"minZ":9.6,"maxZ":11.6},{"type":"box","kind":"counter","minX":-4.3,"maxX":-2.5,"minZ":9.6,"maxZ":11.6},{"type":"box","kind":"counter","minX":-0.9,"maxX":0.9,"minZ":9.6,"maxZ":11.6},{"type":"box","kind":"counter","minX":2.5,"maxX":4.3,"minZ":9.6,"maxZ":11.6},{"type":"box","kind":"counter","minX":5.9,"maxX":7.7,"minZ":9.6,"maxZ":11.6},{"type":"box","kind":"fridge","minX":-16.4,"maxX":-15.4,"minZ":-8.2,"maxZ":-4.4},{"type":"box","kind":"fridge","minX":-16.4,"maxX":-15.4,"minZ":-3.4,"maxZ":0.4},{"type":"box","kind":"fridge","minX":-16.4,"maxX":-15.4,"minZ":1.4,"maxZ":5.2},{"type":"box","kind":"fridge-wall","minX":-16.4,"maxX":16.4,"minZ":-15.0,"maxZ":-13.6},{"type":"box","kind":"pallet","minX":13.6,"maxX":15.4,"minZ":-5.2,"maxZ":-3.2},{"type":"box","kind":"pallet","minX":13.6,"maxX":15.4,"minZ":3.2,"maxZ":5.2},{"type":"box","kind":"forklift","minX":14.2,"maxX":16.0,"minZ":7.0,"maxZ":9.4},{"type":"box","kind":"cart-stack","minX":-5.4,"maxX":-4.0,"minZ":12.6,"maxZ":14.0},{"type":"box","kind":"cart-stack","minX":4.0,"maxX":5.4,"minZ":12.6,"maxZ":14.0},{"type":"box","kind":"cart","minX":-2.4,"maxX":-1.6,"minZ":1.65,"maxZ":3.55},{"type":"box","kind":"cart","minX":5.6,"maxX":6.4,"minZ":-2.95,"maxZ":-1.05},{"type":"circle","kind":"bin","x":-11.8,"z":13.0,"r":0.45},{"type":"circle","kind":"bin","x":11.8,"z":13.0,"r":0.45},{"type":"circle","kind":"produce","x":-9.0,"z":-11.5,"r":1.5},{"type":"circle","kind":"produce","x":0.0,"z":-11.2,"r":1.5},{"type":"circle","kind":"produce","x":9.0,"z":-11.5,"r":1.5},{"type":"circle","kind":"endcap","x":-12.0,"z":6.8,"r":0.9},{"type":"circle","kind":"endcap","x":4.0,"z":6.8,"r":0.9},{"type":"circle","kind":"endcap","x":8.0,"z":-6.8,"r":0.9}],"spawnZones":[{"name":"east-dock","rect":{"minX":15.2,"maxX":16.0,"minZ":-0.8,"maxZ":0.8},"weight":2},{"name":"south-door","rect":{"minX":-1.2,"maxX":1.2,"minZ":13.0,"maxZ":14.1},"weight":1},{"name":"west-dock","rect":{"minX":-16.1,"maxX":-15.2,"minZ":7.2,"maxZ":9.4},"weight":1}]}}];
-</script>
+<script src="maps/catalog.js"></script>
 
 <script>
 /* =========================================================================
@@ -974,8 +972,8 @@ function makeBridge(modkit) {
     train: { carLen: num(trn.carLen, 17), cars: num(trn.cars, 3) },
 
     /* 完整地图描述（喂给 mapkit.makeMap → MAP）：玩法代码只认 MAP，不认具体地图。
-     * 只有后台 preset 显式给了 play 才走这里；默认地图全部来自生产构建内嵌的
-     * window.__MAPS_EMBED__（v2 地图 JSON），不再按 dimensions 现算 v1 车站。 */
+     * 只有后台 preset 显式给了 play 才走这里；默认地图目录在 maps/catalog.js，
+     * 地图本体（data + build）按需从 maps/<id>.js 加载并注册到 window.__MAP_MODULES__。 */
     mapDesc: function () {
       if (!_preset.play) return null;
       var envCfg = (cfg.map && cfg.map.env) || {};
@@ -1125,6 +1123,15 @@ function resolveObstacles(x, z, r, obstacles) {
   return { x: x, z: z };
 }
 
+/* 地图数据指纹（FNV-1a，非加密）：握手时对比 host/client 是否同一份地图内容 */
+function mapDataSha(desc){
+  try{
+    var s=JSON.stringify([desc.env||null,desc.play||null,desc.visual||null]);
+    var h=2166136261>>>0;
+    for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return h.toString(16);
+  }catch(e){ return ''; }
+}
 function makeMap(desc) {
   desc = desc || {};
   const env = desc.env || {};
@@ -1139,6 +1146,8 @@ function makeMap(desc) {
   return {
     id: desc.id,
     name: desc.name,
+    version: desc.version || 0,
+    sha: mapDataSha(desc),
     env: env,
     visual: desc.visual,   /* 可选：完整 3D 场景描述（solids/platforms/links），渲染层消费 */
     bounds: pb,
@@ -1236,14 +1245,17 @@ function balanceHash(modkit){
   return djb2(stableStringify(canon));
 }
 
-/* 由 modkit 运行时状态生成握手包：engineApi + 排序后的 mod 清单 + 数值指纹 */
-function buildHandshake(modkit){
+/* 由 modkit 运行时状态 + 当前地图生成握手包：engineApi + 排序后的 mod 清单 + 数值指纹 + 地图身份 */
+function buildHandshake(modkit, map){
   var h=(modkit&&modkit.handshake)||{};
   var mods=(h.mods||[]).slice().sort();
   return {
     engineApi: h.engineApi||'',
     mods: mods,
-    balHash: balanceHash(modkit)
+    balHash: balanceHash(modkit),
+    mapId: (map&&map.id)||'',
+    mapVer: (map&&map.version)||0,
+    mapSha: (map&&map.sha)||''
   };
 }
 
@@ -1254,8 +1266,9 @@ function modSet(mods){
 }
 
 /* 协商：host（房主）与 client（加入方）两份握手包。
-   返回 {ok, reason}；reason ∈ ok|missing|engine|mods|balance。
-   数值型冲突（balance）时附 authority:'host'——运行时以房主数值为准。 */
+   返回 {ok, reason}；reason ∈ ok|missing|engine|mods|map|balance。
+   数值型冲突（balance）时附 authority:'host'——运行时以房主数值为准。
+   地图身份（mapId/mapVer/mapSha）不一致 ⇒ reason:'map'，不让人进不同地形。 */
 function negotiate(host,client){
   if(!host||!client) return {ok:false,reason:'missing'};
   var he=host.engineApi||'', ce=client.engineApi||'';
@@ -1265,6 +1278,9 @@ function negotiate(host,client){
   for(k in hs){ if(!cs[k]) hostOnly.push(k); }
   for(k in cs){ if(!hs[k]) clientOnly.push(k); }
   if(hostOnly.length||clientOnly.length) return {ok:false,reason:'mods',hostOnly:hostOnly.sort(),clientOnly:clientOnly.sort()};
+  if(String(host.mapId||'')!==String(client.mapId||'')) return {ok:false,reason:'map',host:host.mapId||'',client:client.mapId||''};
+  if(Number(host.mapVer||0)!==Number(client.mapVer||0)) return {ok:false,reason:'map',host:host.mapVer||0,client:client.mapVer||0};
+  if(String(host.mapSha||'')!==String(client.mapSha||'')) return {ok:false,reason:'map',host:host.mapSha||'',client:client.mapSha||''};
   if(String(host.balHash||'')!==String(client.balHash||'')) return {ok:false,reason:'balance',authority:'host'};
   return {ok:true,reason:'ok'};
 }
@@ -1280,7 +1296,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261220-12362a16';
+const DEMO_VER='build 20261220-9ee08152';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1808,7 +1824,19 @@ function chooseSetup(){
     var fm=root.querySelector('.mode-card'); if(fm)fm.focus({preventScroll:true});
   });
 }
-const MAP = makeMap(await chooseSetup());
+var _mapLoads = {};
+const PICKED = (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
+/* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data */
+var MAP_MOD = null;
+if (!PICKED.play) {
+  try { MAP_MOD = await loadMapModule(PICKED.id); }
+  catch (e) {
+    console.error('[maps] ' + (e && e.message || e));
+    var _firstCat = (window.__MAP_CATALOG__ || [])[0];
+    if (_firstCat && _firstCat.id !== PICKED.id) MAP_MOD = await loadMapModule(_firstCat.id);
+  }
+}
+const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
@@ -1841,16 +1869,34 @@ const WORDS = IS_STATION ? {
   winKick:'货场安全', winTitle:'守住了', winSub:'最后一波退了，货场还在你手里。',
   loseKick:'货场失守', loseTitle:'失去货场', loseSub:'它们从四面围上来，比你清剿得还快。'
 };
-const HS = buildHandshake(MODKIT);
+const HS = buildHandshake(MODKIT, MAP);
 
 /* ================= 站内选地图（多图共存，开局挑选，不读后台 live.json）=================
-   生产构建把 maps/*.json 内嵌成 window.__MAPS_EMBED__（见 tools/build_single.py / build_prod.py）。
-   多张地图时先弹选择屏，点哪张就用哪张的完整 play 布局 + env 天光开打；单张或 ?map=<id> 直连则跳过。
+   选图屏只读 maps/catalog.js（window.__MAP_CATALOG__：id / name / size / blurb）。
+   点开始后才按所选 id 动态注入 maps/<id>.js（经典脚本），注册到 window.__MAP_MODULES__：
+   { id, version, data, build(ctx) }。data 喂 mapkit.makeMap；build 只加视觉，碰撞仍走 MAP.obstacles。
+   ?map=<id> 直连 / ?ui=off 跳过选择屏；后台 preset 自带 play（BRIDGE.mapDesc）则直接用整份 desc。
    纯 DOM，不引用 boot() 内部变量，因此在模块顶层 await 阶段即可安全调用。 */
+function loadMapModule(id){
+  var mods = window.__MAP_MODULES__ = window.__MAP_MODULES__ || {};
+  if (mods[id] && mods[id].data) return Promise.resolve(mods[id]);
+  if (_mapLoads[id]) return _mapLoads[id];
+  _mapLoads[id] = new Promise(function(resolve, reject){
+    var s = document.createElement('script');
+    s.src = 'maps/' + encodeURIComponent(id) + '.js';
+    s.onload = function(){
+      if (mods[id] && mods[id].data) resolve(mods[id]);
+      else reject(new Error('地图模块未注册: maps/' + id + '.js'));
+    };
+    s.onerror = function(){ reject(new Error('地图模块加载失败: maps/' + id + '.js')); };
+    document.head.appendChild(s);
+  });
+  return _mapLoads[id];
+}
 function mapCatalog(){
   var list = [];
-  var embed = window.__MAPS_EMBED__;
-  if (Array.isArray(embed)) list = embed.slice();
+  var cat = window.__MAP_CATALOG__;
+  if (Array.isArray(cat)) list = cat.slice();
   var def = BRIDGE.mapDesc();
   if (def) {
     var has = false;
@@ -1860,13 +1906,12 @@ function mapCatalog(){
   return list;
 }
 function mapBlurb(id){
-  if (id === 'ashworth-station') return '封闭站台：两轨床夹站台，柱阵切视线，两端漏斗收成 6 米口，纵深拉满的地铁巷战。';
-  if (id === 'shipment') return '集装箱货场：钢柜纵横切出十字通道，箱体与油桶当掩体，四面来怪，别被逼进死角。';
-  if (id === 'backyard') return '联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。';
-  if (id === 'supermarket') return '北环超市：七排货架切出迷宫，收银台与购物车挡路，冷柜蓝光里从仓库卷带门压上来——夜班清场。';
+  var c = window.__MAP_CATALOG__ || [];
+  for (var i = 0; i < c.length; i++) if (c[i] && c[i].id === id && c[i].blurb) return c[i].blurb;
   return '自定义地图 · ' + id;
 }
 function mapSize(d){
+  if (d && d.size) return d.size;   /* catalog 条目：选图屏不读 play，尺寸预先算好 */
   try {
     var b = (d.play && d.play.enemyBounds) || (d.play && d.play.playerBounds) || {};
     var w = (b.maxX - b.minX), h = (b.maxZ - b.minZ);
@@ -4448,1018 +4493,11 @@ function cardGeo(w,h){
   return g;
 }
 
-/* ====================================================== MAP: Shipment 集装箱货场
-   贴图化立体场景。碰撞仍走 MAP.obstacles（mapkit 的 clampPlayer/clampEnemy），
-   本函数只负责好看：集装箱（波纹钢+门锁杆+角件）、木箱、油桶、波纹钢围墙+H柱、
-   沥青地面+车道线+水洼、四角泛光灯。所有几何体加入 world 供渲染/受击，不改物理。 */
-function buildShipmentScene(V){
-  const solids=V.solids||[];
-  const B=MAP.enemyBounds, cx=(B.minX+B.maxX)/2, cz=(B.minZ+B.maxZ)/2;
-  const W=B.maxX-B.minX, D=B.maxZ-B.minZ;
+/* buildShipmentScene 已搬到 maps/shipment.js（window.__MAP_MODULES__['shipment'].build(ctx)），
+   地图数据也一并搬走；调用点在 boot() 的 OPEN_LOT 分支。 */
 
-  /* ---- 沥青地面 ---- */
-  const asp=mkTex(texAsphaltYard(),W/8,D/8);
-  const floorMat=addNormal(new THREE.MeshStandardMaterial({map:asp,color:0x8f9295,roughness:.97,metalness:.02}),0.5);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(W+8,D+8),floorMat);
-  floor.rotation.x=-Math.PI/2; floor.position.set(cx,-0.01,cz); world.add(addHit(floor));
-
-  /* ---- 车道线 / 停车位标线（薄盒浮在地面上，不挡子弹） ---- */
-  const paintW=new THREE.MeshStandardMaterial({color:0xc2c4b8,roughness:.88});
-  const paintY=new THREE.MeshStandardMaterial({color:0xcaa63a,roughness:.85});
-  function dashLine(x0,z0,x1,z1,mat,dash,gap,wdt){
-    const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz);
-    if(len<1e-3)return; const ang=Math.atan2(dx,dz);
-    for(let t=0;t<len;t+=dash+gap){
-      const f=(t+dash/2)/len;
-      const g=new THREE.BoxGeometry(wdt,0.02,dash);
-      const m=new THREE.Mesh(g,mat); m.position.set(x0+dx*f,0.02,z0+dz*f); m.rotation.y=ang; world.add(m);
-    }
-  }
-  dashLine(0,-18,0,18,paintW,1.6,1.4,0.16);
-  dashLine(-18,0,18,0,paintW,1.6,1.4,0.16);
-  /* 中央车道两侧黄色实线（收出南北窄道） */
-  [-2.9,2.9].forEach(x=>{
-    const m=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.02,36),paintY);
-    m.position.set(x,0.021,0); world.add(m);
-  });
-  /* 侧墙下的停车位黄线 */
-  [-13.4,13.4].forEach(x=>{
-    for(let z=-16;z<=16;z+=4){
-      const m=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.02,0.14),paintY);
-      m.position.set(x,0.021,z); world.add(m);
-    }
-  });
-
-  /* ---- 水洼（低粗糙度反光片，靠 scene.environment 出倒影） ---- */
-  const pudMat=new THREE.MeshStandardMaterial({color:0x23282c,roughness:.12,metalness:.55,transparent:true,opacity:.55});
-  [[-6,-13,2.4,1.3],[9,10,2.0,1.1],[-2,6,1.8,1.0],[12,-6,2.2,1.2],[3,-12,1.6,0.9]].forEach(([px,pz,rx,rz])=>{
-    const g=new THREE.CircleGeometry(rx,20);
-    const m=new THREE.Mesh(g,pudMat); m.rotation.x=-Math.PI/2; m.scale.z=rz/rx;
-    m.position.set(px,0.012,pz); world.add(m);
-  });
-
-  /* ---- 共享资源 ---- */
-  const panelCanvas=texContainerPanel();
-  const contTex=mkTex(panelCanvas,3.2,1);
-  const contMats={};
-  function contMat(tint){
-    const k=tint||'#5b6b3f';
-    if(contMats[k])return contMats[k];
-    const mat=new THREE.MeshStandardMaterial({map:contTex,color:new THREE.Color(k),roughness:.6,metalness:.38});
-    addNormal(mat,0.5);
-    return contMats[k]=mat;
-  }
-  const castMat=new THREE.MeshStandardMaterial({color:0x2a2d30,roughness:.6,metalness:.62});
-  const castGeo=new THREE.BoxGeometry(0.18,0.18,0.18);
-  const rodMat=new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:.45,metalness:.72});
-  const crateTex=mkTex(texCrateWood(),1,1);
-  const crateMat=addNormal(new THREE.MeshStandardMaterial({map:crateTex,roughness:.85,metalness:.02}),0.4);
-  const drumTex=mkTex(texBarrelDrum(),1,1);
-  const drumMats={};
-  function drumMat(tint){
-    if(drumMats[tint])return drumMats[tint];
-    return drumMats[tint]=addNormal(new THREE.MeshStandardMaterial({map:drumTex,color:new THREE.Color(tint),roughness:.55,metalness:.5}),0.3);
-  }
-  const drumTints=['#3f6274','#7a2f2a','#3a5a3c','#8a6a1e'];
-  const drumGeo=new THREE.CylinderGeometry(0.5,0.5,1.1,16);
-  const rimGeo=new THREE.TorusGeometry(0.5,0.04,6,18);
-  const rimMat=new THREE.MeshStandardMaterial({color:0x2a2e31,roughness:.5,metalness:.6});
-  const wallTex=mkTex(texRibWall(),1,1);
-
-  /* ---- 逐实体立盒 ---- */
-  let drumIdx=0;
-  for(let i=0;i<solids.length;i++){
-    const s=solids[i], mn=s.min, mx=s.max;
-    const w=Math.max(0.03,mx[0]-mn[0]), h=Math.max(0.03,mx[1]-mn[1]), d=Math.max(0.03,mx[2]-mn[2]);
-    const cxx=(mn[0]+mx[0])/2, cyy=(mn[1]+mx[1])/2, czz=(mn[2]+mx[2])/2;
-
-    if(s.mat==='container'){
-      const m=new THREE.Mesh(chamferBox(w,h,d,0.06),contMat(s.tint));
-      m.position.set(cxx,cyy,czz); world.add(addHit(m));
-      /* 8 个角件 */
-      [mn[0]+0.09,mx[0]-0.09].forEach(px=>[mn[1]+0.09,mx[1]-0.09].forEach(py=>[mn[2]+0.09,mx[2]-0.09].forEach(pz=>{
-        const cb=new THREE.Mesh(castGeo,castMat); cb.position.set(px,py,pz); world.add(cb);
-      })));
-      /* 门锁杆 + 横向锁杆（仅地面层，堆叠箱不加） */
-      if(mn[1]<0.5){
-        const rodH=h*0.84;
-        const rg=new THREE.CylinderGeometry(0.035,0.035,rodH,8);
-        const ends=(s.orient==='x')
-          ? [[mn[0]-0.03,'x',mn[2],mx[2]],[mx[0]+0.03,'x',mn[2],mx[2]]]
-          : [[mn[2]-0.03,'z',mn[0],mx[0]],[mx[2]+0.03,'z',mn[0],mx[0]]];
-        for(const e of ends){
-          const efix=e[0], ax=e[1], a0=e[2], a1=e[3];
-          for(let r=0;r<4;r++){
-            const pos=a0+(a1-a0)*(0.16+r*0.226);
-            const rod=new THREE.Mesh(rg,rodMat); rod.position.y=cyy;
-            if(ax==='x')rod.position.set(efix,cyy,pos); else rod.position.set(pos,cyy,efix);
-            world.add(rod);
-          }
-          const barLen=(a1-a0)*0.8;
-          const bar=new THREE.Mesh(new THREE.BoxGeometry(ax==='x'?0.06:barLen,0.06,ax==='x'?barLen:0.06),rodMat);
-          if(ax==='x')bar.position.set(efix,cyy,(a0+a1)/2); else bar.position.set((a0+a1)/2,cyy,efix);
-          world.add(bar);
-        }
-      }
-    } else if(s.mat==='crate'){
-      const m=new THREE.Mesh(chamferBox(w,h,d,0.03),crateMat);
-      m.position.set(cxx,cyy,czz); world.add(addHit(m));
-    } else if(s.mat==='barrel'){
-      const g=new THREE.Group();
-      const body=new THREE.Mesh(drumGeo,drumMat(drumTints[(drumIdx++)%drumTints.length]));
-      body.position.y=0.55; g.add(body);
-      [0.26,0.82].forEach(yy=>{const rim=new THREE.Mesh(rimGeo,rimMat); rim.rotation.x=Math.PI/2; rim.position.y=yy; g.add(rim);});
-      const lid=new THREE.Mesh(new THREE.CircleGeometry(0.47,16),rimMat); lid.rotation.x=-Math.PI/2; lid.position.y=1.11; g.add(lid);
-      g.position.set(cxx,0,czz);
-      world.add(g);
-      g.traverse(mm=>{if(mm.isMesh)addHit(mm);});
-    } else if(s.mat==='perimeter'){
-      const alongX=(w>=d);
-      const len=alongX?w:d;
-      const t=wallTex.clone(); t.needsUpdate=true; t.repeat.set(Math.max(1,len/4),1);
-      const mat=addNormal(new THREE.MeshStandardMaterial({map:t,color:0x6a7078,roughness:.7,metalness:.45}),0.4);
-      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-      m.position.set(cxx,cyy,czz); world.add(addHit(m));
-      /* H 型立柱 */
-      const postGeo=new THREE.BoxGeometry(alongX?0.16:0.4,h,alongX?0.4:0.16);
-      const n=Math.max(2,Math.round(len/4));
-      for(let k=0;k<=n;k++){
-        const f=k/n;
-        const post=new THREE.Mesh(postGeo,MAT.darkSteel);
-        if(alongX) post.position.set(mn[0]+w*f,cyy,czz); else post.position.set(cxx,cyy,mn[2]+d*f);
-        world.add(post);
-      }
-    }
-  }
-
-  /* ---- 四角泛光灯：喂灯池，随玩家远近点亮 ---- */
-  [[B.minX+1.8,B.minZ+1.8],[B.maxX-1.8,B.minZ+1.8],[B.minX+1.8,B.maxZ-1.8],[B.maxX-1.8,B.maxZ-1.8]].forEach(a=>{
-    const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.18,7,10),MAT.darkSteel);
-    pole.position.set(a[0],3.5,a[1]); world.add(pole);
-    const head=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.5,0.55),MAT.darkSteel);
-    head.position.set(a[0],6.8,a[1]); world.add(head);
-    const lens=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.08,0.4),MAT.bulb);
-    lens.position.set(a[0],6.5,a[1]); world.add(lens);
-    fixtures.push({p:new THREE.Vector3(a[0],6.6,a[1]),c:0xfff0c0,i:78,d:46});
-  });
-}
-
-/* ====================================================== MAP: Backyard 联排后院
-   黄昏后院围城：三面木栅栏只留三门（南主口/东门/西车库道），房后墙是靠山。
-   掉具与 v2 同一设计语言：漏斗口两侧粗门柱 + 口内刷怪。
-   碰撞仍走 MAP.obstacles（mapkit），本函数只负责好看。 */
-function buildBackyardScene(V){
-  const solids=V.solids||[];
-  const B=MAP.enemyBounds, cx=(B.minX+B.maxX)/2, cz=(B.minZ+B.maxZ)/2;
-  const W=B.maxX-B.minX, D=B.maxZ-B.minZ;
-
-  function tclone(c,rx,ry){const t=c.clone();t.needsUpdate=true;t.repeat.set(rx===undefined?1:rx,ry===undefined?1:ry);return t;}
-  function sm(o,n){return addNormal(new THREE.MeshStandardMaterial(o),n);}
-
-  /* ---- 共享贴图 ---- */
-  const pickTex=mkTex(texPicketFence(),1,1);
-  const sideTex=mkTex(texSiding(),1,1);
-  const plankTex=mkTex(texPlanks(),1,1);
-  const brickTex=mkTex(texBrick(),1,1);
-  const shingleTex=mkTex(texShingle(),1,1);
-  const concTex=mkTex(texConcretePath(),1,1);
-  const gravelTex=mkTex(texGravel(),1,1);
-  const barkTex=mkTex(texBark(),2,2);
-  const leafTex=mkTex(texFoliage(),1,1);
-  const flowerTex=mkTex(texFlowerBush(),1,1);
-  const tuftTex=mkTex(texGrassTuft(),1,1);
-  const plaidTex=mkTex(texClothPlaid(),1,1);
-  const stripeTex=mkTex(texClothStripe(),1,1);
-  const shutterTex=mkTex(texShutter(),1,1);
-  const wornTex=mkTex(texWornPatch(),1,1);
-  const rippleTex=mkTex(texWaterRipple(),3,3);
-  const ringTex=mkTex(texPoolRing(),12,1);
-  const crateTex=mkTex(texCrateWood(),1,1);
-
-  const woodDark=new THREE.MeshStandardMaterial({color:0x5e5242,roughness:.92});
-  const trimM=new THREE.MeshStandardMaterial({color:0xe2dccb,roughness:.85});
-  const metalM=new THREE.MeshStandardMaterial({color:0x8b9298,roughness:.42,metalness:.65});
-  const darkPlastic=new THREE.MeshStandardMaterial({color:0x2a2f33,roughness:.7});
-
-  /* 卡片材质：草簇 / 叶簇 / 花丛（alphaTest 切形，实例化共用） */
-  const tuftMat=new THREE.MeshStandardMaterial({map:tuftTex,roughness:1,side:THREE.DoubleSide,alphaTest:.5});
-  const leafMat=new THREE.MeshStandardMaterial({map:leafTex,color:0xffffff,roughness:1,side:THREE.DoubleSide,alphaTest:.55});
-  const flowerMat=new THREE.MeshStandardMaterial({map:flowerTex,roughness:1,side:THREE.DoubleSide,alphaTest:.55});
-  const barkMat=sm({map:barkTex,color:0x9a8c7a,roughness:1},0.4);
-
-  /* ---- 实例化收纳 ---- */
-  const L_tuft=[],L_leaf=[],L_flower=[],L_post=[],L_cap=[],L_bulb=[],L_log=[],L_logEnd=[],L_tile=[],L_trunk=[],L_core=[];
-  function I(arr,px,py,pz,sx,sy,sz,ry,rx,rz,col){arr.push({p:[px,py,pz],s:[sx,sy,sz],ry:ry||0,rx:rx||0,rz:rz||0,c:col===undefined?0xffffff:col});}
-
-  /* ============ 天空穹顶 ============ */
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(180,24,12),
-    new THREE.MeshBasicMaterial({map:mkTex(texBackyardSky(),1,1),side:THREE.BackSide,fog:false,depthWrite:false}));
-  sky.position.set(cx,0,cz);sky.renderOrder=-10;sky.frustumCulled=false;
-  world.add(sky);
-
-  /* ============ 地面 ============ */
-  const farGround=new THREE.Mesh(new THREE.PlaneGeometry(340,340),
-    new THREE.MeshStandardMaterial({color:0x3a4634,roughness:1}));
-  farGround.rotation.x=-Math.PI/2;farGround.position.set(cx,-0.05,cz);world.add(farGround);
-
-  const grassTex=mkTex(texGrassYard(),24,25);
-  const grassMat=sm({map:grassTex,roughness:1,metalness:0},0.35);
-  const grass=new THREE.Mesh(new THREE.PlaneGeometry(150,150),grassMat);
-  grass.rotation.x=-Math.PI/2;grass.position.set(cx,-0.012,cz);world.add(addHit(grass));
-
-  /* 磨损草皮贴花 */
-  [[-3.2,6.2,2.6],[5.4,-1.2,3.0],[-7.4,-3.4,2.2],[11.6,3.2,2.4],[3.4,13.2,2.8],[-12.4,8.0,2.2]].forEach(function(p){
-    const wp=new THREE.Mesh(new THREE.PlaneGeometry(p[2],p[2]*0.8),
-      new THREE.MeshStandardMaterial({map:wornTex,transparent:true,depthWrite:false,roughness:1}));
-    wp.rotation.x=-Math.PI/2;wp.rotation.z=rand(0,TAU);wp.position.set(p[0],-0.004,p[1]);world.add(wp);
-  });
-
-  /* ============ 露台圆盘 + 边缘碎石 ============ */
-  const patioM=sm({map:tclone(concTex,5,5),color:0xa9a599,roughness:.95},0.3);
-  const patio=new THREE.Mesh(new THREE.CircleGeometry(2.95,40),patioM);
-  patio.rotation.x=-Math.PI/2;patio.position.set(0,0.012,-4);world.add(patio);
-  const edgeRing=new THREE.Mesh(new THREE.RingGeometry(2.95,3.24,44),
-    sm({map:tclone(gravelTex,9,9),color:0x8f8c80,roughness:1},0.3));
-  edgeRing.rotation.x=-Math.PI/2;edgeRing.position.set(0,0.018,-4);world.add(edgeRing);
-
-  /* ============ 石板小径（实例化） ============ */
-  for(let z0=16.0,i=0; z0>-16.7; z0-=1.5,i++){
-    const tcol=[0xb2aea0,0xa8a498,0xb8b4a6][i%3];
-    I(L_tile, rand(-0.16,0.16)+(i%2?0.12:-0.12), 0.03, z0, rand(0.92,1.06),1,rand(0.94,1.08), rand(-0.16,0.16),0,0, tcol);
-  }
-  const tileMat=sm({map:tclone(concTex,1,1),color:0xffffff,roughness:.95},0.3);
-  /* 注：tileMat 的 map 用来给每块石头带边框，instanced 版在结尾统一提交 */
-
-  /* ============ 泳池 ============ */
-  const poolC={x:8.5,z:7.5};
-  const ringMat=sm({map:ringTex,roughness:.55},0.2);
-  const pr1=new THREE.Mesh(new THREE.TorusGeometry(1.88,0.2,8,26),ringMat);
-  pr1.rotation.x=Math.PI/2;pr1.position.set(poolC.x,0.2,poolC.z);world.add(pr1);
-  const pr2=new THREE.Mesh(new THREE.TorusGeometry(1.88,0.2,8,26),ringMat);
-  pr2.rotation.x=Math.PI/2;pr2.position.set(poolC.x,0.56,poolC.z);world.add(pr2);
-  const waterMat=new THREE.MeshStandardMaterial({map:rippleTex,color:0x7fb0c2,roughness:.12,metalness:.3,transparent:true,opacity:.86});
-  const water=new THREE.Mesh(new THREE.CircleGeometry(1.72,38),waterMat);
-  water.rotation.x=-Math.PI/2;water.position.set(poolC.x,0.34,poolC.z);world.add(water);
-  const floatRing=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.1,8,20),
-    new THREE.MeshStandardMaterial({color:0xb65545,roughness:.6}));
-  floatRing.rotation.x=Math.PI/2;floatRing.position.set(poolC.x+0.75,0.4,poolC.z-0.6);world.add(floatRing);
-  const ball=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,10),
-    new THREE.MeshStandardMaterial({map:tclone(stripeTex,2,1),roughness:.55}));
-  ball.position.set(poolC.x-0.35,0.4,poolC.z+0.9);world.add(ball);
-
-  /* ============ 中央遮阳伞 + 圆桌 ============ */
-  const ux=0, uz=-4;
-  const ped=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.36,0.07,16),darkPlastic);
-  ped.position.set(ux,0.035,uz);world.add(ped);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,2.72,10),metalM);
-  pole.position.set(ux,1.4,uz);world.add(pole);
-  const umbTex=mkTex(texUmbrella(),1,1);
-  const umb=new THREE.Mesh(new THREE.ConeGeometry(1.98,0.66,12,1,true),
-    sm({map:umbTex,roughness:.86,metalness:0,side:THREE.DoubleSide},0.25));
-  umb.position.set(ux,2.74,uz);world.add(umb);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.98,0.03,6,28),metalM);
-  rim.rotation.x=Math.PI/2;rim.position.set(ux,2.41,uz);world.add(rim);
-  const tblTex=tclone(plankTex,3,1);
-  const tableTop=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.05,0.07,24),
-    sm({map:tblTex,color:0x9c7a52,roughness:.86},0.3));
-  tableTop.position.set(ux,0.79,uz);world.add(addHit(tableTop));
-  const tblSkirt=new THREE.Mesh(new THREE.CylinderGeometry(1.06,1.0,0.2,24,1,true),
-    new THREE.MeshStandardMaterial({color:0xd9d2c2,roughness:.92,side:THREE.DoubleSide}));
-  tblSkirt.position.set(ux,0.68,uz);world.add(tblSkirt);
-  /* 桌上：两只盘子、两个杯子、水壶、提灯 */
-  const plateM=new THREE.MeshStandardMaterial({color:0xd8d2c0,roughness:.7});
-  [[0,0.62],[0,-0.62]].forEach(function(p){
-    const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.13,0.02,16),plateM);
-    pl.position.set(ux+p[0],0.835,uz+p[1]);world.add(pl);
-  });
-  const cupM=new THREE.MeshStandardMaterial({color:0x8a9aa6,roughness:.5});
-  [[0.42,0.1],[-0.42,-0.1]].forEach(function(p){
-    const cu=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.042,0.1,10),cupM);
-    cu.position.set(ux+p[0],0.875,uz+p[1]);world.add(cu);
-  });
-  const jug=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.075,0.22,12),
-    new THREE.MeshStandardMaterial({color:0xb8c4c8,roughness:.3,metalness:.2,transparent:true,opacity:.7}));
-  jug.position.set(ux+0.16,0.935,uz-0.22);world.add(jug);
-  const lanternM=new THREE.MeshStandardMaterial({color:0x22262a,roughness:.6,metalness:.35});
-  function addLantern(lx,ly,lz){
-    const bl=new THREE.Mesh(new THREE.SphereGeometry(0.085,8,6),MAT.bulb);
-    bl.position.set(lx,ly,lz);world.add(bl);
-    const cp=new THREE.Mesh(new THREE.ConeGeometry(0.14,0.1,4),lanternM);
-    cp.rotation.y=Math.PI/4;cp.position.set(lx,ly+0.125,lz);world.add(cp);
-    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.2,5),lanternM);
-    rod.position.set(lx,ly+0.27,lz);world.add(rod);
-  }
-  addLantern(ux-0.35,0.95,uz+0.1);
-  /* 两把椅子（相对而放） */
-  const chairWood=new THREE.MeshStandardMaterial({color:0x6a5a44,roughness:.9});
-  [[-1.55,Math.PI/2],[1.55,-Math.PI/2]].forEach(function(p){
-    const grp=new THREE.Group();
-    const st=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.05,0.44),chairWood);st.position.y=0.45;grp.add(st);
-    const bk=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.48,0.05),chairWood);bk.position.set(0,0.7,-0.21);grp.add(bk);
-    [[-0.18,-0.18],[0.18,-0.18],[-0.18,0.18],[0.18,0.18]].forEach(function(q){
-      const lg=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.45,0.045),chairWood);
-      lg.position.set(q[0],0.225,q[1]);grp.add(lg);
-    });
-    grp.position.set(p[0],0,uz);grp.rotation.y=p[1]+Math.PI;world.add(grp);
-  });
-
-  /* ============ 晾衣绳 ============ */
-  const clPosts=[[-11,2.5],[-11,6.5]];
-  clPosts.forEach(function(p){
-    const post=new THREE.Mesh(new THREE.BoxGeometry(0.14,1.96,0.14),woodDark);
-    post.position.set(p[0],0.98,p[1]);world.add(addHit(post));
-    const arm=new THREE.Mesh(new THREE.BoxGeometry(1.36,0.08,0.09),woodDark);
-    arm.position.set(p[0],1.86,p[1]);world.add(arm);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(0.12,0.1,4),woodDark);
-    cap.rotation.y=Math.PI/4;cap.position.set(p[0],2.02,p[1]);world.add(cap);
-    [-0.5,0.5].forEach(function(sx){
-      const br=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.62,0.06),woodDark);
-      br.position.set(p[0]+sx*0.42,1.63,p[1]);br.rotation.z=sx*0.75;world.add(br);
-    });
-  });
-  const lineM=new THREE.MeshStandardMaterial({color:0xd8d4c8,roughness:.9});
-  [-11.5,-10.5].forEach(function(lx){
-    const ln=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,4.02,5),lineM);
-    ln.rotation.x=Math.PI/2;ln.position.set(lx,1.8,4.5);world.add(ln);
-  });
-  const clothPl=new THREE.MeshStandardMaterial({map:plaidTex,roughness:.95,side:THREE.DoubleSide});
-  const clothSt=new THREE.MeshStandardMaterial({map:stripeTex,roughness:.95,side:THREE.DoubleSide});
-  [[-11.5,3.35,clothPl,0.9,1.05],[-11.5,5.55,clothSt,0.85,0.95],[-10.5,4.0,clothSt,0.95,1.1],[-10.5,5.8,clothPl,0.8,0.9]].forEach(function(c){
-    const cl=new THREE.Mesh(new THREE.PlaneGeometry(c[3],c[4]),c[2]);
-    cl.rotation.y=Math.PI/2;cl.position.set(c[0],1.8-c[4]/2-0.01,c[1]);world.add(cl);
-    [-0.3,0.3].forEach(function(po){
-      const pin=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.06,0.025),woodDark);
-      pin.position.set(c[0],1.79,c[1]+po*c[3]);world.add(pin);
-    });
-  });
-  const basket=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.25,0.3,14,1,true),
-    new THREE.MeshStandardMaterial({map:tclone(plankTex,2,1),color:0xb59a6e,roughness:.95,side:THREE.DoubleSide}));
-  basket.position.set(-10.2,0.16,4.45);world.add(basket);
-  const basketCloth=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,6),clothPl);
-  basketCloth.scale.set(1.1,0.6,1.1);basketCloth.position.set(-10.2,0.28,4.45);world.add(basketCloth);
-
-  /* ============ 房屋外墙装饰（挂在 house 实体的 yard 面） ============ */
-  const glassM=new THREE.MeshStandardMaterial({color:0x1c2a34,roughness:.22,metalness:.55});
-  const litM=new THREE.MeshStandardMaterial({color:0x2f2a20,roughness:.3,metalness:.2,emissive:0xffca7e,emissiveIntensity:.7});
-  const shutterM=new THREE.MeshStandardMaterial({map:shutterTex,color:0xffffff,roughness:.88});
-  const gM=new THREE.MeshStandardMaterial({color:0xd9d6cc,roughness:.55,metalness:.25});
-
-  /* ============ 实体循环 ============ */
-  let houseFz=-17.5,houseCxx=0;
-  for(let i=0;i<solids.length;i++){
-    const s=solids[i],mn=s.min,mx=s.max;
-    const w=Math.max(0.03,mx[0]-mn[0]),h=Math.max(0.03,mx[1]-mn[1]),d=Math.max(0.03,mx[2]-mn[2]);
-    const cxx=(mn[0]+mx[0])/2,cyy=(mn[1]+mx[1])/2,czz=(mn[2]+mx[2])/2;
-
-    if(s.mat==='fence'){
-      const alongX=(w>=d),len=alongX?w:d;
-      const ft=tclone(pickTex,Math.max(1,Math.round(len/1.6)),1);
-      const fmat=sm({map:ft,color:0xd6d0c0,roughness:.88,metalness:.03},0.3);
-      const m=new THREE.Mesh(new THREE.BoxGeometry(alongX?w:0.14,h,alongX?0.14:d),fmat);
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      /* 院内侧方向 */
-      const nx=alongX?0:(cxx>cx?-1:1), nz=alongX?(czz>cz?-1:1):0;
-      /* 踢脚板 */
-      const kick=new THREE.Mesh(new THREE.BoxGeometry(alongX?w:0.2,0.14,alongX?0.2:d),
-        new THREE.MeshStandardMaterial({color:0x8e8878,roughness:.92}));
-      kick.position.set(cxx,0.07,czz);world.add(kick);
-      /* 两根横轨（院内侧） */
-      [0.45,1.44].forEach(function(yy){
-        const rl=new THREE.Mesh(new THREE.BoxGeometry(alongX?w:0.06,0.1,alongX?0.06:d),
-          new THREE.MeshStandardMaterial({color:0xa59c86,roughness:.9}));
-        rl.position.set(cxx+nx*0.11,yy,czz+nz*0.11);world.add(rl);
-      });
-      /* 立柱 + 柱帽（实例化） */
-      const n=Math.max(1,Math.round(len/3.1));
-      for(let k=0;k<=n;k++){
-        const f=k/n,edge=(k===0||k===n);
-        const px=alongX?mn[0]+w*f:cxx, pz=alongX?czz:mn[2]+d*f;
-        const ph=edge?2.1:1.95;
-        I(L_post,px,ph/2,pz,edge?0.2:0.135,ph,edge?0.2:0.135,0,0,0,0xffffff);
-        I(L_cap,px,ph+0.05,pz,edge?0.16:0.11,0.1,edge?0.16:0.11,Math.PI/4,0,0,0xffffff);
-      }
-    } else if(s.mat==='house'){
-      houseFz=mx[2];houseCxx=cxx;
-      const fz=mx[2];
-      const t2=tclone(sideTex,Math.max(2,Math.round(w/5)),Math.max(1,Math.round(h/2.6)));
-      const wallMat=sm({map:t2,color:0xcfc3a4,roughness:.92},0.25);
-      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      /* 砖基 */
-      const bt=tclone(brickTex,Math.max(4,Math.round(w/2.2)),1);
-      const base=new THREE.Mesh(new THREE.BoxGeometry(w+0.14,0.66,0.2),sm({map:bt,color:0x9c928a,roughness:.95},0.3));
-      base.position.set(cxx,0.33,fz+0.07);world.add(base);
-      /* 斜屋顶：前檐低后脊高 */
-      const rf=tclone(shingleTex,Math.max(4,Math.round((w+1)/3)),2);
-      const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1.0,0.22,5.68),sm({map:rf,color:0x4a515a,roughness:.95},0.45));
-      roof.rotation.x=0.374;roof.position.set(cxx,6.97,fz-2.45);world.add(roof);
-      const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,w+1.0,8),
-        new THREE.MeshStandardMaterial({color:0x3d444c,roughness:.9}));
-      ridge.rotation.z=Math.PI/2;ridge.position.set(cxx,8.0,fz-5.09);world.add(ridge);
-      /* 檐沟 + 落水管 */
-      const gut=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,w+0.6,8),gM);
-      gut.rotation.z=Math.PI/2;gut.position.set(cxx,5.86,fz+0.2);world.add(gut);
-      [-13.6,13.6].forEach(function(ox){
-        const dp=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,5.6,7),gM);
-        dp.position.set(cxx+ox,2.95,fz+0.17);world.add(dp);
-        const el=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.3,0.26),gM);
-        el.position.set(cxx+ox,0.16,fz+0.26);world.add(el);
-      });
-      /* 烟囱 */
-      const chT=tclone(brickTex,1,3);
-      const ch=new THREE.Mesh(new THREE.BoxGeometry(0.95,3.3,0.72),sm({map:chT,color:0x8f837c,roughness:.95},0.3));
-      ch.position.set(cxx+9.6,7.45,fz-3.2);world.add(ch);
-      const chCap=new THREE.Mesh(new THREE.BoxGeometry(1.15,0.14,0.92),
-        new THREE.MeshStandardMaterial({color:0x6a6a64,roughness:.9}));
-      chCap.position.set(cxx+9.6,9.15,fz-3.2);world.add(chCap);
-      [-0.22,0.22].forEach(function(ox){
-        const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.13,0.15,0.34,10),
-          new THREE.MeshStandardMaterial({color:0x9a5a48,roughness:.9}));
-        pot.position.set(cxx+9.6+ox,9.4,fz-3.2);world.add(pot);
-      });
-      /* 窗子函数 */
-      function bWin(wx,wy,ww,wh,shut,lit){
-        const fr=new THREE.Mesh(new THREE.BoxGeometry(ww+0.28,wh+0.28,0.1),trimM);
-        fr.position.set(wx,wy,fz+0.03);world.add(fr);
-        const gl=new THREE.Mesh(new THREE.BoxGeometry(ww,wh,0.06),lit?litM:glassM);
-        gl.position.set(wx,wy,fz+0.075);world.add(gl);
-        const mh=new THREE.Mesh(new THREE.BoxGeometry(ww,0.065,0.04),trimM);
-        mh.position.set(wx,wy,fz+0.105);world.add(mh);
-        const mv=new THREE.Mesh(new THREE.BoxGeometry(0.065,wh,0.04),trimM);
-        mv.position.set(wx,wy,fz+0.105);world.add(mv);
-        const sl=new THREE.Mesh(new THREE.BoxGeometry(ww+0.42,0.1,0.26),trimM);
-        sl.position.set(wx,wy-wh/2-0.18,fz+0.12);world.add(sl);
-        const lt=new THREE.Mesh(new THREE.BoxGeometry(ww+0.4,0.15,0.22),trimM);
-        lt.position.set(wx,wy+wh/2+0.21,fz+0.09);world.add(lt);
-        if(shut){
-          [-1,1].forEach(function(sd){
-            const sm2=new THREE.Mesh(new THREE.BoxGeometry(0.38,wh+0.12,0.07),shutterM);
-            sm2.position.set(wx+sd*(ww/2+0.32),wy,fz+0.04);world.add(sm2);
-          });
-        }
-      }
-      [-10.6,-6.2,6.2,10.6].forEach(function(ox){
-        bWin(cxx+ox,1.72,1.34,1.12,true,ox===6.2);
-      });
-      [-10.6,-3.6,3.6,10.6].forEach(function(ox){
-        bWin(cxx+ox,4.35,1.1,1.0,false,false);
-      });
-      /* 花箱（下方两窗） */
-      [-6.2,6.2].forEach(function(ox){
-        const fbx=cxx+ox;
-        const fb=new THREE.Mesh(new THREE.BoxGeometry(1.74,0.28,0.32),
-          sm({map:tclone(plankTex,2,1),color:0x8a6c48,roughness:.9},0.3));
-        fb.position.set(fbx,0.84,fz+0.22);world.add(fb);
-        const so=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.07,0.24),
-          new THREE.MeshStandardMaterial({color:0x33271c,roughness:1}));
-        so.position.set(fbx,0.99,fz+0.22);world.add(so);
-        I(L_flower,fbx,1.0,fz+0.22,1.62,0.56,0.32,0,0,0,0xffffff);
-      });
-      /* 后门 */
-      const dfr=new THREE.Mesh(new THREE.BoxGeometry(1.42,2.36,0.09),trimM);
-      dfr.position.set(cxx,1.18,fz+0.03);world.add(dfr);
-      const door=new THREE.Mesh(new THREE.BoxGeometry(1.1,2.1,0.1),
-        new THREE.MeshStandardMaterial({color:0x55412e,roughness:.82}));
-      door.position.set(cxx,1.05,fz+0.075);world.add(door);
-      [-1,1].forEach(function(sd){
-        [0.62,1.5].forEach(function(py){
-          const pn=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.74,0.03),
-            new THREE.MeshStandardMaterial({color:0x3f2f20,roughness:.85}));
-          pn.position.set(cxx+sd*0.27,py,fz+0.13);world.add(pn);
-        });
-      });
-      const knob=new THREE.Mesh(new THREE.SphereGeometry(0.055,8,6),
-        new THREE.MeshStandardMaterial({color:0x9a9382,roughness:.35,metalness:.7}));
-      knob.position.set(cxx+0.4,1.05,fz+0.15);world.add(knob);
-      /* 台阶 + 地垫 */
-      const stpLow=new THREE.Mesh(new THREE.BoxGeometry(1.7,0.16,1.0),sm({map:tclone(concTex,1,1),color:0xa8a498,roughness:.95},0.3));
-      stpLow.position.set(cxx,0.08,fz+0.52);world.add(stpLow);
-      const stpUp=new THREE.Mesh(new THREE.BoxGeometry(1.3,0.16,0.55),sm({map:tclone(concTex,1,1),color:0x9c988c,roughness:.95},0.3));
-      stpUp.position.set(cxx,0.24,fz+0.28);world.add(stpUp);
-      const mat0=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.02,0.62),
-        new THREE.MeshStandardMaterial({map:plaidTex,roughness:1}));
-      mat0.position.set(cxx,0.03,fz+1.35);world.add(mat0);
-      /* 门廊灯 */
-      const lant=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.24,0.16),lanternM);
-      lant.position.set(cxx+0.86,2.72,fz+0.2);world.add(lant);
-      const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.1,8,8),MAT.bulb);
-      bulb.position.set(cxx+0.86,2.68,fz+0.32);world.add(bulb);
-      fixtures.push({p:new THREE.Vector3(cxx+0.86,2.68,fz+0.42),c:0xffd9a0,i:26,d:15});
-      /* 燃气表 + 立管 */
-      const meter=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.44,0.2),
-        new THREE.MeshStandardMaterial({color:0x8f948e,roughness:.6,metalness:.3}));
-      meter.position.set(cxx+8.9,1.15,fz+0.12);world.add(meter);
-      const mpipe=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,3.2,7),metalM);
-      mpipe.position.set(cxx+8.9,3.0,fz+0.08);world.add(mpipe);
-      /* 水管卷盘 */
-      const reel=new THREE.Mesh(new THREE.TorusGeometry(0.26,0.06,7,18),
-        new THREE.MeshStandardMaterial({color:0x4f7a5c,roughness:.7}));
-      reel.position.set(cxx-13.3,1.0,fz+0.16);world.add(reel);
-      /* 常春藤 */
-      I(L_leaf,cxx-15.7,0.1,fz+0.14,1.5,2.6,0.22,0,0,0,0xe4ecd8);
-      I(L_leaf,cxx-15.1,0.3,fz+0.16,1.2,1.8,0.2,0,0,0,0xffffff);
-      I(L_leaf,cxx+13.4,0.15,fz+0.14,1.4,2.2,0.22,0,0,0,0xdbe6cf);
-      I(L_leaf,cxx+4.6,0.1,fz+0.14,1.0,1.5,0.2,0,0,0,0xffffff);
-    } else if(s.mat==='shed'){
-      const sp=tclone(plankTex,Math.max(1,Math.round(w/1.6)),Math.max(1,Math.round(h/0.9)));
-      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),sm({map:sp,color:0x8e8468,roughness:.95},0.3));
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      const fz2=mx[2];
-      /* 角柱 */
-      [[mn[0],mn[2]],[mn[0],mx[2]],[mx[0],mn[2]],[mx[0],mx[2]]].forEach(function(cn){
-        const cp=new THREE.Mesh(new THREE.BoxGeometry(0.14,h+0.04,0.14),woodDark);
-        cp.position.set(cn[0],(h+0.04)/2,cn[1]);world.add(cp);
-      });
-      /* 双开仓门 */
-      [-0.58,0.58].forEach(function(off,di){
-        const dw=1.08,dh=1.82;
-        const fr=new THREE.Mesh(new THREE.BoxGeometry(dw+0.16,dh+0.14,0.06),woodDark);
-        fr.position.set(cxx+off,0.94,fz2+0.0);world.add(fr);
-        const dm=new THREE.Mesh(new THREE.BoxGeometry(dw,dh,0.06),
-          sm({map:tclone(plankTex,1,2),color:0x8a7a5a,roughness:.9},0.3));
-        dm.position.set(cxx+off,0.94,fz2+0.05);world.add(dm);
-        /* Z 斜撑 */
-        const blen=Math.hypot(dw-0.2,dh-0.24);
-        const br=new THREE.Mesh(new THREE.BoxGeometry(blen,0.085,0.04),woodDark);
-        br.position.set(cxx+off,0.94,fz2+0.09);
-        br.rotation.z=(di?-1:1)*Math.atan2(dh-0.24,dw-0.2);world.add(br);
-        /* 合页 */
-        [0.35,1.55].forEach(function(hy){
-          const hg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.14,0.03),metalM);
-          hg.position.set(cxx+off+(off<0?-dw/2:dw/2),hy,fz2+0.1);world.add(hg);
-        });
-        /* 把手 */
-        const hd=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.3,0.05),metalM);
-        hd.position.set(cxx+(off<0?dw/2-0.13:-dw/2+0.13),1.0,fz2+0.1);world.add(hd);
-      });
-      /* 东侧面窗 */
-      const swr=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,1.0),trimM);
-      swr.position.set(mx[0]+0.03,1.55,czz-0.4);world.add(swr);
-      const swg=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.72,0.82),glassM);
-      swg.position.set(mx[0]+0.04,1.55,czz-0.4);world.add(swg);
-      /* 瓦顶（双坡） */
-      const rfT=tclone(shingleTex,2,1);
-      const roofMat=sm({map:rfT,color:0x545a60,roughness:.95},0.4);
-      const slope=Math.atan2(0.78,w/2+0.4);
-      const slabLen=Math.hypot(w/2+0.4,0.78);
-      [-1,1].forEach(function(sd){
-        const slab=new THREE.Mesh(new THREE.BoxGeometry(slabLen,0.1,d+0.5),roofMat);
-        slab.rotation.z=-sd*slope;
-        slab.position.set(cxx+sd*(w/2+0.4)/2,h+0.42,czz);world.add(slab);
-      });
-      const rcap=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,d+0.56,8),
-        new THREE.MeshStandardMaterial({color:0x43484e,roughness:.85}));
-      rcap.rotation.x=Math.PI/2;rcap.position.set(cxx,h+0.84,czz);world.add(rcap);
-      /* 山墙三角 */
-      function gable(zpos){
-        const g=new THREE.BufferGeometry();
-        g.setAttribute('position',new THREE.Float32BufferAttribute([-w/2,0,0, w/2,0,0, 0,0.8,0],3));
-        g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0, 1,0, 0.5,1],2));
-        g.computeVertexNormals();
-        const gm=new THREE.Mesh(g,sm({map:tclone(plankTex,1.6,0.6),color:0x8e8468,roughness:.95,side:THREE.DoubleSide},0.3));
-        gm.position.set(cxx,h,zpos);world.add(gm);
-      }
-      gable(fz2+0.02);gable(mn[2]-0.02);
-      /* 靠墙工具：耙子 + 铲子 */
-      const rHandle=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1.6,6),woodDark);
-      rHandle.position.set(mx[0]+0.16,0.82,czz+1.1);rHandle.rotation.z=0.24;world.add(rHandle);
-      const rHead=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.1,0.42),metalM);
-      rHead.position.set(mx[0]+0.36,0.06,czz+1.1);world.add(rHead);
-      const sHandle=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1.35,6),woodDark);
-      sHandle.position.set(mx[0]+0.18,0.72,czz+1.45);sHandle.rotation.z=0.2;world.add(sHandle);
-      const sBlade=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.3,0.22),metalM);
-      sBlade.position.set(mx[0]+0.34,0.14,czz+1.45);world.add(sBlade);
-      /* 花盆 */
-      [[-0.5,0x9a6a58],[-0.15,0x8a7a62]].forEach(function(pl){
-        const pot=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.11,0.26,10),
-          new THREE.MeshStandardMaterial({color:pl[1],roughness:.9}));
-        pot.position.set(cxx+pl[0],0.13,fz2+0.42);world.add(pot);
-        I(L_flower,cxx+pl[0],0.2,fz2+0.42,0.5,0.44,0.5,rand(0,3),0,0,0xffffff);
-      });
-    } else if(s.mat==='shedroof'){
-      /* 屋顶已在 shed 分支里建 */
-    } else if(s.mat==='truck'){
-      const paintM=sm({map:mkTex(texTruckPaint(s.tint||'#6c7c8a'),1,1),roughness:.62,metalness:.25},0.25);
-      const tireM=new THREE.MeshStandardMaterial({color:0x131415,roughness:.9});
-      const hubM=new THREE.MeshStandardMaterial({color:0x9a9a92,roughness:.4,metalness:.6});
-      /* 车轮（材质数组：胎面 + 轮毂端面） */
-      const wheelGeo=new THREE.CylinderGeometry(0.42,0.42,0.28,14);
-      [[mn[0]+1.25,0],[mx[0]-1.35,0]].forEach(function(wp){
-        [-1,1].forEach(function(sd){
-          const wl=new THREE.Mesh(wheelGeo,[tireM,hubM,hubM]);
-          wl.rotation.x=Math.PI/2;wl.position.set(wp[0],0.42,czz+sd*0.82);world.add(wl);
-        });
-      });
-      /* 底盘 */
-      const chassis=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.32,1.5),darkPlastic);
-      chassis.position.set(cxx,0.64,czz);world.add(chassis);
-      /* 驾驶室下半 */
-      const bodyLow=new THREE.Mesh(chamferBox(2.0,0.64,1.62,0.04),paintM);
-      bodyLow.position.set(mn[0]+1.25,0.98,czz);world.add(addHit(bodyLow));
-      /* 驾驶室上半 */
-      const cab=new THREE.Mesh(chamferBox(1.62,0.62,1.5,0.05),paintM);
-      cab.position.set(mn[0]+1.28,1.42,czz);world.add(addHit(cab));
-      /* 挡风玻璃 + 侧窗 */
-      const wsM=new THREE.MeshStandardMaterial({color:0x1c2a34,roughness:.2,metalness:.5});
-      const ws=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.44,1.3),wsM);
-      ws.position.set(mn[0]+0.47,1.44,czz);world.add(ws);
-      [-1,1].forEach(function(sd){
-        const sw=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.42,0.05),wsM);
-        sw.position.set(mn[0]+1.32,1.44,czz+sd*0.74);world.add(sw);
-      });
-      const cabRoof=new THREE.Mesh(new THREE.BoxGeometry(1.72,0.08,1.56),paintM);
-      cabRoof.position.set(mn[0]+1.28,1.77,czz);world.add(cabRoof);
-      /* 货斗 */
-      const bedFloor=new THREE.Mesh(new THREE.BoxGeometry(2.42,0.12,1.62),paintM);
-      bedFloor.position.set(mx[0]-1.34,1.1,czz);world.add(addHit(bedFloor));
-      [-1,1].forEach(function(sd){
-        const bw=new THREE.Mesh(new THREE.BoxGeometry(2.42,0.48,0.08),paintM);
-        bw.position.set(mx[0]-1.34,1.36,czz+sd*0.78);world.add(bw);
-      });
-      const tail=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.48,1.62),paintM);
-      tail.position.set(mx[0]-0.06,1.36,czz);world.add(tail);
-      /* 保险杠 */
-      const bumpM=new THREE.MeshStandardMaterial({color:0x70767c,roughness:.4,metalness:.7});
-      const bf=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,1.7),bumpM);
-      bf.position.set(mn[0]+0.04,0.62,czz);world.add(bf);
-      const br=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.2,1.7),bumpM);
-      br.position.set(mx[0]-0.04,0.62,czz);world.add(br);
-      /* 车灯 + 格栅 */
-      const hlM=new THREE.MeshStandardMaterial({color:0xd8d3bc,roughness:.35,emissive:0xfff2cc,emissiveIntensity:.35});
-      [-1,1].forEach(function(sd){
-        const hl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.16,0.26),hlM);
-        hl.position.set(mn[0]+0.02,0.98,czz+sd*0.56);world.add(hl);
-        const mk=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,0.2),darkPlastic);
-        mk.position.set(mn[0]+0.66,1.4,czz+sd*0.87);world.add(mk);
-      });
-      const grille=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.2,0.62),darkPlastic);
-      grille.position.set(mn[0]+0.015,0.93,czz);world.add(grille);
-      /* 货斗里的木箱 + 蓝桶 */
-      const cr1=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.6,0.66),sm({map:crateTex,color:0xb89a6c,roughness:.9},0.3));
-      cr1.position.set(mx[0]-1.95,1.5,czz);world.add(cr1);
-      const cr2=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.44,0.5),sm({map:crateTex,color:0xa89068,roughness:.9},0.3));
-      cr2.position.set(mx[0]-1.5,1.42,czz+0.28);cr2.rotation.y=0.3;world.add(cr2);
-      const barrel=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.25,0.66,12),
-        new THREE.MeshStandardMaterial({color:0x3f6482,roughness:.6}));
-      barrel.position.set(mx[0]-0.78,1.55,czz-0.1);world.add(barrel);
-    } else if(s.mat==='table'){
-      const tp=tclone(plankTex,1,Math.max(1,Math.round(d/1.2)));
-      const topM=sm({map:tp,color:0x9a7a52,roughness:.9},0.3);
-      [-0.32,0,0.32].forEach(function(off){
-        const pl=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.07,d+0.16),topM);
-        pl.position.set(cxx+off,0.78,czz);world.add(addHit(pl));
-      });
-      const legM=new THREE.MeshStandardMaterial({color:0x5a4a36,roughness:.9});
-      [-1,1].forEach(function(ez){
-        const lz=czz+ez*(d/2-0.22);
-        [-1,1].forEach(function(sx){
-          const leg=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.88,0.09),legM);
-          leg.position.set(cxx+sx*0.26,0.4,lz);leg.rotation.z=sx*0.3;world.add(leg);
-        });
-        const bar=new THREE.Mesh(new THREE.BoxGeometry(0.72,0.08,0.08),legM);
-        bar.position.set(cxx,0.44,lz);world.add(bar);
-      });
-      [-1,1].forEach(function(sx){
-        const bx=cxx+sx*0.82;
-        const bench=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.06,d+0.08),topM);
-        bench.position.set(bx,0.45,czz);world.add(bench);
-        [-1,1].forEach(function(ez){
-          const bl=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.45,0.07),legM);
-          bl.position.set(bx-sx*0.08,0.22,czz+ez*(d/2-0.22));world.add(bl);
-        });
-      });
-    } else if(s.mat==='swing'){
-      const frameM=sm({map:tclone(plankTex,1,2),color:0x4f6e58,roughness:.8},0.25);
-      const topY=2.25;
-      [-1,1].forEach(function(ez){
-        const az=czz+ez*(d/2-0.2);
-        [-1,1].forEach(function(sx){
-          const leg=new THREE.Mesh(new THREE.BoxGeometry(0.09,topY+0.1,0.09),frameM);
-          leg.position.set(cxx+sx*0.42,topY/2,az);
-          leg.rotation.z=sx*0.22;world.add(leg);
-        });
-      });
-      const beam=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,d+0.1),frameM);
-      beam.position.set(cxx,topY,czz);world.add(addHit(beam));
-      [-0.36,0.36].forEach(function(sz2){
-        const swz=czz+sz2;
-        [-1,1].forEach(function(sx){
-          const rope=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,1.28,5),metalM);
-          rope.position.set(cxx+sx*0.2,1.58,swz);world.add(rope);
-        });
-        const seat=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.05,0.24),
-          new THREE.MeshStandardMaterial({color:0x8a5a3a,roughness:.9}));
-        seat.position.set(cxx,0.92,swz);world.add(seat);
-      });
-    } else if(s.mat==='planter'){
-      const pt=tclone(plankTex,Math.max(1,Math.round(w/1.4)),1);
-      const m=new THREE.Mesh(chamferBox(w,h,d,0.02),sm({map:pt,color:0x9a7c56,roughness:.92},0.3));
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      const capM=new THREE.MeshStandardMaterial({color:0x7a6244,roughness:.9});
-      [-1,1].forEach(function(sz2){
-        const c1=new THREE.Mesh(new THREE.BoxGeometry(w+0.12,0.07,0.12),capM);
-        c1.position.set(cxx,cyy+h/2+0.02,czz+sz2*(d/2-0.05));world.add(c1);
-      });
-      [-1,1].forEach(function(sx){
-        const c2=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.07,d),capM);
-        c2.position.set(cxx+sx*(w/2-0.05),cyy+h/2+0.02,czz);world.add(c2);
-      });
-      const soil=new THREE.Mesh(new THREE.BoxGeometry(w-0.25,0.08,d-0.25),
-        new THREE.MeshStandardMaterial({color:0x35291d,roughness:1}));
-      soil.position.set(cxx,h+0.03,czz);world.add(soil);
-      for(let k=0;k<5;k++){
-        const fx=cxx+(k-2)*0.72;
-        I(L_flower,fx,h+0.05,czz+rand(-0.12,0.12),rand(0.68,0.9),rand(0.55,0.78),rand(0.68,0.9),rand(-0.5,0.5),0,0,0xffffff);
-        I(L_leaf,fx+0.22,h+0.02,czz-0.08,rand(0.7,0.95),rand(0.4,0.55),rand(0.7,0.95),rand(0,1.6),0,0,0xdbe4cf);
-      }
-    } else if(s.mat==='firewood'){
-      /* 木架 */
-      const rkM=woodDark;
-      [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(function(q){
-        const p=new THREE.Mesh(new THREE.BoxGeometry(0.09,h+0.24,0.09),rkM);
-        p.position.set(cxx+q[0]*(w/2-0.05),(h+0.24)/2,czz+q[1]*(d/2-0.05));world.add(p);
-      });
-      const pallet=new THREE.Mesh(new THREE.BoxGeometry(w,0.08,d),darkPlastic);
-      pallet.position.set(cxx,0.05,czz);world.add(pallet);
-      [-1,1].forEach(function(sx){
-        const rail=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.07,d),rkM);
-        rail.position.set(cxx+sx*(w/2-0.05),h+0.22,czz);world.add(rail);
-      });
-      /* 圆木堆（实例化）：沿 z 横放，断面朝院子 */
-      const lr=0.1,llen=0.66;
-      for(let j=0;j<4;j++){
-        const y0=0.15+j*0.175;
-        for(let i2=0;i2<9;i2++){
-          if((j===3&&(i2===0||i2===8))||(j===2&&(i2===5||i2===6)&&Math.random()<0.7)) continue;
-          const px=mn[0]+0.26+i2*0.212+(j%2?0.106:0);
-          if(Math.random()<0.12) continue;
-          const cz0=czz+0.04+rand(-0.05,0.05);
-          const rr=lr*rand(0.86,1.08);
-          I(L_log,px,y0,cz0,rr,llen,rr,0,Math.PI/2,0,0xffffff);
-          I(L_logEnd,px,y0,cz0+llen/2+0.004,rr,rr,1,0,0,0,0xffffff);
-        }
-      }
-      /* 砧桩 + 斧头 */
-      const stump=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.22,0.34,12),barkMat);
-      stump.position.set(mx[0]+0.5,0.17,czz+0.15);world.add(stump);
-      const axeH=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.026,0.72,6),woodDark);
-      axeH.position.set(mx[0]+0.44,0.68,czz+0.15);axeH.rotation.z=0.5;world.add(axeH);
-      const axeB=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.18,0.04),metalM);
-      axeB.position.set(mx[0]+0.24,0.36,czz+0.15);axeB.rotation.z=0.5;world.add(axeB);
-    } else if(s.mat==='toybox'){
-      const tt=tclone(plankTex,2,1);
-      const m=new THREE.Mesh(chamferBox(w,h,d,0.03),sm({map:tt,color:0x6a8a9e,roughness:.75},0.25));
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      const lid=new THREE.Mesh(new THREE.BoxGeometry(w+0.08,0.06,d+0.08),
-        new THREE.MeshStandardMaterial({color:0x4a6b80,roughness:.7}));
-      lid.rotation.x=0.5;
-      lid.position.set(cxx,h+(d/2)*Math.sin(0.5)+0.02,mn[2]+(d/2)*Math.cos(0.5));world.add(lid);
-      /* 条纹球 + 积木 */
-      const tb=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,10),
-        new THREE.MeshStandardMaterial({map:tclone(stripeTex,2,1),roughness:.55}));
-      tb.position.set(cxx-0.25,0.17,czz+0.95);world.add(tb);
-      [[0.5,0xb06a5a],[0.82,0xc9b07a],[0.4,0x6a8a7a]].forEach(function(bk,i3){
-        const bl=new THREE.Mesh(new THREE.BoxGeometry(0.19,0.19,0.19),
-          new THREE.MeshStandardMaterial({color:bk[1],roughness:.8}));
-        bl.position.set(mx[0]+0.25+ (i3%2)*0.22,0.095,czz-0.3-i3*0.24);
-        bl.rotation.y=rand(-0.4,0.4);world.add(bl);
-      });
-    } else if(s.mat==='bbq'){
-      const bbqM=new THREE.MeshStandardMaterial({color:0x1d2023,roughness:.45,metalness:.55});
-      const bowl=new THREE.Mesh(new THREE.SphereGeometry(0.46,16,10,0,TAU,Math.PI/2,Math.PI/2),bbqM);
-      bowl.position.set(cxx,0.92,czz);world.add(addHit(bowl));
-      const grate=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.02,18),
-        new THREE.MeshStandardMaterial({color:0x9aa0a4,roughness:.4,metalness:.65}));
-      grate.position.set(cxx,0.93,czz);world.add(grate);
-      const rimB=new THREE.Mesh(new THREE.TorusGeometry(0.455,0.028,6,22),bbqM);
-      rimB.rotation.x=Math.PI/2;rimB.position.set(cxx,0.92,czz);world.add(rimB);
-      const legB=new THREE.MeshStandardMaterial({color:0x2a2d30,roughness:.5,metalness:.6});
-      for(let k=0;k<3;k++){
-        const a=k*2.094+0.5;
-        const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.024,0.56,6),legB);
-        leg.position.set(cxx+Math.cos(a)*0.34,0.26,czz+Math.sin(a)*0.34);world.add(leg);
-      }
-      const ash=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.14,0.08,12),legB);
-      ash.position.set(cxx,0.1,czz);world.add(ash);
-      [-1,1].forEach(function(sx){
-        const shelf=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.035,0.5),legB);
-        shelf.position.set(cxx+sx*0.62,0.92,czz);world.add(shelf);
-      });
-      const tank=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.42,12),
-        new THREE.MeshStandardMaterial({color:0xc0563f,roughness:.6}));
-      tank.position.set(cxx+0.66,0.21,czz+0.34);world.add(tank);
-    } else if(s.mat==='bin'){
-      const n=i;
-      const lidCol=(n%2===0)?0x30363b:0x3d5f7c;
-      const binM=new THREE.MeshStandardMaterial({color:0x3a4146,roughness:.7,metalness:.15});
-      const m=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.35,0.92,16),binM);
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-      const lid=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.45,0.07,16),
-        new THREE.MeshStandardMaterial({color:lidCol,roughness:.65}));
-      lid.position.set(cxx,cyy+h/2+0.035,czz);world.add(lid);
-      [0.3,0.56].forEach(function(yy){
-        const tg=new THREE.Mesh(new THREE.TorusGeometry(0.395,0.014,5,18),darkPlastic);
-        tg.rotation.x=Math.PI/2;tg.position.set(cxx,yy,czz);world.add(tg);
-      });
-      [-1,1].forEach(function(sx){
-        const hd=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.05,0.06),darkPlastic);
-        hd.position.set(cxx+sx*0.42,0.84,czz);world.add(hd);
-      });
-    } else {
-      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-        new THREE.MeshStandardMaterial({color:0x8a8a80,roughness:.9}));
-      m.position.set(cxx,cyy,czz);world.add(addHit(m));
-    }
-  }
-
-  /* ============ 房根花坛 ============ */
-  [[-11.2,-4.8],[4.8,11.2]].forEach(function(rg){
-    const fw=rg[1]-rg[0], fx0=(rg[0]+rg[1])/2;
-    const soil=new THREE.Mesh(new THREE.BoxGeometry(fw,0.13,0.72),
-      new THREE.MeshStandardMaterial({color:0x33281c,roughness:1}));
-    soil.position.set(houseCxx+fx0,0.05,houseFz+0.42);world.add(soil);
-    const ed=new THREE.Mesh(new THREE.BoxGeometry(fw+0.1,0.09,0.09),
-      new THREE.MeshStandardMaterial({color:0x8a8478,roughness:.9}));
-    ed.position.set(houseCxx+fx0,0.09,houseFz+0.08+0.78);world.add(ed);
-    for(let k=0;k<6;k++){
-      const px=houseCxx+rg[0]+0.45+k*(fw-0.9)/5;
-      I(L_flower,px,0.12,houseFz+0.42+rand(-0.14,0.14),rand(0.55,0.8),rand(0.42,0.62),rand(0.55,0.8),rand(0,1.6),0,0,0xffffff);
-      I(L_leaf,px+0.12,0.1,houseFz+0.38,rand(0.5,0.72),rand(0.3,0.45),rand(0.5,0.72),rand(0,1.6),0,0,0xc9d6bd);
-    }
-  });
-
-  /* ============ 草簇（实例化，跳过硬物） ============ */
-  let placed=0,tries=0;
-  while(placed<260 && tries<2600){
-    tries++;
-    const px=rand(-15.4,15.4), pz=rand(-16.2,17.3);
-    if(Math.abs(px)<0.95) continue;                           /* 小径 */
-    if(px*px+(pz+4)*(pz+4)<3.4*3.4) continue;               /* 露台 */
-    if((px-poolC.x)*(px-poolC.x)+(pz-poolC.z)*(pz-poolC.z)<2.75*2.75) continue; /* 泳池 */
-    let bad=false;
-    for(let k=0;k<solids.length;k++){
-      const s2=solids[k];
-      if(s2.mat==='fence') continue;
-      const m2=0.42;
-      if(px>s2.min[0]-m2 && px<s2.max[0]+m2 && pz>s2.min[2]-m2 && pz<s2.max[2]+m2){bad=true;break;}
-    }
-    if(bad) continue;
-    if(px>houseCxx+4.4 && px<houseCxx+12 && pz>houseFz && pz<houseFz+1.3) continue;
-    if(px<houseCxx-4.4 && px>houseCxx-12 && pz>houseFz && pz<houseFz+1.3) continue;
-    const sc=rand(0.34,0.72);
-    I(L_tuft,px,-0.01,pz,sc,sc*rand(1.0,1.4),sc,rand(0,3.14),0,0,[0xffffff,0xdfe8d2,0xcfdcc2,0xeef4e2][placed%4]);
-    placed++;
-  }
-
-  /* ============ 院外树 + 灌木 ============ */
-  const treeTints=[0xffffff,0xe2ead2,0xcfd8c2,0xc0cbb4];
-  function addTree(tx,tz,th,tr){
-    I(L_trunk,tx,th/2,tz,tr,th,tr,0,0,0,0xffffff);
-    I(L_trunk,tx+tr*0.5,th+0.1,tz,tr*0.5,1.3,tr*0.5,rand(0,3),0,rand(-0.8,-0.6)*0+(-0.85),0,0xffffff);
-    I(L_trunk,tx-tr*0.45,th+0.25,tz+tr*0.3,tr*0.45,1.15,tr*0.45,rand(0,3),0,0.9,0,0xffffff);
-    I(L_core,tx,th+0.85,tz,1.6,1.15,1.6,0,0,0,treeTints[Math.floor(rand(0,4))]);
-    for(let k=0;k<4;k++){
-      const a=k*1.57+rand(-0.4,0.4);
-      const cw=rand(2.4,3.5);
-      I(L_leaf,tx+Math.cos(a)*0.85,th+rand(-0.1,0.9),tz+Math.sin(a)*0.85,cw,cw*rand(0.7,0.9),cw,rand(0,3.14),0,0,treeTints[(k+1)%4]);
-    }
-  }
-  [[18.4,3.0,3.4,0.34],[19.6,-8.5,3.8,0.38],[-19.6,-1.5,3.6,0.34],[-20.2,9.0,4.0,0.4],
-   [-19.0,20.5,3.4,0.32],[8.5,21.2,3.8,0.36],[-4.0,22.0,3.6,0.34],[17.8,14.5,3.7,0.36],
-   [-8.0,-26.5,4.4,0.4],[6.5,-27.0,4.8,0.42],[24.5,-18.0,4.2,0.38],[-24.0,-15.0,4.0,0.36]
-  ].forEach(function(t){addTree(t[0],t[1],t[2],t[3]);});
-  /* 灌木带（贴围栏内侧） */
-  [[14.6,-15.5],[14.7,-10.5],[14.6,-3.5],[14.7,3.5],[14.6,13.5],[9.5,16.9],[-4.5,16.9],[-14.6,16.2],[-14.7,-12.5]].forEach(function(bp,i4){
-    for(let k=0;k<2;k++){
-      const bw=rand(1.1,1.6);
-      I(L_leaf,bp[0]+rand(-0.2,0.2),0.0,bp[1]+rand(-0.25,0.25),bw,bw*0.72,bw,rand(0,3.14),0,0,treeTints[(i4+k)%4]);
-    }
-  });
-
-  /* ============ 邻居房 + 电线杆 ============ */
-  function neighbor(nx,nz,nw,nh,nd,tint){
-    const bm=sm({map:tclone(sideTex,Math.max(2,Math.round(nw/4)),2),color:tint,roughness:.95},0.25);
-    const b=new THREE.Mesh(new THREE.BoxGeometry(nw,nh,nd),bm);
-    b.position.set(nx,nh/2,nz);world.add(b);
-    const rf=new THREE.Mesh(new THREE.BoxGeometry(nw+0.8,0.22,nd*0.8),
-      new THREE.MeshStandardMaterial({map:tclone(shingleTex,3,2),color:0x4a4f56,roughness:.95}));
-    rf.rotation.x=0.3;rf.position.set(nx,nh+0.55,nz);world.add(rf);
-    const cim=new THREE.Mesh(new THREE.BoxGeometry(0.6,1.6,0.5),
-      sm({map:tclone(brickTex,1,2),color:0x8a8078,roughness:.95},0.25));
-    cim.position.set(nx+nw*0.28,nh+1.0,nz-0.4);world.add(cim);
-    [-0.22*nw,0.18*nw].forEach(function(ox){
-      const w1=new THREE.Mesh(new THREE.BoxGeometry(1.0,0.9,0.08),
-        new THREE.MeshStandardMaterial({color:0x2a2e30,roughness:.4,metalness:.3,emissive:0x6a5a30,emissiveIntensity:.35}));
-      w1.position.set(nx+ox,nh*0.62,nz+nd/2+0.02);world.add(w1);
-    });
-  }
-  neighbor(25.0,-3.0,8.0,4.6,9.0,0x9a9284);
-  neighbor(-26.0,1.0,9.0,4.2,8.0,0x948c7e);
-  neighbor(-2.0,27.5,10.0,4.4,8.0,0x9c9488);
-  neighbor(24.5,21.0,7.0,4.4,8.0,0x928a7c);
-
-  const poleM=new THREE.MeshStandardMaterial({color:0x4a4034,roughness:.92});
-  const wireM=new THREE.LineBasicMaterial({color:0x2a2a2a,transparent:true,opacity:.65});
-  function addUtilityPole(px,pz){
-    const p=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.17,7.6,8),poleM);
-    p.position.set(px,3.8,pz);world.add(p);
-    [6.9,6.4].forEach(function(yy){
-      const arm=new THREE.Mesh(new THREE.BoxGeometry(2.0,0.11,0.11),poleM);
-      arm.position.set(px,yy,pz);world.add(arm);
-    });
-  }
-  function addWire(a,b,sag,n){
-    const pts=[];
-    for(let i5=0;i5<=n;i5++){
-      const t=i5/n;
-      pts.push(new THREE.Vector3(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t-Math.sin(Math.PI*t)*sag, a[2]+(b[2]-a[2])*t));
-    }
-    const g=new THREE.BufferGeometry().setFromPoints(pts);
-    const ln=new THREE.Line(g,wireM);world.add(ln);
-  }
-  addUtilityPole(19.4,-6.0);addUtilityPole(19.4,9.0);
-  addWire([18.4,6.9,-6.0],[18.4,6.9,9.0],0.55,10);
-  addWire([20.4,6.9,-6.0],[20.4,6.9,9.0],0.55,10);
-  addWire([19.4,6.7,9.0],[19.4,6.7,25.0],0.7,10);
-  addWire([19.4,6.5,-6.0],[25.0,4.9,-4.0],0.4,6);
-
-  /* ============ 串灯 ============ */
-  function stringLights(a,b,sag,n){
-    const pts=[];
-    for(let i6=0;i6<=n;i6++){
-      const t=i6/n;
-      pts.push(new THREE.Vector3(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t-Math.sin(Math.PI*t)*sag, a[2]+(b[2]-a[2])*t));
-    }
-    const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),wireM);world.add(ln);
-    for(let i7=1;i7<n;i7++){
-      I(L_bulb,pts[i7].x,pts[i7].y-0.07,pts[i7].z,1,1,1,0,0,0,0xffffff);
-    }
-  }
-  stringLights([-12.0,3.35,houseFz+0.06],[15.95,2.45,-1.62],1.15,26);
-  stringLights([5.4,3.2,houseFz+0.06],[15.95,2.45,1.7],0.7,12);
-
-  /* ============ 门柱提灯 ============ */
-  addLantern(16.0,2.34,1.72);
-  fixtures.push({p:new THREE.Vector3(15.75,2.32,1.72),c:0xffd8a6,i:14,d:11});
-  addLantern(2.0,2.34,17.72);
-  fixtures.push({p:new THREE.Vector3(2.0,2.32,17.4),c:0xffd8a6,i:14,d:11});
-  /* 西侧车道灯 */
-  const driveLamp=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.26,0.2),darkPlastic);
-  driveLamp.position.set(-15.4,2.36,12.4);world.add(driveLamp);
-  const driveBulb=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),MAT.bulb);
-  driveBulb.position.set(-15.4,2.3,12.5);world.add(driveBulb);
-  fixtures.push({p:new THREE.Vector3(-15.3,2.3,12.6),c:0xffd0a0,i:20,d:12});
-  /* 露台提灯 */
-  fixtures.push({p:new THREE.Vector3(ux-0.35,1.05,uz+0.15),c:0xffca88,i:10,d:7});
-
-  /* ============ 实例化批量提交 ============ */
-  const _o=new THREE.Object3D();
-  const _col=new THREE.Color();
-  function instMesh(geo,mat,arr){
-    if(!arr.length)return;
-    const im=new THREE.InstancedMesh(geo,mat,arr.length);
-    for(let i8=0;i8<arr.length;i8++){
-      const it=arr[i8];
-      _o.position.set(it.p[0],it.p[1],it.p[2]);
-      _o.rotation.set(it.rx,it.ry,it.rz);
-      _o.scale.set(it.s[0],it.s[1],it.s[2]);
-      _o.updateMatrix();
-      im.setMatrixAt(i8,_o.matrix);
-      im.setColorAt(i8,_col.set(it.c));
-    }
-    im.instanceMatrix.needsUpdate=true;
-    if(im.instanceColor)im.instanceColor.needsUpdate=true;
-    im.frustumCulled=false;
-    world.add(im);
-  }
-  const cardUnit=cardGeo(1,1);
-  instMesh(cardUnit,tuftMat,L_tuft);
-  instMesh(cardUnit,leafMat,L_leaf);
-  instMesh(cardUnit,flowerMat,L_flower);
-  instMesh(new THREE.BoxGeometry(1,1,1),
-    sm({map:tclone(plankTex,1,3),color:0x8a7a62,roughness:.9},0.25),L_post);
-  instMesh(new THREE.ConeGeometry(1,1,4),
-    new THREE.MeshStandardMaterial({color:0x6e6250,roughness:.9}),L_cap);
-  instMesh(new THREE.SphereGeometry(0.055,6,4),
-    new THREE.MeshStandardMaterial({color:0xffe2a8,roughness:.4,emissive:0xffc978,emissiveIntensity:1.25}),L_bulb);
-  instMesh(new THREE.CylinderGeometry(1,1,1,8),
-    new THREE.MeshStandardMaterial({map:barkTex,roughness:.95,color:0xa89070}),L_log);
-  (function(){
-    const endC=cvs(64,64),ex=endC.getContext('2d');
-    ex.fillStyle='#b08a5c';ex.beginPath();ex.arc(32,32,30,0,TAU);ex.fill();
-    for(let r2=27;r2>2;r2-=4){
-      ex.strokeStyle='rgba(110,78,44,'+(0.35+Math.random()*0.3)+')';
-      ex.lineWidth=1.4;ex.beginPath();ex.arc(32+rand(-1,1),32+rand(-1,1),r2,0,TAU);ex.stroke();
-    }
-    ex.fillStyle='rgba(70,48,26,0.5)';ex.beginPath();ex.arc(32,32,2.4,0,TAU);ex.fill();
-    instMesh(new THREE.CircleGeometry(1,16),
-      new THREE.MeshStandardMaterial({map:mkTex(endC,1,1),roughness:.95,color:0xffffff}),L_logEnd);
-  })();
-  instMesh(new THREE.BoxGeometry(1.5,0.06,1.05),tileMat,L_tile);
-  instMesh(new THREE.CylinderGeometry(1,1,1,6),barkMat,L_trunk);
-  instMesh(new THREE.SphereGeometry(1,6,4),
-    new THREE.MeshStandardMaterial({color:0x36452e,roughness:1}),L_core);
-}
+/* buildBackyardScene 已搬到 maps/backyard.js（window.__MAP_MODULES__['backyard'].build(ctx)），
+   地图数据也一并搬走；调用点在 boot() 的 OPEN_LOT 分支。 */
 
 /* ====================================================== 贴图集：超市（Supermarket）
    基础 7 张：地砖 / 货架侧板 / 商品排 / 冰柜玻璃 / 天花板 / 价签条 / 促销海报
@@ -5746,626 +4784,11 @@ function smFree(x,z,r){
   return true;
 }
 
-function buildSupermarketScene(){
-  SM_FX.sway.length=0; SM_FX.flicker.length=0; SM_FX.dust=null; SM_FX.fog=null;
-  const B=MAP.enemyBounds, cx=(B.minX+B.maxX)/2, cz=(B.minZ+B.maxZ)/2;
-  const W=B.maxX-B.minX, D=B.maxZ-B.minZ;
-  const CEIL=3.4, WALL_H=3.4;
+/* buildSupermarketScene 已搬到 maps/supermarket.js（window.__MAP_MODULES__['supermarket'].build(ctx)），
+   地图数据也一并搬走；调用点在 boot() 的 OPEN_LOT 分支。 */
 
-  /* ---- 地砖 ---- */
-  const floorTex=mkTex(texTileFloor(),W/6,D/6);
-  const floorMat=addNormal(new THREE.MeshStandardMaterial({map:floorTex,color:0xa8aca6,roughness:.82,metalness:.05}),0.3);
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(W+2,D+2),floorMat);
-  floor.rotation.x=-Math.PI/2;floor.position.set(cx,0,cz);world.add(addHit(floor));
-
-  /* ---- 地面标线 / 排队线 / 防滑条 ---- */
-  const paintY=new THREE.MeshStandardMaterial({color:0xd9b23a,roughness:.85});
-  const paintW=new THREE.MeshStandardMaterial({color:0xd8dad4,roughness:.85});
-  [-15.2,15.2].forEach(function(xx){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.02,13.6),paintY);
-    m.position.set(xx,0.015,0);world.add(m);
-  });
-  [8.9,9.3,12.2].forEach(function(zz){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(18,0.02,0.1),paintW);
-    m.position.set(0,0.015,zz);world.add(m);
-  });
-  const warn=new THREE.Mesh(new THREE.BoxGeometry(24,0.02,0.5),
-    new THREE.MeshStandardMaterial({color:0xc9a227,roughness:.9}));
-  warn.position.set(0,0.016,-8.6);world.add(warn);
-
-  /* ---- 水渍（低粗糙度反光面 ×6） ---- */
-  const wetMat=new THREE.MeshStandardMaterial({color:0x22282a,roughness:.08,metalness:.6,transparent:true,opacity:.5});
-  [[-9,2,2.2,1.1],[6,-3,1.8,.9],[-2,7,2.4,1.2],[11,8,1.6,.8],[3,-9,2.0,1.0],[-13,-10,1.7,.9]].forEach(function(p){
-    const m=new THREE.Mesh(new THREE.CircleGeometry(p[2],18),wetMat);
-    m.rotation.x=-Math.PI/2;m.scale.z=p[3]/p[2];m.position.set(p[0],0.012,p[1]);world.add(m);
-  });
-
-  /* ---- 散落商品（贴地小盒 ×12，撞散货架的现场感） ---- */
-  const spillPal=[0xb5362e,0x2e6ea8,0xd9a03a,0x4a8a44,0xd0d8dc];
-  for(let i=0;i<12;i++){
-    const hh=rand(.1,.26);
-    const g=new THREE.BoxGeometry(rand(.12,.3),hh,rand(.12,.3));
-    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:spillPal[i%5],roughness:.7}));
-    m.position.set(rand(-14.2,14.2),hh/2,rand(-12,12));m.rotation.y=rand(0,TAU);world.add(m);
-  }
-
-  /* ---- 天花板 ---- */
-  const ceilTex=mkTex(texCeilPanel(),W/4,D/4);
-  const ceil=new THREE.Mesh(new THREE.PlaneGeometry(W+2,D+2),
-    addNormal(new THREE.MeshStandardMaterial({map:ceilTex,color:0xb8bab6,roughness:.95}),0.2));
-  ceil.rotation.x=Math.PI/2;ceil.position.set(cx,CEIL,cz);world.add(ceil);
-
-  /* ---- 灯槽 ×4 组（每组 2 管）+ 闪烁管 ---- */
-  const tubeMatBase=new THREE.MeshStandardMaterial({color:0xf4f7ff,emissive:0xf4f7ff,emissiveIntensity:1,roughness:.4});
-  [-11,-3.6,3.6,11].forEach(function(zz,gi){
-    const housing=new THREE.Mesh(new THREE.BoxGeometry(26,0.1,0.5),MAT.darkSteel);
-    housing.position.set(0,CEIL-0.06,zz);world.add(housing);
-    [0.16,-0.16].forEach(function(off){
-      const mat=tubeMatBase.clone();
-      const tube=new THREE.Mesh(new THREE.BoxGeometry(25.4,0.07,0.14),mat);
-      tube.position.set(0,CEIL-0.14,zz+off);world.add(tube);
-      if((gi===0&&off>0)||(gi===2&&off<0)) SM_FX.flicker.push({mesh:tube,mat:mat,t:rand(.4,2.5),k:1});
-    });
-    fixtures.push({p:new THREE.Vector3(0,CEIL-0.2,zz),c:0xfff2d8,i:95,d:34});
-  });
-
-  /* ---- 吊旗 ×4（摆动物，SM_FX.sway 每帧驱动） ---- */
-  const flagWords=['每日特价','生鲜直供','满减专区','夜班折扣'];
-  [0x9e2f26,0x2a5a8a,0xb08a1e,0x3a6a4a].forEach(function(col,i){
-    const zz=[-9.2,-2.2,4.8,10.4][i];
-    const pivot=new THREE.Group();
-    pivot.position.set(0,CEIL-0.3,zz);
-    const flag=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.9,8,1),
-      new THREE.MeshStandardMaterial({color:col,roughness:.85,side:THREE.DoubleSide}));
-    flag.position.y=-0.55;pivot.add(flag);
-    const strip=new THREE.Mesh(new THREE.PlaneGeometry(2.0,0.44),
-      new THREE.MeshStandardMaterial({map:mkTex(texFlagText(flagWords[i]),1,1),roughness:.9,side:THREE.DoubleSide}));
-    strip.position.set(0,-0.45,0.012);pivot.add(strip);
-    world.add(pivot);
-    SM_FX.sway.push({node:pivot,base:0,amp:rand(.05,.09),spd:rand(.7,1.3),ph:rand(0,TAU)});
-  });
-
-  /* ---- 悬挂价目牌 ×2 ---- */
-  [[-6.5,0.35],[6.5,-0.35]].forEach(function(p){
-    const g=new THREE.Group();g.position.set(p[0],CEIL-0.45,-6.4);
-    const panel=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,0.04),
-      new THREE.MeshStandardMaterial({color:0xe8c93a,roughness:.8}));
-    g.add(panel);
-    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.5,6),MAT.darkSteel);
-    rod.position.y=0.55;g.add(rod);
-    world.add(g);
-    SM_FX.sway.push({node:g,base:p[1],amp:0.03,spd:rand(.5,.9),ph:rand(0,TAU)});
-  });
-
-  /* ---- 四周围墙 + 墙裙 ---- */
-  const wallTex=mkTex(texShelfSide(),W/4,1);
-  const wallMat=addNormal(new THREE.MeshStandardMaterial({map:wallTex,color:0x9aa0a2,roughness:.9,metalness:.1}),0.2);
-  [[B.minX-0.6,cz,W,0.6,WALL_H],[B.maxX+0.6,cz,W,0.6,WALL_H]].forEach(function(w){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w[3],w[4],D+2),wallMat);
-    m.position.set(w[0],WALL_H/2,w[1]);world.add(addHit(m));
-  });
-  [[B.minZ-0.6,cz],[B.maxZ+0.6,cz]].forEach(function(w){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(W+2,WALL_H,0.6),wallMat);
-    m.position.set(cx,3.4/2+0,w[0]);world.add(addHit(m));
-  });
-  const skirtMat=new THREE.MeshStandardMaterial({color:0x2f4a42,roughness:.85});
-  [[B.minX-0.58,cz],[B.maxX+0.58,cz]].forEach(function(w){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(0.06,1.2,D+1.8),skirtMat);
-    m.position.set(w[0],0.6,w[1]);world.add(m);
-  });
-
-  /* ---- 墙饰：促销海报 ×3 + 安全出口 ×2 + 挂钟 ×1 ---- */
-  [[-12,1.9,B.minZ-0.28,1],[12,1.9,B.minZ-0.28,2],[B.maxX-0.28,2.0,-10,1]].forEach(function(p,t){
-    const tex=mkTex(texPoster(p[3]),1,1);
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.4),
-      new THREE.MeshStandardMaterial({map:tex,roughness:.9}));
-    if(t===2){m.rotation.y=-Math.PI/2;}else{m.rotation.y=0;}
-    m.position.set(p[0],p[1],p[2]);world.add(m);
-  });
-  [[-1.4],[1.4]].forEach(function(p){
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.34),
-      new THREE.MeshStandardMaterial({color:0x2f9e5a,emissive:0x2f9e5a,emissiveIntensity:.7,roughness:.6}));
-    sign.position.set(p[0],2.6,B.maxZ+0.28);sign.rotation.y=Math.PI;world.add(sign);
-    fixtures.push({p:new THREE.Vector3(p[0],2.6,B.maxZ+0.2),c:0x5aff9a,i:14,d:8});
-  });
-  const clock=new THREE.Mesh(new THREE.CircleGeometry(0.34,20),
-    new THREE.MeshStandardMaterial({color:0xf0ece0,roughness:.6}));
-  clock.position.set(B.maxX-0.28,2.9,-6);clock.rotation.y=-Math.PI/2;world.add(clock);
-  const hand=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.22,0.03),MAT.darkSteel);
-  hand.position.set(B.maxX-0.27,2.95,-6);hand.rotation.y=-Math.PI/2;hand.rotation.z=0.6;world.add(hand);
-
-  /* ---- 逐障碍按 kind 出视觉（物理已在 play.obstacles） ---- */
-  const shelfSideTex=mkTex(texShelfSide(),1,1);
-  const prodTex=mkTex(texProductRow(),1,1);
-  const priceTex=mkTex(texPriceStrip(),1,1);
-  const fridgeTex=mkTex(texFridgeGlass(),1,1);
-  const crateTexS=mkTex(texCrateWood(),1,1);
-  const O=MAP.obstacles||[];
-  for(let i=0;i<O.length;i++){
-    const o=O[i];
-    const kind=o.kind||'';
-    if(o.type==='box'){
-      const w=o.maxX-o.minX, d=o.maxZ-o.minZ;
-      const ox=(o.minX+o.maxX)/2, oz=(o.minZ+o.maxZ)/2;
-      if(kind==='shelf'){
-        /* 货架：4 立柱 + 4 层板 + 体块 + 两侧商品面 + 价签条 + 顶灯条 */
-        const H2=2.2;
-        const postGeo=new THREE.BoxGeometry(0.06,H2,0.06);
-        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c){
-          const p=new THREE.Mesh(postGeo,MAT.darkSteel);
-          p.position.set(ox+c[0]*(w/2-0.05),H2/2,oz+c[1]*(d/2-0.05));world.add(p);
-        });
-        const sideM=new THREE.Mesh(new THREE.BoxGeometry(w,H2,d),
-          addNormal(new THREE.MeshStandardMaterial({map:shelfSideTex,color:0x8a9296,roughness:.85,metalness:.15}),0.2));
-        sideM.position.set(ox,H2/2,oz);world.add(addHit(sideM));
-        const tierY=[0.32,0.78,1.24,1.70];
-        tierY.forEach(function(yy,t){
-          const plate=new THREE.Mesh(new THREE.BoxGeometry(w+0.14,0.04,d+0.1),
-            new THREE.MeshStandardMaterial({color:0x9aa2a8,roughness:.7,metalness:.3}));
-          plate.position.set(ox,yy,oz);world.add(plate);
-          [-1,1].forEach(function(side){
-            const t2=prodTex.clone();t2.needsUpdate=true;t2.repeat.set(Math.max(1,Math.round(d/2.8)),1);
-            t2.offset.set(rand(0,1),0);
-            const face=new THREE.Mesh(new THREE.PlaneGeometry(d-0.1,0.44),
-              new THREE.MeshStandardMaterial({map:t2,roughness:.75,color:new THREE.Color().setHSL(0.55,0.04,rand(0.86,1.0))}));
-            face.position.set(ox+side*(w/2+0.04),yy+0.23,oz);
-            face.rotation.y=side>0?Math.PI/2:-Math.PI/2;world.add(face);
-            /* 价签条贴在该层层板前缘 */
-            const t3=priceTex.clone();t3.needsUpdate=true;t3.repeat.set(Math.max(1,Math.round(d/2.4)),1);
-            const strip=new THREE.Mesh(new THREE.PlaneGeometry(d-0.2,0.09),
-              new THREE.MeshStandardMaterial({map:t3,roughness:.8}));
-            strip.position.set(ox+side*(w/2+0.055),yy+0.02,oz);
-            strip.rotation.y=side>0?Math.PI/2:-Math.PI/2;world.add(strip);
-          });
-        });
-        /* 两端端头商品面：从通道任何方向看都不留空背板 */
-        [-1,1].forEach(function(endSide){
-          [0.32,0.78,1.24,1.70].forEach(function(yy){
-            const t6=prodTex.clone();t6.needsUpdate=true;t6.repeat.set(Math.max(1,Math.round(w/2.8)),1);
-            t6.offset.set(rand(0,1),0);
-            const face=new THREE.Mesh(new THREE.PlaneGeometry(w-0.1,0.44),
-              new THREE.MeshStandardMaterial({map:t6,roughness:.75,color:new THREE.Color().setHSL(0.55,0.04,rand(0.86,1.0))}));
-            face.position.set(ox,yy+0.23,oz+endSide*(d/2+0.04));
-            face.rotation.y=endSide>0?0:Math.PI;world.add(face);
-          });
-        });
-        const topLamp=new THREE.Mesh(new THREE.BoxGeometry(w*0.9,0.05,d*0.9),
-          new THREE.MeshStandardMaterial({color:0xe8f0f4,emissive:0xe8f0f4,emissiveIntensity:.25,roughness:.5}));
-        topLamp.position.set(ox,H2+0.03,oz);world.add(topLamp);
-      } else if(kind==='counter'){
-        /* 收银台：台体 + 黑传送带 + 屏 + 扫码枪 + 隔板 */
-        const body=new THREE.Mesh(new THREE.BoxGeometry(w,0.95,d),
-          new THREE.MeshStandardMaterial({color:0x7a7e80,roughness:.6,metalness:.2}));
-        body.position.set(ox,0.475,oz);world.add(addHit(body));
-        const belt=new THREE.Mesh(new THREE.BoxGeometry(w*0.7,0.06,d*0.7),
-          new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.9}));
-        belt.position.set(ox,0.98,oz);world.add(belt);
-        const screen=new THREE.Mesh(new THREE.BoxGeometry(w*0.5,0.34,0.1),
-          new THREE.MeshStandardMaterial({color:0x10161a,emissive:0x2a8a6a,emissiveIntensity:.5,roughness:.4}));
-        screen.position.set(ox,1.3,oz-d*0.2);world.add(screen);
-        const gun=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2,0.3),MAT.darkSteel);
-        gun.position.set(ox+w*0.3,1.12,oz+d*0.1);world.add(gun);
-        const div=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5,d*0.8),
-          new THREE.MeshStandardMaterial({color:0x50565a,roughness:.6}));
-        div.position.set(ox+w/2-0.04,1.2,oz);world.add(div);
-      } else if(kind==='fridge'||kind==='fridge-wall'){
-        /* 冰柜：柜体 + 发光玻璃门面 + 把手 + 顶部灯条 */
-        const H3=2.1;
-        const body=new THREE.Mesh(new THREE.BoxGeometry(w,H3,d),
-          new THREE.MeshStandardMaterial({color:0x3a4246,roughness:.6,metalness:.3}));
-        body.position.set(ox,H3/2,oz);world.add(addHit(body));
-        const alongX=(w>=d);
-        const nDoors=Math.max(2,Math.round((alongX?w:d)/1.4));
-        for(let k=0;k<nDoors;k++){
-          const f=(k+0.5)/nDoors;
-          const t4=fridgeTex.clone();t4.needsUpdate=true;
-          const door=new THREE.Mesh(new THREE.PlaneGeometry((alongX?w:d)/nDoors-0.06,H3-0.5),
-            new THREE.MeshStandardMaterial({map:t4,roughness:.25,metalness:.2,emissive:0x1a3a4a,emissiveIntensity:.22}));
-          if(alongX){door.position.set(o.minX+w*f,H3/2-0.05,o.maxZ+0.01);}
-          else{door.position.set(o.maxX+0.01,H3/2-0.05,o.minZ+d*f);door.rotation.y=Math.PI/2;}
-          world.add(door);
-          const handle=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,0.5,6),
-            new THREE.MeshStandardMaterial({color:0xb8bec2,roughness:.35,metalness:.7}));
-          if(alongX){handle.position.set(o.minX+w*f+0.35,1.1,o.maxZ+0.05);}
-          else{handle.position.set(o.maxX+0.05,1.1,o.minZ+d*f+0.35);}
-          world.add(handle);
-        }
-        const lamp=new THREE.Mesh(new THREE.BoxGeometry(alongX?w*0.9:0.06,0.05,alongX?0.06:d*0.9),
-          new THREE.MeshStandardMaterial({color:0xcfe8f2,emissive:0x9ad4ee,emissiveIntensity:.9,roughness:.4}));
-        lamp.position.set(ox,2.05,oz);world.add(lamp);
-        fixtures.push({p:new THREE.Vector3(ox,1.6,oz),c:0x9ad4ee,i:16,d:9});
-      } else if(kind==='pallet'){
-        /* 托盘 + 缠膜货箱堆 */
-        const base=new THREE.Mesh(new THREE.BoxGeometry(w,0.14,d),
-          new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:.9}));
-        base.position.set(ox,0.07,oz);world.add(addHit(base));
-        for(let k=0;k<3;k++){
-          const bw=w*rand(.7,.92), bd=d*rand(.7,.92);
-          const box=new THREE.Mesh(new THREE.BoxGeometry(bw,0.42,bd),
-            addNormal(new THREE.MeshStandardMaterial({map:crateTexS,color:0xa88a5a,roughness:.85}),0.2));
-          box.position.set(ox+rand(-.06,.06),0.35+k*0.44,oz+rand(-.06,.06));world.add(addHit(box));
-        }
-        const wrap=new THREE.Mesh(new THREE.BoxGeometry(w*0.96,1.3,d*0.96),
-          new THREE.MeshStandardMaterial({color:0xd8e0e4,roughness:.5,transparent:true,opacity:.22}));
-        wrap.position.set(ox,0.68,oz);world.add(wrap);
-      } else if(kind==='forklift'){
-        /* 叉车：车身 + 门架 + 货叉 + 四轮 + 座椅 */
-        const body=new THREE.Mesh(new THREE.BoxGeometry(w*0.6,0.5,d),
-          new THREE.MeshStandardMaterial({color:0xc9a22a,roughness:.55,metalness:.25}));
-        body.position.set(ox+w*0.15,0.55,oz);world.add(addHit(body));
-        const mast=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.9,0.28),MAT.darkSteel);
-        mast.position.set(ox-w*0.35,1.05,oz);world.add(mast);
-        [-0.12,0.12].forEach(function(off){
-          const fork=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.05,0.1),MAT.darkSteel);
-          fork.position.set(ox-w*0.35-0.4,0.1,oz+off);world.add(fork);
-        });
-        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c2){
-          const wh=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.18,10),
-            new THREE.MeshStandardMaterial({color:0x0c0d0e,roughness:.9}));
-          wh.rotation.z=Math.PI/2;
-          wh.position.set(ox+c2[0]*w*0.3,0.26,oz+c2[1]*d*0.32);world.add(wh);
-        });
-        const seat=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.1,0.4),
-          new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.8}));
-        seat.position.set(ox+w*0.25,0.86,oz);world.add(seat);
-      } else if(kind==='cart-stack'||kind==='cart'){
-        /* 购物车：叠 6 辆（站）或单辆 */
-        const n=(kind==='cart-stack')?6:1;
-        const basketMat=new THREE.MeshStandardMaterial({color:0xb8bec2,roughness:.4,metalness:.6});
-        for(let k=0;k<n;k++){
-          const g=new THREE.Group();
-          const off=(n>1)?(k-(n-1)/2)*0.28:0;
-          g.position.set(ox,0,oz+off);
-          const basket=new THREE.Mesh(new THREE.BoxGeometry(w*0.9,0.4,d*0.5),basketMat);
-          basket.position.y=0.62;g.add(basket);
-          const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,w*0.9,6),basketMat);
-          bar.rotation.z=Math.PI/2;bar.position.set(0,0.95,d*0.22);g.add(bar);
-          [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c3){
-            const wh=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.18,0.06),MAT.darkSteel);
-            wh.position.set(c3[0]*w*0.4,0.09,c3[1]*d*0.2);g.add(wh);
-          });
-          world.add(g);
-        }
-        const cage=new THREE.Mesh(new THREE.BoxGeometry(w*0.85,0.5,d*0.6),
-          new THREE.MeshStandardMaterial({color:0xa8b0b4,roughness:.5,metalness:.5,transparent:true,opacity:.8}));
-        cage.position.set(ox,0.62,oz);world.add(addHit(cage));
-      }
-    } else if(o.type==='circle'){
-      if(kind==='produce'){
-        /* 生鲜堆头：圆台 + 顶面商品环 + 小标牌 + 摊布 */
-        const H4=0.8;
-        const drum=new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r*0.96,H4,18),
-          new THREE.MeshStandardMaterial({color:0x5a4a36,roughness:.9}));
-        drum.position.set(o.x,H4/2,o.z);world.add(addHit(drum));
-        const cloth=new THREE.Mesh(new THREE.CylinderGeometry(o.r*0.99,o.r*0.99,0.05,18),
-          new THREE.MeshStandardMaterial({color:0x2f5a44,roughness:.95}));
-        cloth.position.set(o.x,H4+0.02,o.z);world.add(cloth);
-        const fruitPal=[0xc44a28,0xd9a03a,0x7a9a34,0xa83a4a];
-        for(let k=0;k<10;k++){
-          const m=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,6),
-            new THREE.MeshStandardMaterial({color:fruitPal[k%4],roughness:.6}));
-          const a=k/10*TAU, rr=o.r*0.55;
-          m.position.set(o.x+Math.cos(a)*rr,H4+0.14,o.z+Math.sin(a)*rr);world.add(m);
-        }
-        const tag=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.03),
-          new THREE.MeshStandardMaterial({color:0xe8c93a,roughness:.8}));
-        tag.position.set(o.x,H4+0.5,o.z-o.r*0.6);world.add(tag);
-        const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.55,6),MAT.darkSteel);
-        rod.position.set(o.x,H4+0.28,o.z-o.r*0.6);world.add(rod);
-      } else if(kind==='endcap'){
-        /* 端头堆头：方形货堆 + 商品面 + 顶牌 */
-        const H5=1.1;
-        const box=new THREE.Mesh(new THREE.BoxGeometry(o.r*1.8,H5,o.r*1.8),
-          addNormal(new THREE.MeshStandardMaterial({map:crateTexS,color:0xb08a5a,roughness:.9}),0.2));
-        box.position.set(o.x,H5/2,o.z);world.add(addHit(box));
-        [[0,1],[0,-1],[1,0],[-1,0]].forEach(function(n){
-          const t5=prodTex.clone();t5.needsUpdate=true;t5.repeat.set(2,1);
-          const face=new THREE.Mesh(new THREE.PlaneGeometry(o.r*1.6,0.7),
-            new THREE.MeshStandardMaterial({map:t5,roughness:.8}));
-          face.position.set(o.x+n[0]*(o.r*0.92),0.72,o.z+n[1]*(o.r*0.92));
-          face.rotation.y=n[1]!==0?(n[1]>0?0:Math.PI):(n[0]>0?Math.PI/2:-Math.PI/2);
-          world.add(face);
-        });
-        const sign=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.4,0.04),
-          new THREE.MeshStandardMaterial({color:0xb5362e,roughness:.8}));
-        sign.position.set(o.x,H5+0.28,o.z);world.add(sign);
-      } else if(kind==='bin'){
-        /* 垃圾桶 */
-        const m=new THREE.Mesh(new THREE.CylinderGeometry(o.r,o.r*0.9,0.9,12),
-          new THREE.MeshStandardMaterial({color:0x4a5258,roughness:.7,metalness:.2}));
-        m.position.set(o.x,0.45,o.z);world.add(addHit(m));
-        const lid=new THREE.Mesh(new THREE.CylinderGeometry(o.r*1.05,o.r*1.05,0.08,12),MAT.darkSteel);
-        lid.position.set(o.x,0.93,o.z);world.add(lid);
-      }
-    }
-  }
-
-  /* ---- 氛围：尘埃粒子（缓漂，SM_FX 驱动） ---- */
-  const dn=30, dpos=new Float32Array(dn*3);
-  for(let i=0;i<dn;i++){
-    dpos[i*3]=rand(-16,16);dpos[i*3+1]=rand(0.2,3.2);dpos[i*3+2]=rand(-14,14);
-  }
-  const dgeo=new THREE.BufferGeometry();
-  dgeo.setAttribute('position',new THREE.BufferAttribute(dpos,3));
-  const dustSm=new THREE.Points(dgeo,new THREE.PointsMaterial({
-    color:0xcfd8dc,size:0.05,transparent:true,opacity:.35,depthWrite:false}));
-  world.add(dustSm);
-  SM_FX.dust=dustSm;
-
-  /* ---- 细部（收银配套 / 分区牌 / 顶棚设施 / 消防 / 地堆 / 贴花 / 冷柜霜雾） ---- */
-  buildSupermarketDetail();
-}
-
-/* ====================================================== 超市细部层
-   只加视觉，不加物理（物理全在 MAP.obstacles）；散件进场前先用 smFree 避障。 */
-function buildSupermarketDetail(){
-  const B=MAP.enemyBounds, cx=(B.minX+B.maxX)/2, cz=(B.minZ+B.maxZ)/2;
-  const W=B.maxX-B.minX, D=B.maxZ-B.minZ;
-  const CEIL=3.4;
-  const O=MAP.obstacles||[];
-  const bandTex=mkTex(texCheckoutBand(),1,1);
-  const cardTex=mkTex(texCardboard(),1,1);
-  const cardMat=addNormal(new THREE.MeshStandardMaterial({map:cardTex,color:0xc0a878,roughness:.9}),0.15);
-  const ventTex=mkTex(texVentGrill(),1,1);
-  const steel=new THREE.MeshStandardMaterial({color:0xb8bec2,roughness:.32,metalness:.72});
-  const blackish=new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.85});
-
-  /* ---------- 1. 收银台配套件 ---------- */
-  let counterIdx=0;
-  O.forEach(function(o){
-    if(o.type!=='box'||o.kind!=='counter')return;
-    const w=o.maxX-o.minX, d=o.maxZ-o.minZ, ox=(o.minX+o.maxX)/2, oz=(o.minZ+o.maxZ)/2;
-    counterIdx++;
-    /* 双显示器（主屏 + 顾客侧副屏） */
-    const monMat=new THREE.MeshStandardMaterial({color:0x0e1418,emissive:0x2a8a6a,emissiveIntensity:.38,roughness:.4});
-    [[0.24,-0.10],[0.10,0.20]].forEach(function(p){
-      const mon=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.28,0.04),monMat);
-      mon.position.set(ox+w*p[0],1.24,oz+d*p[1]);mon.rotation.y=rand(-.18,.18);world.add(mon);
-      const stand=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.03,0.14,6),MAT.darkSteel);
-      stand.position.set(ox+w*p[0],1.06,oz+d*p[1]);world.add(stand);
-    });
-    /* 键盘 */
-    const kb=new THREE.Mesh(new THREE.BoxGeometry(0.36,0.03,0.13),blackish);
-    kb.position.set(ox+w*0.18,1.0,oz-d*0.14);world.add(kb);
-    /* 购物袋（半透明，斜靠） */
-    [0xd8d2c4,0x2e6ea8,0xb5362e].forEach(function(col,i){
-      const bag=new THREE.Mesh(new THREE.BoxGeometry(0.19,0.28,0.13),
-        new THREE.MeshStandardMaterial({color:col,roughness:.88,transparent:true,opacity:.93}));
-      bag.position.set(ox-w*0.28+i*0.055,1.1+i*0.032,oz+d*0.2);
-      bag.rotation.y=rand(-.4,.4);world.add(bag);
-    });
-    /* 台面口香糖架（只在第一台） */
-    if(counterIdx===1){
-      for(let k=0;k<4;k++){
-        const g=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.09,0.05),
-          new THREE.MeshStandardMaterial({color:[0xb5362e,0x2e6ea8,0xd9a03a][k%3],roughness:.7}));
-        g.position.set(ox+w*0.40,1.03,oz-d*0.28+k*0.075);world.add(g);
-      }
-    }
-    /* 台体立面广告条 */
-    const band=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.4,w-0.1),0.42),
-      new THREE.MeshStandardMaterial({map:bandTex,roughness:.85}));
-    band.position.set(ox,0.62,oz+d/2+0.012);world.add(band);
-    /* 排队护栏：两柱一杆 */
-    [-0.40,0.40].forEach(function(f){
-      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.04,1.0,8),steel);
-      pole.position.set(ox+w*f,0.5,oz-d/2-0.52);world.add(pole);
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(0.048,8,6),steel);
-      cap.position.set(ox+w*f,1.01,oz-d/2-0.52);world.add(cap);
-    });
-    const beltBar=new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,w*0.8,6),
-      new THREE.MeshStandardMaterial({color:0x2a2e30,roughness:.6}));
-    beltBar.rotation.z=Math.PI/2;beltBar.position.set(ox,0.86,oz-d/2-0.52);world.add(beltBar);
-    /* 收银员凳 */
-    const seat=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,0.06,10),blackish);
-    seat.position.set(ox+w*0.1,0.56,oz+d*0.28);world.add(seat);
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.52,6),MAT.darkSteel);
-    leg.position.set(ox+w*0.1,0.28,oz+d*0.28);world.add(leg);
-  });
-
-  /* ---------- 2. 货架端头分区牌 ---------- */
-  const shelfNames=['生鲜果蔬','日用百货','饮料酒水','零食饼干','清洁用品','冷冻食品','粮油调味'];
-  let si=0;
-  O.forEach(function(o){
-    if(o.type!=='box'||o.kind!=='shelf')return;
-    const w=o.maxX-o.minX,d=o.maxZ-o.minZ,ox=(o.minX+o.maxX)/2,oz=(o.minZ+o.maxZ)/2;
-    const label=shelfNames[si%shelfNames.length];si++;
-    const t=mkTex(texAisleSign(label,'AISLE '+String(si).padStart(2,'0')),1,1);
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.9,Math.max(1.1,d*0.7)),0.70),
-      new THREE.MeshStandardMaterial({map:t,roughness:.85,side:THREE.FrontSide}));
-    sign.position.set(ox,2.62,oz);sign.rotation.y=Math.PI/2;world.add(sign);
-    /* 背面实心板：避免双面贴图背面出现镜像文字 */
-    const back=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(1.9,Math.max(1.1,d*0.7)),0.70),
-      new THREE.MeshStandardMaterial({color:0x1e5a44,roughness:.9,side:THREE.FrontSide}));
-    back.position.set(ox,2.62,oz);back.rotation.y=-Math.PI/2;world.add(back);
-    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,CEIL-2.62,4),MAT.darkSteel);
-    rod.position.set(ox,2.62+(CEIL-2.62)/2,oz);world.add(rod);
-  });
-
-  /* ---------- 3. 天花板设施：通风格栅 / 喷淋 / 广播 / 监控 / 应急灯 ---------- */
-  [[-4.2,-9],[4.2,-9],[-4.2,-1],[4.2,-1],[-4.2,7],[4.2,7],[-12.4,3],[12.4,3]].forEach(function(p){
-    const v=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.7),
-      new THREE.MeshStandardMaterial({map:ventTex,roughness:.85,metalness:.3}));
-    v.rotation.x=Math.PI/2;v.position.set(p[0],CEIL-0.02,p[1]);world.add(v);
-    const frame=new THREE.Mesh(new THREE.BoxGeometry(1.08,0.04,0.78),MAT.darkSteel);
-    frame.position.set(p[0],CEIL-0.045,p[1]);world.add(frame);
-  });
-  for(let i=0;i<12;i++){
-    const px=-11+(i%4)*7.3, pz=(i<4?-11:(i<8?-3.5:4));
-    const head=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.06,0.06,8),
-      new THREE.MeshStandardMaterial({color:0xb8a27a,roughness:.5,metalness:.6}));
-    head.position.set(px,CEIL-0.05,pz);world.add(head);
-    const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.12,4),MAT.darkSteel);
-    stem.position.set(px,CEIL-0.12,pz);world.add(stem);
-  }
-  [[-10,-9],[10,-9],[-10,9],[10,9]].forEach(function(p){
-    const horn=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.06,0.18,10),
-      new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:.7}));
-    horn.position.set(p[0],CEIL-0.16,p[1]);world.add(horn);
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.05,8),MAT.darkSteel);
-    cap.position.set(p[0],CEIL-0.05,p[1]);world.add(cap);
-  });
-  [[-15.6,-11],[15.6,-11],[-15.6,11],[15.6,11]].forEach(function(p){
-    const dome=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),
-      new THREE.MeshStandardMaterial({color:0x1a1e20,roughness:.25,metalness:.5}));
-    dome.position.set(p[0],2.9,p[1]);world.add(dome);
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.30,6),MAT.darkSteel);
-    arm.position.set(p[0],3.05,p[1]);world.add(arm);
-    const led=new THREE.Mesh(new THREE.SphereGeometry(0.028,6,4),
-      new THREE.MeshStandardMaterial({color:0xff4a3a,emissive:0xff4a3a,emissiveIntensity:1.3,roughness:.4}));
-    led.position.set(p[0]+0.09,2.84,p[1]+0.09);world.add(led);
-  });
-  [[B.minX+0.30,-8],[B.maxX-0.30,-8],[B.minX+0.30,8],[B.maxX-0.30,8]].forEach(function(p){
-    const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.10,0.16,0.30),
-      new THREE.MeshStandardMaterial({color:0x2f9e5a,emissive:0x2f9e5a,emissiveIntensity:.8,roughness:.6}));
-    lamp.position.set(p[0],3.02,p[1]);world.add(lamp);
-    fixtures.push({p:new THREE.Vector3(p[0],3.02,p[1]),c:0x5aff9a,i:7,d:5});
-  });
-
-  /* ---------- 4. 墙面消防 / 分区吊牌 ---------- */
-  [[B.minX+0.32,0],[B.maxX-0.32,-6],[B.minX+0.32,-10]].forEach(function(p){
-    const box=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.62,0.48),
-      new THREE.MeshStandardMaterial({color:0xb5362e,roughness:.7,metalness:.1}));
-    box.position.set(p[0],1.0,p[1]);world.add(box);
-    const glass=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.5),
-      new THREE.MeshStandardMaterial({color:0xd8eef2,roughness:.15,metalness:.3,transparent:true,opacity:.35}));
-    glass.position.set(p[0]+(p[0]<0?0.07:-0.07),1.0,p[1]);
-    glass.rotation.y=p[0]<0?Math.PI/2:-Math.PI/2;world.add(glass);
-  });
-  [['生鲜果蔬','FRESH'],['日用百货','DAILY'],['饮料酒水','DRINKS'],['冷冻食品','FROZEN']].forEach(function(s,i){
-    const px=[-12.8,12.8,-12.8,12.8][i], pz=[-9.5,-9.5,9.5,9.5][i];
-    const t=mkTex(texAisleSign(s[0],s[1]),1,1);
-    const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.62),
-      new THREE.MeshStandardMaterial({map:t,roughness:.85,side:THREE.FrontSide}));
-    panel.position.set(px,2.75,pz);panel.rotation.y=(px>0?-Math.PI/2:Math.PI/2);world.add(panel);
-    const panelBack=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.62),
-      new THREE.MeshStandardMaterial({color:0x1e5a44,roughness:.9,side:THREE.FrontSide}));
-    panelBack.position.set(px,2.75,pz);panelBack.rotation.y=(px>0?Math.PI/2:-Math.PI/2);world.add(panelBack);
-    const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,CEIL-2.75,4),MAT.darkSteel);
-    rod.position.set(px,2.75+(CEIL-2.75)/2,pz);world.add(rod);
-  });
-  /* 东仓库卷帘门帘条 + 门楣（主刷怪口处的视觉标识） */
-  const doorMat=new THREE.MeshStandardMaterial({color:0x8a9296,roughness:.6,metalness:.45});
-  [[B.maxX-0.10,cz,0.5]].forEach(function(p){
-    for(let k=0;k<7;k++){
-      const strip=new THREE.Mesh(new THREE.BoxGeometry(0.05,2.6,0.36),doorMat);
-      strip.position.set(p[0],1.35,-3.9+k*1.2);strip.rotation.x=0.02*(k-3);world.add(strip);
-    }
-    const lintel=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.46,9.2),MAT.darkSteel);
-    lintel.position.set(p[0],2.85,cz-0.2);world.add(lintel);
-  });
-
-  /* ---------- 5. 通道促销地堆 ---------- */
-  [[-12.4,-5.4],[12.4,-3.2],[-12.4,6.8],[12.4,7.6]].forEach(function(p){
-    if(!smFree(p[0],p[1],1.1))return;
-    const base=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.12,1.1),
-      new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:.9}));
-    base.position.set(p[0],0.06,p[1]);world.add(base);
-    for(let k=0;k<4;k++){
-      const bx=new THREE.Mesh(new THREE.BoxGeometry(0.46,0.30,0.40),cardMat);
-      bx.position.set(p[0]+((k%2)-0.5)*0.5,0.28+Math.floor(k/2)*0.31,p[1]+((k<2)?-0.22:0.22));
-      bx.rotation.y=rand(-.12,.12);world.add(bx);
-    }
-    const card=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.5),
-      new THREE.MeshStandardMaterial({map:mkTex(texPoster(2),1,1),roughness:.9,side:THREE.DoubleSide}));
-    card.position.set(p[0],1.0,p[1]);card.rotation.y=rand(-.4,.4);world.add(card);
-    const rod2=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.55,4),MAT.darkSteel);
-    rod2.position.set(p[0],0.86,p[1]);world.add(rod2);
-  });
-
-  /* ---------- 6. 冷柜霜面 + 门价签 ---------- */
-  const frostTex=mkTex(texFrostPane(),1,1);
-  const frostMat=new THREE.MeshStandardMaterial({map:frostTex,transparent:true,opacity:.55,roughness:.3,depthWrite:false});
-  O.forEach(function(o){
-    if(o.type!=='box'||(o.kind!=='fridge'&&o.kind!=='fridge-wall'))return;
-    const w=o.maxX-o.minX,d=o.maxZ-o.minZ;
-    const alongX=(w>=d);
-    const n=Math.max(2,Math.round((alongX?w:d)/1.4));
-    for(let k=0;k<n;k++){
-      const f=(k+0.5)/n;
-      const pane=new THREE.Mesh(new THREE.PlaneGeometry((alongX?w:d)/n-0.10,0.5),frostMat);
-      if(alongX){pane.position.set(o.minX+w*f,0.55,o.maxZ+0.02);}
-      else{pane.position.set(o.maxX+0.02,0.55,o.minZ+d*f);pane.rotation.y=Math.PI/2;}
-      world.add(pane);
-      const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.16),
-        new THREE.MeshStandardMaterial({map:mkTex(texPriceStrip(),1,1),roughness:.85}));
-      if(alongX){tag.position.set(o.minX+w*f,1.76,o.maxZ+0.03);}
-      else{tag.position.set(o.maxX+0.03,1.76,o.minZ+d*f);tag.rotation.y=Math.PI/2;}
-      world.add(tag);
-    }
-  });
-
-  /* ---------- 7. 地面贴花（胎印 / 鞋印） ---------- */
-  const decalTex=mkTex(texFloorDecal(),1,1);
-  const decalMat=new THREE.MeshStandardMaterial({map:decalTex,transparent:true,opacity:.95,roughness:.9,depthWrite:false});
-  for(let i=0;i<14;i++){
-    const px=rand(-14,14), pz=rand(-12,12);
-    if(!smFree(px,pz,0.5))continue;
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(rand(2.2,3.6),rand(2.2,3.6)),decalMat);
-    m.rotation.x=-Math.PI/2;m.rotation.z=rand(0,TAU);
-    m.position.set(px,0.014,pz);world.add(m);
-  }
-
-  /* ---------- 8. 散落纸箱 / 拖把桶 / 防滑牌 / 散停购物车 ---------- */
-  for(let i=0;i<8;i++){
-    const px=rand(-14,14), pz=rand(-12,12);
-    if(!smFree(px,pz,0.6))continue;
-    const h=rand(.3,.58);
-    const bx=new THREE.Mesh(new THREE.BoxGeometry(rand(.4,.7),h,rand(.35,.6)),cardMat);
-    bx.position.set(px,h/2,pz);bx.rotation.y=rand(0,TAU);world.add(bx);
-  }
-  if(smFree(13.4,10.6,0.6)){
-    const bucket=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.20,0.42,12),
-      new THREE.MeshStandardMaterial({color:0xd9a03a,roughness:.75}));
-    bucket.position.set(13.4,0.21,10.6);world.add(bucket);
-    const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1.4,6),
-      new THREE.MeshStandardMaterial({color:0x8a6a42,roughness:.9}));
-    stick.position.set(13.55,0.75,10.7);stick.rotation.z=0.16;world.add(stick);
-    const head=new THREE.Mesh(new THREE.BoxGeometry(0.24,0.10,0.14),
-      new THREE.MeshStandardMaterial({color:0xd8d2c4,roughness:1}));
-    head.position.set(13.62,0.08,10.72);world.add(head);
-  }
-  const wetTex=mkTex(texWetFloorSign(),1,1);
-  const wetMat2=new THREE.MeshStandardMaterial({map:wetTex,roughness:.85,side:THREE.DoubleSide});
-  [[-2.2,6.4],[3.4,-7.2],[-10.4,9.2]].forEach(function(p){
-    if(!smFree(p[0],p[1],0.5))return;
-    const a=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.66),wetMat2);
-    a.position.set(p[0],0.34,p[1]);a.rotation.y=Math.PI/4;world.add(a);
-    const b=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.66),wetMat2);
-    b.position.set(p[0],0.34,p[1]);b.rotation.y=Math.PI/4+Math.PI/2;world.add(b);
-  });
-  [[-13.6,3.2],[13.6,-8.4]].forEach(function(p){
-    if(!smFree(p[0],p[1],0.9))return;
-    const g=new THREE.Group();g.position.set(p[0],0,p[1]);g.rotation.y=rand(0,TAU);
-    const basket=new THREE.Mesh(new THREE.BoxGeometry(0.78,0.40,0.48),steel);
-    basket.position.y=0.62;g.add(basket);
-    const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.78,6),steel);
-    bar.rotation.z=Math.PI/2;bar.position.set(0,0.94,0.22);g.add(bar);
-    [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(c3){
-      const wh=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.16,0.05),MAT.darkSteel);
-      wh.position.set(c3[0]*0.34,0.08,c3[1]*0.2);g.add(wh);
-    });
-    for(let k=0;k<3;k++){
-      const it=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.14,0.14),
-        new THREE.MeshStandardMaterial({color:[0xb5362e,0xd9a03a,0x4a8a44][k],roughness:.7}));
-      it.position.set(-0.2+k*0.2,0.75,rand(-0.1,0.1));it.rotation.y=rand(0,TAU);g.add(it);
-    }
-    world.add(g);
-  });
-
-  /* ---------- 9. 冷链白雾（冷柜前低空漂） ---------- */
-  const fn=26, fpos=new Float32Array(fn*3);
-  for(let i=0;i<fn;i++){
-    fpos[i*3]=rand(-14,14);fpos[i*3+1]=rand(0.1,1.15);
-    fpos[i*3+2]=B.minZ+rand(0.6,2.8);
-  }
-  const fgeo=new THREE.BufferGeometry();
-  fgeo.setAttribute('position',new THREE.BufferAttribute(fpos,3));
-  const fog=new THREE.Points(fgeo,new THREE.PointsMaterial({
-    color:0xbfe4f0,size:0.16,transparent:true,opacity:.16,depthWrite:false}));
-  world.add(fog);
-  SM_FX.fog=fog;
-}
+/* buildSupermarketDetail 已随超市模块搬到 maps/supermarket.js（build 内部调用）；
+   SM_FX / smFree / updateSupermarketFX 仍留在这里。 */
 
 function updateSupermarketFX(dt){
   if(!SM_FX.dust) return;
@@ -6417,11 +4840,29 @@ if(OPEN_LOT){
     else if(o.isHemisphereLight){o.color.set(MAP.env.hemi.sky);o.groundColor.set(MAP.env.hemi.ground);o.intensity=MAP.env.hemi.intensity;}
   });
 
-  if(MAP.id==='supermarket') buildSupermarketScene();   /* 视觉单一来源：自身 obstacles+kind，不依赖 visual.solids */
-  else if(MAP.visual && Array.isArray(MAP.visual.solids) && MAP.visual.solids.length){
-    /* 有完整 3D 场景描述：立真场景。碰撞仍走 MAP.obstacles。 */
-    if(MAP.id==='shipment') buildShipmentScene(MAP.visual);
-    else if(MAP.id==='backyard') buildBackyardScene(MAP.visual);
+  /* 地图建造在 maps/<id>.js：window.__MAP_MODULES__[id].build(ctx)（经典脚本按需注入）。
+     缺模块或模块没 build 才回落程序化空地；碰撞始终走 MAP.obstacles。 */
+  var _mm = (window.__MAP_MODULES__ || {})[MAP.id];
+  if (_mm && typeof _mm.build === 'function') {
+    _mm.build({
+      THREE: THREE, MAP: MAP, MAT: MAT, world: world, fixtures: fixtures, SM_FX: SM_FX, TAU: TAU,
+      rand: rand, cvs: cvs, bench: bench, cardGeo: cardGeo, smFree: smFree,
+      addHit: addHit, addNormal: addNormal, chamferBox: chamferBox, mkTex: mkTex,
+      texAsphaltYard: texAsphaltYard, texBarrelDrum: texBarrelDrum, texContainerPanel: texContainerPanel,
+      texCrateWood: texCrateWood, texRibWall: texRibWall, texBackyardSky: texBackyardSky,
+      texBark: texBark, texBrick: texBrick, texClothPlaid: texClothPlaid, texClothStripe: texClothStripe,
+      texConcretePath: texConcretePath, texFlowerBush: texFlowerBush, texFoliage: texFoliage,
+      texGrassTuft: texGrassTuft, texGrassYard: texGrassYard, texGravel: texGravel,
+      texPicketFence: texPicketFence, texPlanks: texPlanks, texPoolRing: texPoolRing,
+      texShingle: texShingle, texShutter: texShutter, texSiding: texSiding,
+      texTruckPaint: texTruckPaint, texUmbrella: texUmbrella, texWaterRipple: texWaterRipple,
+      texWornPatch: texWornPatch, texCeilPanel: texCeilPanel, texFlagText: texFlagText,
+      texFridgeGlass: texFridgeGlass, texPoster: texPoster, texPriceStrip: texPriceStrip,
+      texProductRow: texProductRow, texShelfSide: texShelfSide, texTileFloor: texTileFloor,
+      texAisleSign: texAisleSign, texCardboard: texCardboard, texCheckoutBand: texCheckoutBand,
+      texFloorDecal: texFloorDecal, texFrostPane: texFrostPane, texVentGrill: texVentGrill,
+      texWetFloorSign: texWetFloorSign
+    });
   } else {
   /* 无 visual：退化为程序化空地（货场这类） */
   const B=MAP.enemyBounds;

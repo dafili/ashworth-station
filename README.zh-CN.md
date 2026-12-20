@@ -1,6 +1,6 @@
 # 丧尸围城（Undead Siege）· 联机合作 / 死斗
 
-单文件浏览器僵尸生存 FPS，three.js + WebGL，无构建步骤。
+浏览器僵尸生存 FPS，three.js + WebGL，无构建步骤：`index.html` 与同目录的 `maps/` 一起即可直接打开。
 最多 4 人联机合作，另有死斗模式；界面中英文可切换。
 
 **3D 版（丧尸围城）：<https://siege.dafili.cn/>**
@@ -33,7 +33,8 @@
 | 路径 | 内容 |
 |---|---|
 | `AGENTS.md` | 多 agent 并行开发的约定 |
-| `index.html` | 游戏本体（单文件） |
+| `index.html` | 游戏本体 |
+| `maps/` | 地图目录 + 每张地图的数据与建造函数（`maps/<id>.js`），按需以经典脚本加载 |
 | `2d.html` | 丧尸围城 2D 版（无尽波次），自包含单文件 |
 | `live.json` | 运行期配置：联机 / 平衡数值 / 角色 |
 | `admin.html` | 参数后台页面 |
