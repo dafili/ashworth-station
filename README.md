@@ -41,6 +41,20 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 | `tex/` | Textures |
 | `shots/` | Map thumbnails |
 
+## Shipping (one command)
+
+`main` is what \`https://siege.dafili.cn/\` serves, so a change ships as: branch -> bump the
+build stamp -> commit -> PR -> merge -> scp to the box -> byte-compare the public page.
+
+\`\`\`
+./ship.sh -m "fix(launch): collapse unselected mode rows until hover" -t launch-hover
+\`\`\`
+
+It branches as \`agent/nime-<topic>\`, opens the PR, merges it, then backs up the live files to
+\`/etc/nginx/conf.d/_siege_archive/<date>/\`, uploads, re-reads the remote \`sha256\` and fetches
+\`/\`, \`/admin.html\`, \`/2d.html\` three times to prove the bytes match. \`--no-deploy\` stops after
+the merge, \`--dry-run\` prints the plan and touches nothing.
+
 ## License
 
 MIT, see `LICENSE` (upstream copyright AUAggy); `vendor/LICENSE` is the three.js license.

@@ -41,6 +41,19 @@
 | `tex/` | 贴图 |
 | `shots/` | 地图缩略图 |
 
+## 上线（一条命令）
+
+`main` 就是 `https://siege.dafili.cn/` 线上内容，所以一次改动要走：新分支 → 改 build stamp →
+提交 → PR → 合并 → scp 上机 → 公网逐字节比对。
+
+```
+./ship.sh -m "fix(launch): 未选中模式卡 hover 才展开" -t launch-hover
+```
+
+分支名 `agent/nime-<topic>`，脚本自己开 PR、合并，然后把线上旧文件备份到
+`/etc/nginx/conf.d/_siege_archive/<日期>/`、上传、回读远端 `sha256`，并对 `/`、`/admin.html`、
+`/2d.html` 连打三次证明字节一致。`--no-deploy` 只走到合并，`--dry-run` 只看计划不动手。
+
 ## 许可
 
 MIT，见 `LICENSE`（上游版权归 AUAggy）；`vendor/LICENSE` 为 three.js 的许可。

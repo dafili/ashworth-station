@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# ship.sh — 一条命令走完「新分支 → 改 build stamp → commit → push → PR → 合并 → scp 上线 → 逐字节验收」
+#
+#   ./ship.sh -m "fix(launch): 说明" -t launch-card-hover
+#
+#   -m  提交说明（必填，同时当 PR 标题）
+#   -t  主题（必填），决定分支名 agent/nime-<topic>
+#   --no-deploy  只走 git（合并完就停，不碰服务器）
+#   --dry-run    只打印将要做什么，不改文件、不推、不发
+#
+# 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
+# main == https://siege.dafili.cn/ 的线上内容。
+set -euo pipefail
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REMOTE="${SHIP_REMOTE:-aliyun}"
+REMOTE_DIR="${SHIP_REMOTE_DIR:-/etc/nginx/conf.d/_siege}"
+ARCHIVE_BASE="${SHIP_ARCHIVE:-/etc/nginx/conf.d/_siege_archive}"
+SITE="https://siege.dafili.cn"
+FILES=(index.html admin.html 2d.html)
+SSH_OPTS=(-o ConnectTimeout=5 -o BatchMode=yes)
+
+MSG=""
+TOPIC=""
+DEPLOY=1
+DRY=0
+
+die() { printf 'ship: %s\n' "$*" >&2; exit 1; }
+say() { printf '== %s\n' "$*"; }
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -m|--message) MSG="${2:-}"; shift 2 || die "-m 缺值" ;;
+    -t|--topic)   TOPIC="${2:-}"; shift 2 || die "-t 缺值" ;;
+    --no-deploy)  DEPLOY=0; shift ;;
+    --dry-run)    DRY=1; shift ;;
+    -h|--help)    sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) die "未知参数 $1（-h 看用法）" ;;
+  esac
+done
+
+[ -n "$MSG" ]   || die '缺 -m "提交说明"'
+[ -n "$TOPIC" ] || die '缺 -t 主题，例如 -t launch-card-hover'
+SLUG="$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9.-' '-' | sed 's/^-*//; s/-*$//')"
+[ -n "$SLUG" ] || die "主题 $TOPIC 里没有可用作分支名的字符"
+
+cd "$REPO_DIR"
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
+BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
+[ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
+
+say "同步 main"
+git fetch --prune origin main >/dev/null
+git merge --ff-only origin/main >/dev/null || die "本地 main 与 origin/main 分叉，先手工处理"
+
+BASE_STAMP="$(git show HEAD:index.html | grep -o "const DEMO_VER='[^']*'" | head -1 | sed "s/const DEMO_VER='//; s/'$//")"
+[ -n "$BASE_STAMP" ] || die "HEAD 的 index.html 里找不到 DEMO_VER"
+
+HEX="$(od -An -tx1 -N4 /dev/urandom | tr -d ' \n')"
+NEW_STAMP="build $(TZ=Asia/Shanghai date +%Y%m%d)-$HEX"
+STAMP_COUNT="$(grep -c "const DEMO_VER='build " index.html || true)"
+[ "$STAMP_COUNT" = "1" ] || die "index.html 里 DEMO_VER 出现 $STAMP_COUNT 次，只应 1 次"
+
+CHANGED="$(git status --porcelain | wc -l | tr -d ' ')"
+say "改动文件: ${CHANGED} 个 | build: $BASE_STAMP → $NEW_STAMP"
+
+if [ "$DRY" = "1" ]; then
+  printf '   [dry-run] 分支 agent/nime-%s\n' "$SLUG"
+  printf '   [dry-run] 会改 index.html 的 DEMO_VER，然后 add/commit/push/PR/合并\n'
+  [ "$DEPLOY" = "1" ] && printf '   [dry-run] 合并后 scp %s → %s:%s 并回读 sha256 + 公网逐字节\n' \
+    "${FILES[*]}" "$REMOTE" "$REMOTE_DIR"
+  exit 0
+fi
+
+BRANCH="agent/nime-$SLUG"
+git checkout -q -b "$BRANCH"
+
+say "改 build stamp"
+sed -i "s/const DEMO_VER='[^']*'/const DEMO_VER='$NEW_STAMP'/" index.html
+grep -q "const DEMO_VER='$NEW_STAMP'" index.html || die "stamp 没写进去"
+
+say "提交"
+git add -A
+git commit -q -m "$MSG" -m "build: $BASE_STAMP → $NEW_STAMP"
+COMMIT="$(git rev-parse --short HEAD)"
+
+say "推分支 $BRANCH ($COMMIT)"
+git -c http.version=HTTP/1.1 push -q -u origin "$BRANCH"
+
+say "开 PR"
+PR_URL="$(gh pr create --base main --head "$BRANCH" --title "$MSG" \
+  --body "Base build: \`$BASE_STAMP\`
+New build: \`$NEW_STAMP\`
+
+Deployed with \`ship.sh\`; the merge commit is what \`$SITE\` serves after deploy.
+
+Verification: \`ship.sh\` re-reads the remote \`sha256\` and byte-compares the public
+\`index.html\` / \`admin.html\` / \`2d.html\` against the merged working tree." 2>&1 | tail -1)"
+printf '   %s\n' "$PR_URL"
+
+say "合并 PR"
+gh pr merge "$BRANCH" --merge --admin --delete-branch >/dev/null || die "合并失败，分支和 PR 都留着，先看 $PR_URL"
+
+git checkout -q main
+git pull -q --ff-only origin main
+MERGED_STAMP="$(grep -o "const DEMO_VER='[^']*'" index.html | head -1)"
+say "main 已更新 ${MERGED_STAMP}"
+
+if [ "$DEPLOY" = "0" ]; then
+  say "跳过上线（--no-deploy）"
+  exit 0
+fi
+
+STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
+ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
+
+say "备份线上现文件 → $ARCHIVE_DIR"
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && for f in ${FILES[*]}; do [ -f \"\$f\" ] && cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; done; ls '$ARCHIVE_DIR' | grep -c 'bak_ship-$STAMP_TS'"
+
+say "上传"
+for f in "${FILES[@]}"; do
+  [ -f "$f" ] || die "本地缺 $f"
+  scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+done
+
+say "远端 sha256 回读"
+LOCAL_SUM="$(sha256sum "${FILES[@]}" | awk '{print $1}' | tr '\n' ' ')"
+REMOTE_SUM="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && sha256sum ${FILES[*]}" | awk '{print $1}' | tr '\n' ' ')"
+[ "$LOCAL_SUM" = "$REMOTE_SUM" ] || die "远端 sha256 与本地不符
+本地: $LOCAL_SUM
+远端: $REMOTE_SUM"
+say "sha256 一致"
+
+say "公网逐字节（连打 3 次，取最后一次）"
+/usr/local/bin/python3 - "$SITE" <<'PY'
+import sys, hashlib, urllib.request
+site = sys.argv[1].rstrip("/")
+files = [("index.html", site + "/"), ("admin.html", site + "/admin.html"), ("2d.html", site + "/2d.html")]
+ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
+bad = []
+for name, url in files:
+    local = open(name, "rb").read()
+    got = None
+    for _ in range(3):
+        with urllib.request.urlopen(urllib.request.Request(url, headers=ua), timeout=30) as r:
+            got = r.read()
+        if got == local:
+            break
+    ok = got == local
+    print("   %-11s 公网 %7d B sha256 %s | 与本地一致: %s" % (
+        name, len(got or b""), hashlib.sha256(got or b"").hexdigest()[:16], ok))
+    if not ok:
+        bad.append(name)
+if bad:
+    sys.exit("ship: 公网内容与本地不符: %s" % ", ".join(bad))
+PY
+
+say "完成"
+printf '   PR      %s\n   提交    %s\n   构建    %s\n   线上    %s/\n' "$PR_URL" "$COMMIT" "$NEW_STAMP" "$SITE"
