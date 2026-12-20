@@ -60,6 +60,14 @@ if [ -d "$MAPS_DIR" ]; then
   done < <(LC_ALL=C ls "$MAPS_DIR"/*.js 2>/dev/null | sort)
 fi
 [ "${#MAP_NAMES[@]}" -gt 0 ] || die "本地缺 $MAPS_DIR/*.js"
+# 丧尸样式：zombies/ 下所有文件（catalog.js / <id>.js / 外包包目录 <id>/*）
+ZOMBIE_FILES=()
+if [ -d zombies ]; then
+  while IFS= read -r f; do
+    ZOMBIE_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  done < <(find zombies -type f | LC_ALL=C sort)
+fi
 # vendor 只传列在清单里的文件（three/zombie/survivor 等已在线上，不重复推）
 VENDOR_FILES=(vendor/mqtt.js)
 for f in "${VENDOR_FILES[@]}"; do
@@ -135,7 +143,7 @@ STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
 ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
 
 say "备份线上现文件 → $ARCHIVE_DIR"
-ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' '$ARCHIVE_DIR/$MAPS_DIR' '$ARCHIVE_DIR/vendor' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then mkdir -p '$ARCHIVE_DIR'/\"\$(dirname \"\$f\")\"; cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
 
 say "上传"
 for f in "${UPLOAD_FILES[@]}"; do
@@ -146,6 +154,14 @@ ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$MAPS_DIR' '$REMOTE_DIR/ve
 for n in "${MAP_NAMES[@]}"; do
   scp -q "${SSH_OPTS[@]}" "$MAPS_DIR/$n" "$REMOTE:$REMOTE_DIR/$MAPS_DIR/$n"
 done
+if [ "${#ZOMBIE_FILES[@]}" -gt 0 ]; then
+  ZHERE=""
+  while IFS= read -r zd; do ZHERE="$ZHERE '$REMOTE_DIR/$zd'"; done < <(find zombies -type d | LC_ALL=C sort)
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $ZHERE"
+  for f in "${ZOMBIE_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
 for f in "${VENDOR_FILES[@]}"; do
   scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
 done
@@ -167,6 +183,11 @@ if os.path.isdir("maps"):
     for name in sorted(os.listdir("maps")):
         if name.endswith(".js"):
             files.append(("maps/" + name, site + "/maps/" + name))
+if os.path.isdir("zombies"):
+    for root, _, names in os.walk("zombies"):
+        for name in sorted(names):
+            rel = os.path.join(root, name).replace(os.sep, "/")
+            files.append((rel, site + "/" + rel))
 for name in ("vendor/mqtt.js",):
     if os.path.exists(name):
         files.append((name, site + "/" + name))

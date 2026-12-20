@@ -545,6 +545,7 @@ window.__MODKIT_EMBED__ = {"config.json": {"$comment": "运行时配置：联机
 </script>
 
 <script src="maps/catalog.js"></script>
+<script src="zombies/catalog.js"></script>
 
 <script>
 /* =========================================================================
@@ -1233,7 +1234,11 @@ function balanceHash(modkit){
 }
 
 /* 由 modkit 运行时状态 + 当前地图生成握手包：engineApi + 排序后的 mod 清单 + 数值指纹 + 地图身份 */
-function buildHandshake(modkit, map){
+function zombieSha(zmod){
+  try{ return djb2(stableStringify((zmod&&zmod.data)||{})); }catch(e){ return ''; }
+}
+
+function buildHandshake(modkit, map, zombie){
   var h=(modkit&&modkit.handshake)||{};
   var mods=(h.mods||[]).slice().sort();
   return {
@@ -1242,7 +1247,10 @@ function buildHandshake(modkit, map){
     balHash: balanceHash(modkit),
     mapId: (map&&map.id)||'',
     mapVer: (map&&map.version)||0,
-    mapSha: (map&&map.sha)||''
+    mapSha: (map&&map.sha)||'',
+    zombieId: (zombie&&zombie.id)||'',
+    zombieVer: (zombie&&zombie.version)||0,
+    zombieSha: zombieSha(zombie)
   };
 }
 
@@ -1268,6 +1276,9 @@ function negotiate(host,client){
   if(String(host.mapId||'')!==String(client.mapId||'')) return {ok:false,reason:'map',host:host.mapId||'',client:client.mapId||''};
   if(Number(host.mapVer||0)!==Number(client.mapVer||0)) return {ok:false,reason:'map',host:host.mapVer||0,client:client.mapVer||0};
   if(String(host.mapSha||'')!==String(client.mapSha||'')) return {ok:false,reason:'map',host:host.mapSha||'',client:client.mapSha||''};
+  if(String(host.zombieId||'')!==String(client.zombieId||'')) return {ok:false,reason:'zombie',host:host.zombieId||'',client:client.zombieId||''};
+  if(Number(host.zombieVer||0)!==Number(client.zombieVer||0)) return {ok:false,reason:'zombie',host:host.zombieVer||0,client:client.zombieVer||0};
+  if(String(host.zombieSha||'')!==String(client.zombieSha||'')) return {ok:false,reason:'zombie',host:host.zombieSha||'',client:client.zombieSha||''};
   if(String(host.balHash||'')!==String(client.balHash||'')) return {ok:false,reason:'balance',authority:'host'};
   return {ok:true,reason:'ok'};
 }
@@ -1283,7 +1294,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261220-f2caaf60';
+const DEMO_VER='build 20261220-3cab78f7';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1299,6 +1310,7 @@ var __I18N_DICT={"尸潮只有在你倒下时才会停下。守住站台，撑�
 Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look", "触屏灵敏度": "Touch sensitivity", "按住开火自动连发并辅助瞄准": "Hold fire to auto-fire with aim assist"});
 Object.assign(__I18N_DICT,{"丧尸围城：联机合作": "Zombie Siege — Online Co-op"});
 Object.assign(__I18N_DICT,{"联排后院": "Backyard","守住后院": "Hold the backyard","翻墙来了": "They're coming over the fence","最后一夜": "Last night","守好后院": "Guard the backyard","枫林后院": "Maple Row backyard","后院还守得住，喘口气。": "The backyard still holds. Catch your breath.","操作被中断，后院在等你。": "Interrupted. The backyard is waiting.","后院安全": "Backyard secured","最后一夜过去了，后院还是你的。": "The last night is over — the backyard is still yours.","后院失守": "Backyard lost","失去后院": "Backyard lost","它们翻过栅栏的速度，比你清剿得还快。": "They came over the fence faster than you could clear them.","联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。": "Row-house backyard: three picket fences with just three gates, a grill and picnic tables for cover, and the house wall at your back — close-quarters at dusk.","选错地图随时点下方「更换」重挑。": "Picked wrong? Hit Change below to reselect."});
+Object.assign(__I18N_DICT,{"丧尸样式": "Zombie style", "经典尸群": "Classic horde"});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停": "WASD move · Mouse aim · LMB fire · R reload · ESC pause", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
@@ -1395,7 +1407,7 @@ try{
 
 
 function setupDefaults(){
-  var D={mode:'solo',map:null,diff:'easy',quality:'high',muted:false,reducedEffects:false,char:null,
+  var D={mode:'solo',map:null,diff:'easy',quality:'high',muted:false,reducedEffects:false,char:null,zombie:null,
          sens:'med',name:'',intent:'create',code:'',bots:3};
   function ls(k){try{return localStorage.getItem(k);}catch(e){return null;}}
   function lj(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catch(e){return null;}}
@@ -1403,6 +1415,7 @@ function setupDefaults(){
   var q=ls('ashworthQuality'); if(q==='high'||q==='medium'||q==='low')D.quality=q;
   var p=lj('ashworthPrefs'); if(p&&typeof p==='object'){ if(typeof p.muted==='boolean')D.muted=p.muted; if(typeof p.reducedEffects==='boolean')D.reducedEffects=p.reducedEffects; }
   var c=ls('ashworthChar'); if(c)D.char=c;
+  var z0=ls('ashworthZombie'); if(z0)D.zombie=z0;
   var sn=ls('ashworthSens'); if(sn==='low'||sn==='med'||sn==='high')D.sens=sn;
   var m0=ls('ashworthMode'); if(m0==='coop'||m0==='dm')D.mode=m0;
   var n=lj('ashworthNet'); if(n&&typeof n==='object'){ if(typeof n.name==='string')D.name=n.name; if(n.intent==='join')D.intent='join'; if(typeof n.code==='string')D.code=n.code; if(Number.isInteger(n.bots))D.bots=n.bots; }
@@ -1423,6 +1436,11 @@ function chooseSetup(){
     var cfgd=BRIDGE.dm||{};
     var want=qp.get('map'); if(want){for(var i=0;i<catalog.length;i++)if(catalog[i].id===want)D.map=want;}
     if(!D.map)D.map=catalog[0].id;
+    var zcat=zombieCatalog();
+    var qz=qp.get('zombie');
+    if(qz){for(var zi=0;zi<zcat.length;zi++)if(zcat[zi]&&zcat[zi].id===qz)D.zombie=qz;}
+    var zok=false; for(var zj=0;zj<zcat.length;zj++)if(zcat[zj]&&zcat[zj].id===D.zombie)zok=true;
+    if(!zok)D.zombie=(zcat[0]&&zcat[0].id)||'classic';
     var chars=(BRIDGE&&BRIDGE.characters)||[];
     if(!D.char){
       var qc=qp.get('char');
@@ -1453,6 +1471,13 @@ function chooseSetup(){
       return chars.map(function(c){
         return '<button type="button" class="opt chip" data-opt="char" data-val="'+esc(c.id)+'">'+
           '<b>'+esc((LANG==='en'&&c.nameEn)?c.nameEn:(c.name||c.id))+'</b></button>';
+      }).join('');
+    }
+    function zombieChips(){
+      if(!zcat.length) return '<span class="cfg-tip">当前没有丧尸样式</span>';
+      return zcat.map(function(z){
+        return '<button type="button" class="opt chip" data-opt="zombie" data-val="'+esc(z.id)+'">'+
+          '<b>'+esc((LANG==='en'&&z.nameEn)?z.nameEn:(z.name||z.id))+'</b></button>';
       }).join('');
     }
 
@@ -1511,6 +1536,7 @@ function chooseSetup(){
               '<button type="button" class="toggle" data-opt="reducedEffects" data-val="1">减弱特效</button>'+
             '</div></div>'+
             '<div class="opt-group"><div class="opt-label">角色</div><div class="opts">'+charChips()+'</div></div>'+
+            '<div class="opt-group"><div class="opt-label">丧尸样式</div><div class="opts">'+zombieChips()+'</div></div>'+
             '<div class="opt-group" id="botGroup" style="display:none">'+
               '<div class="opt-label">机器人（死斗）</div><div class="opts">'+
                 '<button type="button" class="opt" data-opt="bots" data-val="0"><b>0</b><small>纯真人</small></button>'+
@@ -1672,7 +1698,7 @@ function chooseSetup(){
       Array.prototype.forEach.call(root.querySelectorAll('[data-opt]'),function(b){
         var k=b.getAttribute('data-opt'), v=b.getAttribute('data-val'), on=false;
         if(k==='diff')on=(D.diff===v); else if(k==='quality')on=(D.quality===v);
-        else if(k==='char')on=(D.char===v); else if(k==='intent')on=(D.intent===v);
+        else if(k==='char')on=(D.char===v); else if(k==='zombie')on=(D.zombie===v); else if(k==='intent')on=(D.intent===v);
         else if(k==='muted')on=D.muted; else if(k==='reducedEffects')on=D.reducedEffects;
         else if(k==='sens')on=(D.sens===v);
         else if(k==='bots')on=(String(D.bots)===v);
@@ -1718,9 +1744,9 @@ function chooseSetup(){
       if(t.hasAttribute('data-opt')){
         var k=t.getAttribute('data-opt'), v=t.getAttribute('data-val');
         if(root.getAttribute('data-room')==='1'){ fail('已在房间中，改设置先点「离开房间」'); return; }
-        if(booted&&(k==='diff'||k==='quality'||k==='char')){ fail('地图/难度/画质已在载入时锁定，改动请刷新页面'); return; }
+        if(booted&&(k==='diff'||k==='quality'||k==='char'||k==='zombie')){ fail('地图/难度/画质/丧尸样式已在载入时锁定，改动请刷新页面'); return; }
         if(k==='muted')D.muted=!D.muted; else if(k==='reducedEffects')D.reducedEffects=!D.reducedEffects;
-        else if(k==='sens')D.sens=v; else if(k==='diff')D.diff=v; else if(k==='quality')D.quality=v; else if(k==='char')D.char=v;
+        else if(k==='sens')D.sens=v; else if(k==='diff')D.diff=v; else if(k==='quality')D.quality=v; else if(k==='char')D.char=v; else if(k==='zombie')D.zombie=v;
         else if(k==='intent')D.intent=v; else if(k==='bots')D.bots=parseInt(v,10)||0;
         if(tip)tip.classList.remove('bad'); paint(); return;
       }
@@ -1738,6 +1764,7 @@ function chooseSetup(){
       sw('ashworthQuality',D.quality);
       sw('ashworthSens',D.sens||'med');
       if(D.char)sw('ashworthChar',D.char);
+      if(D.zombie)sw('ashworthZombie',D.zombie);
       sw('ashworthMode',D.mode);
       try{localStorage.setItem('ashworthPrefs',JSON.stringify({muted:!!D.muted,reducedEffects:!!D.reducedEffects}));}catch(e){}
       try{localStorage.setItem('ashworthNet',JSON.stringify({name:D.name||'',intent:D.intent,code:(D.code||''),bots:(D.bots|0)}));}catch(e){}
@@ -1778,7 +1805,7 @@ function chooseSetup(){
       }
       save();
       var lt=root.querySelector('#loadText');
-      window.__SETUP__={ mode:D.mode, quality:D.quality, char:D.char, autostart:true,
+      window.__SETUP__={ mode:D.mode, quality:D.quality, char:D.char, zombie:D.zombie, autostart:true,
         dm:(D.mode==='dm'), bots:(D.bots|0),
         muted:!!D.muted, reducedEffects:!!D.reducedEffects,
         coop:((D.mode==='coop'||D.mode==='dm')?{name:D.name,intent:D.intent,code:(D.code||'').toUpperCase()}:null),
@@ -1823,6 +1850,53 @@ if (!PICKED.play) {
     if (_firstCat && _firstCat.id !== PICKED.id) MAP_MOD = await loadMapModule(_firstCat.id);
   }
 }
+/* ================= 丧尸样式（同地图拆法：目录同步装载，本体开局按 id 注入）=================
+   选图/配置屏只读 zombies/catalog.js（window.__ZOMBIE_CATALOG__：id / name / nameEn / blurb）。
+   开局后才按所选 id 动态注入 zombies/<id>.js（经典脚本），注册到 window.__ZOMBIE_MODULES__：
+   { id, version, data }。data 供 preloadZombie / makeZombie 用：model / targetH / clips / author / license。
+   拉不到样式就退回目录首项；目录与模块都没了就去用 vendor/zombie.glb（老路径兜底）。 */
+var _zombieLoads = {};
+function zombieCatalog(){
+  var c = window.__ZOMBIE_CATALOG__;
+  if (Array.isArray(c) && c.length) return c.slice();
+  return [{ id: 'classic', name: '经典尸群', nameEn: 'Classic horde' }];
+}
+function loadZombieModule(id){
+  var mods = window.__ZOMBIE_MODULES__ = window.__ZOMBIE_MODULES__ || {};
+  if (mods[id] && mods[id].data) return Promise.resolve(mods[id]);
+  if (_zombieLoads[id]) return _zombieLoads[id];
+  _zombieLoads[id] = new Promise(function(resolve, reject){
+    var s = document.createElement('script');
+    s.src = 'zombies/' + encodeURIComponent(id) + '.js';
+    s.onload = function(){
+      if (mods[id] && mods[id].data) resolve(mods[id]);
+      else reject(new Error('丧尸样式模块未注册: zombies/' + id + '.js'));
+    };
+    s.onerror = function(){ reject(new Error('丧尸样式模块加载失败: zombies/' + id + '.js')); };
+    document.head.appendChild(s);
+  });
+  return _zombieLoads[id];
+}
+function zombiePickId(){
+  var cat = zombieCatalog(), i, w;
+  if (window.__SETUP__ && window.__SETUP__.zombie) return window.__SETUP__.zombie;
+  try { w = new URLSearchParams(location.search).get('zombie'); } catch (e) {}
+  if (w) { for (i = 0; i < cat.length; i++) if (cat[i].id === w) return w; }
+  try { w = localStorage.getItem('ashworthZombie'); } catch (e) {}
+  if (w) { for (i = 0; i < cat.length; i++) if (cat[i].id === w) return w; }
+  return (cat[0] && cat[0].id) || 'classic';
+}
+var ZOMBIE_MOD = null;
+var _zPick = zombiePickId();
+try { ZOMBIE_MOD = await loadZombieModule(_zPick); }
+catch (e) {
+  console.error('[zombies] ' + (e && e.message || e));
+  var _zFirst = zombieCatalog()[0];
+  if (_zFirst && _zFirst.id !== _zPick) {
+    try { ZOMBIE_MOD = await loadZombieModule(_zFirst.id); }
+    catch (e2) { console.error('[zombies] ' + (e2 && e2.message || e2)); }
+  }
+}
 const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
@@ -1856,7 +1930,7 @@ const WORDS = IS_STATION ? {
   winKick:'货场安全', winTitle:'守住了', winSub:'最后一波退了，货场还在你手里。',
   loseKick:'货场失守', loseTitle:'失去货场', loseSub:'它们从四面围上来，比你清剿得还快。'
 };
-const HS = buildHandshake(MODKIT, MAP);
+const HS = buildHandshake(MODKIT, MAP, ZOMBIE_MOD);
 
 /* ================= 站内选地图（多图共存，开局挑选，不读后台 live.json）=================
    选图屏只读 maps/catalog.js（window.__MAP_CATALOG__：id / name / size / blurb）。
@@ -1928,12 +2002,25 @@ document.body.classList.toggle('reduced-effects',prefs.reducedEffects);
    if the loader or the .glb fails for any reason we fall back to the
    original procedural box-zombie, so the game never boots dead. */
 let ZOMBIE_READY=false, SkeletonUtilsRef=null;
-const ZOMBIE_GLTF={scene:null,clips:[],normScale:1,offX:0,offY:0,offZ:0,targetH:(BRIDGE.assets&&BRIDGE.assets.zombieTargetH)||2.6};
+const ZOMBIE_META=(ZOMBIE_MOD&&ZOMBIE_MOD.data)||{};
+/* 样式模块说用哪个模型/多高；老后台配置（config.assets.zombieModel / zombieTargetH）改过默认值时仍以它为准 */
+const ZOMBIE_EQ=(function(){
+  const ba=BRIDGE.assets||{};
+  const legacyModel=(ba.zombieModel&&ba.zombieModel!=='./vendor/zombie.glb')?ba.zombieModel:'';
+  const legacyH=(typeof ba.zombieTargetH==='number'&&Math.abs(ba.zombieTargetH-2.6)>1e-6)?ba.zombieTargetH:0;
+  return {
+    id:(ZOMBIE_MOD&&ZOMBIE_MOD.id)||'classic',
+    ver:(ZOMBIE_MOD&&ZOMBIE_MOD.version)||0,
+    model:legacyModel||ZOMBIE_META.model||ba.zombieModel||'./vendor/zombie.glb',
+    targetH:legacyH||Number(ZOMBIE_META.targetH)||ba.zombieTargetH||2.6
+  };
+})();
+const ZOMBIE_GLTF={scene:null,clips:[],normScale:1,offX:0,offY:0,offZ:0,targetH:ZOMBIE_EQ.targetH};
 (async function preloadZombie(){
   try{
     const mod=await import('./vendor/jsm/loaders/GLTFLoader.js');
     SkeletonUtilsRef=await import('./vendor/jsm/utils/SkeletonUtils.js');
-    new mod.GLTFLoader().load((BRIDGE.assets&&BRIDGE.assets.zombieModel)||'./vendor/zombie.glb',function(gltf){
+    new mod.GLTFLoader().load(ZOMBIE_EQ.model,function(gltf){
       const src=gltf.scene;
       const box=new THREE.Box3().setFromObject(src);
       const size=box.getSize(new THREE.Vector3());
@@ -1949,7 +2036,8 @@ const ZOMBIE_GLTF={scene:null,clips:[],normScale:1,offX:0,offY:0,offZ:0,targetH:
       window.__ZOMBIE_READY=true;
       window.__ZOMBIE_INFO={nativeH:+size.y.toFixed(3),ns:+ns.toFixed(4),
         offX:+ZOMBIE_GLTF.offX.toFixed(3),offY:+ZOMBIE_GLTF.offY.toFixed(3),
-        offZ:+ZOMBIE_GLTF.offZ.toFixed(3),clips:ZOMBIE_GLTF.clips.map(function(c){return c.name;})};
+        offZ:+ZOMBIE_GLTF.offZ.toFixed(3),clips:ZOMBIE_GLTF.clips.map(function(c){return c.name;}),
+        style:ZOMBIE_EQ.id,version:ZOMBIE_EQ.ver,model:ZOMBIE_EQ.model,targetH:ZOMBIE_EQ.targetH};
     },undefined,function(err){console.warn('[zombie] glb load failed, procedural fallback',err);});
   }catch(e){console.warn('[zombie] loader import failed, procedural fallback',e);}
 })();
@@ -5238,9 +5326,12 @@ function makeZombie(type){
   inner.add(clone);
   g.add(inner);
   const mixer=new THREE.AnimationMixer(clone);
-  const findClip=function(re){return G.clips.find(function(c){return re.test(c.name||'');});};
-  const baseRe=({walker:/Walk/i,runner:/Run/i,crawler:/Crawl/i,brute:/Walk/i,conductor:/Walk/i}[type])||/Walk/i;
-  const baseClip=findClip(baseRe)||G.clips[0];
+  /* 每类敌人用哪条动画由样式模块 data.clips 给（缺项按老规矩兜底），先精确名再子串不区分大小写 */
+  const zclips=ZOMBIE_META.clips||{};
+  const fallback={walker:'Walk',runner:'Run',crawler:'Crawl',brute:'Walk',conductor:'Walk'};
+  const want=String(zclips[type]||fallback[type]||'Walk');
+  const zre=new RegExp(want.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
+  const baseClip=G.clips.find(function(c){return String(c.name||'')===want;})||G.clips.find(function(c){return zre.test(c.name||'');})||G.clips.find(function(c){return /Walk/i.test(c.name||'');})||G.clips[0];
   let base=null;
   if(baseClip){base=mixer.clipAction(baseClip);base.play();}
   return {g:g,inner:inner,mixer:mixer,base:base,mats:mats,gltf:true,crawl:type==='crawler'};
@@ -8683,7 +8774,10 @@ if(new URLSearchParams(location.search).get('probe')==='1'){
   window.__voice={Voice:Voice,start:vStart,stop:vStop,play:vPlay,ind:vInd};
   window.__net=Net;window.__netrp=NETRP;window.__ensureMqtt=ensureMqtt;
   window.__modkitProbe={handshake:HS,negotiate:negotiate,buildJoinMsg:buildJoinMsg,getChar:function(){return Net.char;},
-    charOptions:function(){return (BRIDGE.characters||[]).map(function(c){return c.id;});},setChar:function(id){return setChar(id);}};
+    charOptions:function(){return (BRIDGE.characters||[]).map(function(c){return c.id;});},setChar:function(id){return setChar(id);},
+    zombie:function(){return window.__ZOMBIE_INFO||null;},
+    zombieEq:function(){return {id:ZOMBIE_EQ.id,ver:ZOMBIE_EQ.ver,model:ZOMBIE_EQ.model,targetH:ZOMBIE_EQ.targetH,ready:ZOMBIE_READY};},
+    zombieMod:function(){return ZOMBIE_MOD;}};
 }
 requestAnimationFrame(frame);
 i18nStart();i18nMountSwitch();
