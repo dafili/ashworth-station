@@ -20,6 +20,7 @@ ARCHIVE_BASE="${SHIP_ARCHIVE:-/etc/nginx/conf.d/_siege_archive}"
 SITE="https://siege.dafili.cn"
 FILES=(index.html admin.html 2d.html)
 MAPS_DIR=maps
+SHOTS_DIR=shots
 EXTRA_DIRS=(vendor)
 SSH_OPTS=(-o ConnectTimeout=5 -o BatchMode=yes)
 
@@ -50,7 +51,7 @@ SLUG="$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9.-' '-' | sed 's/^
 cd "$REPO_DIR"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
 
-# 上线清单 = 三个页面 + maps/*.js 全目录 + vendor 下新增件（index.html 与 maps/ 一起才是完整站点）
+# 上线清单 = 三个页面 + maps/*.js 全目录 + shots/ 缩略图 + vendor 下新增件（index.html 与 maps/ 一起才是完整站点）
 UPLOAD_FILES=("${FILES[@]}")
 MAP_NAMES=()
 if [ -d "$MAPS_DIR" ]; then
@@ -67,6 +68,14 @@ if [ -d zombies ]; then
     ZOMBIE_FILES+=("$f")
     UPLOAD_FILES+=("$f")
   done < <(find zombies -type f | LC_ALL=C sort)
+fi
+# 地图缩略图：shots/ 下所有文件（index.html 的 thumb() 指向 shots/<id>.jpg，缺了卡面会没图）
+SHOTS_FILES=()
+if [ -d "$SHOTS_DIR" ]; then
+  while IFS= read -r f; do
+    SHOTS_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  done < <(find "$SHOTS_DIR" -type f | LC_ALL=C sort)
 fi
 # vendor 只传列在清单里的文件（three/zombie/survivor 等已在线上，不重复推）
 VENDOR_FILES=(vendor/mqtt.js)
@@ -165,6 +174,12 @@ fi
 for f in "${VENDOR_FILES[@]}"; do
   scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
 done
+if [ "${#SHOTS_FILES[@]}" -gt 0 ]; then
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$SHOTS_DIR'"
+  for f in "${SHOTS_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
 
 say "远端 sha256 回读"
 LOCAL_SUM="$(sha256sum "${UPLOAD_FILES[@]}" | awk '{print $1}' | tr '\n' ' ')"
@@ -191,6 +206,10 @@ if os.path.isdir("zombies"):
 for name in ("vendor/mqtt.js",):
     if os.path.exists(name):
         files.append((name, site + "/" + name))
+if os.path.isdir("shots"):
+    for name in sorted(os.listdir("shots")):
+        if os.path.isfile(os.path.join("shots", name)):
+            files.append(("shots/" + name, site + "/shots/" + name))
 ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
 bad = []
 for name, url in files:
