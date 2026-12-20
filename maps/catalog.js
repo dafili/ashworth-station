@@ -1,0 +1,9 @@
+/* maps/catalog.js — 选图屏目录（只读这一份：id / name / size / blurb）
+   index.html 在 module 脚本之前同步加载它（经典 script，不用 fetch/import）。
+   地图本体（data + build）按需从 maps/<id>.js 拉取，注册到 window.__MAP_MODULES__。 */
+window.__MAP_CATALOG__ = [
+  {"id":"ashworth-station","name":"Ashworth Station","size":"28 × 83 m","blurb":"封闭站台：两轨床夹站台，柱阵切视线，两端漏斗收成 6 米口，纵深拉满的地铁巷战。"},
+  {"id":"shipment","name":"Shipment","size":"46 × 46 m","blurb":"集装箱货场：钢柜纵横切出十字通道，箱体与油桶当掩体，四面来怪，别被逼进死角。"},
+  {"id":"backyard","name":"Backyard","size":"32 × 35 m","blurb":"联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。"},
+  {"id":"supermarket","name":"Supermarket","size":"32 × 28 m","blurb":"北环超市：七排货架切出迷宫，收银台与购物车挡路，冷柜蓝光里从仓库卷带门压上来——夜班清场。"}
+];

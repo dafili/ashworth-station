@@ -11,7 +11,7 @@
 3. 页面里的版本戳 `build YYYYMMDD-xxxxxxxx` 每次改动要换新，合并后用它核对线上是不是同一份。
 4. `live.json` 是公开运行期配置（音效、平衡、角色、联机地址），不写密钥。
 5. 动语音/音频（`audioSession`、`getUserMedia`、`MediaRecorder`）必须在真实浏览器里验一遍，写清测过的浏览器。
-6. 不引外部 CDN、不加构建步骤：`index.html` 必须单文件可直接打开。
+6. 不引外部 CDN、不加构建步骤：站点 = `index.html` + `maps/*.js`（经典脚本，`<script src>` 加载），只要 `maps/` 目录与 `index.html` 放在一起就能直接打开（不再要求单文件）。地图数据与建造函数留在 `maps/<id>.js`，不要再内嵌回 `index.html`。
 
 ## 双语
 

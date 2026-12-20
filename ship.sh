@@ -19,6 +19,7 @@ REMOTE_DIR="${SHIP_REMOTE_DIR:-/etc/nginx/conf.d/_siege}"
 ARCHIVE_BASE="${SHIP_ARCHIVE:-/etc/nginx/conf.d/_siege_archive}"
 SITE="https://siege.dafili.cn"
 FILES=(index.html admin.html 2d.html)
+MAPS_DIR=maps
 SSH_OPTS=(-o ConnectTimeout=5 -o BatchMode=yes)
 
 MSG=""
@@ -47,6 +48,17 @@ SLUG="$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9.-' '-' | sed 's/^
 
 cd "$REPO_DIR"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
+
+# 上线清单 = 三个页面 + maps/*.js 全目录（index.html 与 maps/ 一起才是完整站点）
+UPLOAD_FILES=("${FILES[@]}")
+MAP_NAMES=()
+if [ -d "$MAPS_DIR" ]; then
+  while IFS= read -r f; do
+    UPLOAD_FILES+=("$f")
+    MAP_NAMES+=("${f#$MAPS_DIR/}")
+  done < <(LC_ALL=C ls "$MAPS_DIR"/*.js 2>/dev/null | sort)
+fi
+[ "${#MAP_NAMES[@]}" -gt 0 ] || die "本地缺 $MAPS_DIR/*.js"
 BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
 [ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
 
@@ -69,7 +81,7 @@ if [ "$DRY" = "1" ]; then
   printf '   [dry-run] 分支 agent/nime-%s\n' "$SLUG"
   printf '   [dry-run] 会改 index.html 的 DEMO_VER，然后 add/commit/push/PR/合并\n'
   [ "$DEPLOY" = "1" ] && printf '   [dry-run] 合并后 scp %s → %s:%s 并回读 sha256 + 公网逐字节\n' \
-    "${FILES[*]}" "$REMOTE" "$REMOTE_DIR"
+    "${UPLOAD_FILES[*]}" "$REMOTE" "$REMOTE_DIR"
   exit 0
 fi
 
@@ -96,7 +108,7 @@ New build: \`$NEW_STAMP\`
 Deployed with \`ship.sh\`; the merge commit is what \`$SITE\` serves after deploy.
 
 Verification: \`ship.sh\` re-reads the remote \`sha256\` and byte-compares the public
-\`index.html\` / \`admin.html\` / \`2d.html\` against the merged working tree." 2>&1 | tail -1)"
+\`index.html\` / \`admin.html\` / \`2d.html\` / \`maps/*.js\` against the merged working tree." 2>&1 | tail -1)"
 printf '   %s\n' "$PR_URL"
 
 say "合并 PR"
@@ -116,17 +128,21 @@ STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
 ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
 
 say "备份线上现文件 → $ARCHIVE_DIR"
-ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && for f in ${FILES[*]}; do [ -f \"\$f\" ] && cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; done; ls '$ARCHIVE_DIR' | grep -c 'bak_ship-$STAMP_TS'"
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' '$ARCHIVE_DIR/$MAPS_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
 
 say "上传"
-for f in "${FILES[@]}"; do
+for f in "${UPLOAD_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
-  scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+done
+scp -q "${SSH_OPTS[@]}" "${FILES[@]}" "$REMOTE:$REMOTE_DIR/"
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$MAPS_DIR'"
+for n in "${MAP_NAMES[@]}"; do
+  scp -q "${SSH_OPTS[@]}" "$MAPS_DIR/$n" "$REMOTE:$REMOTE_DIR/$MAPS_DIR/$n"
 done
 
 say "远端 sha256 回读"
-LOCAL_SUM="$(sha256sum "${FILES[@]}" | awk '{print $1}' | tr '\n' ' ')"
-REMOTE_SUM="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && sha256sum ${FILES[*]}" | awk '{print $1}' | tr '\n' ' ')"
+LOCAL_SUM="$(sha256sum "${UPLOAD_FILES[@]}" | awk '{print $1}' | tr '\n' ' ')"
+REMOTE_SUM="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && sha256sum ${UPLOAD_FILES[*]}" | awk '{print $1}' | tr '\n' ' ')"
 [ "$LOCAL_SUM" = "$REMOTE_SUM" ] || die "远端 sha256 与本地不符
 本地: $LOCAL_SUM
 远端: $REMOTE_SUM"
@@ -134,9 +150,13 @@ say "sha256 一致"
 
 say "公网逐字节（连打 3 次，取最后一次）"
 /usr/local/bin/python3 - "$SITE" <<'PY'
-import sys, hashlib, urllib.request
+import sys, os, hashlib, urllib.request
 site = sys.argv[1].rstrip("/")
 files = [("index.html", site + "/"), ("admin.html", site + "/admin.html"), ("2d.html", site + "/2d.html")]
+if os.path.isdir("maps"):
+    for name in sorted(os.listdir("maps")):
+        if name.endswith(".js"):
+            files.append(("maps/" + name, site + "/maps/" + name))
 ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
 bad = []
 for name, url in files:
@@ -148,7 +168,7 @@ for name, url in files:
         if got == local:
             break
     ok = got == local
-    print("   %-11s 公网 %7d B sha256 %s | 与本地一致: %s" % (
+    print("   %-26s 公网 %7d B sha256 %s | 与本地一致: %s" % (
         name, len(got or b""), hashlib.sha256(got or b"").hexdigest()[:16], ok))
     if not ok:
         bad.append(name)

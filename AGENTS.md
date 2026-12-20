@@ -12,7 +12,7 @@ This repo is used by multiple people/agents developing in parallel. `main` is th
 3. Bump the page build stamp `build YYYYMMDD-xxxxxxxx` on every change; it's how we verify the deploy matches after merge.
 4. `live.json` is public runtime config (audio, balance, characters, relay address). Never put secrets in it.
 5. Touching voice/audio (`audioSession`, `getUserMedia`, `MediaRecorder`) requires real-browser testing; state which browsers/devices you tested.
-6. No external CDN, no build step: `index.html` must still open standalone.
+6. No external CDN, no build step: the site is `index.html` + `maps/*.js` (classic scripts loaded with `<script src>`), so `index.html` still opens directly as long as `maps/` sits next to it. Keep map data and builders in `maps/<id>.js`, not embedded back into `index.html`.
 
 ## Bilingual UI
 
