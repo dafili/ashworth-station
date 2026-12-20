@@ -20,6 +20,7 @@ ARCHIVE_BASE="${SHIP_ARCHIVE:-/etc/nginx/conf.d/_siege_archive}"
 SITE="https://siege.dafili.cn"
 FILES=(index.html admin.html 2d.html)
 MAPS_DIR=maps
+EXTRA_DIRS=(vendor)
 SSH_OPTS=(-o ConnectTimeout=5 -o BatchMode=yes)
 
 MSG=""
@@ -49,7 +50,7 @@ SLUG="$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9.-' '-' | sed 's/^
 cd "$REPO_DIR"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
 
-# 上线清单 = 三个页面 + maps/*.js 全目录（index.html 与 maps/ 一起才是完整站点）
+# 上线清单 = 三个页面 + maps/*.js 全目录 + vendor 下新增件（index.html 与 maps/ 一起才是完整站点）
 UPLOAD_FILES=("${FILES[@]}")
 MAP_NAMES=()
 if [ -d "$MAPS_DIR" ]; then
@@ -59,6 +60,12 @@ if [ -d "$MAPS_DIR" ]; then
   done < <(LC_ALL=C ls "$MAPS_DIR"/*.js 2>/dev/null | sort)
 fi
 [ "${#MAP_NAMES[@]}" -gt 0 ] || die "本地缺 $MAPS_DIR/*.js"
+# vendor 只传列在清单里的文件（three/zombie/survivor 等已在线上，不重复推）
+VENDOR_FILES=(vendor/mqtt.js)
+for f in "${VENDOR_FILES[@]}"; do
+  [ -f "$f" ] || die "本地缺 $f"
+  UPLOAD_FILES+=("$f")
+done
 BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
 [ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
 
@@ -128,16 +135,19 @@ STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
 ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
 
 say "备份线上现文件 → $ARCHIVE_DIR"
-ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' '$ARCHIVE_DIR/$MAPS_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' '$ARCHIVE_DIR/$MAPS_DIR' '$ARCHIVE_DIR/vendor' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
 
 say "上传"
 for f in "${UPLOAD_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
 done
 scp -q "${SSH_OPTS[@]}" "${FILES[@]}" "$REMOTE:$REMOTE_DIR/"
-ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$MAPS_DIR'"
+ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$MAPS_DIR' '$REMOTE_DIR/vendor'"
 for n in "${MAP_NAMES[@]}"; do
   scp -q "${SSH_OPTS[@]}" "$MAPS_DIR/$n" "$REMOTE:$REMOTE_DIR/$MAPS_DIR/$n"
+done
+for f in "${VENDOR_FILES[@]}"; do
+  scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
 done
 
 say "远端 sha256 回读"
@@ -157,6 +167,9 @@ if os.path.isdir("maps"):
     for name in sorted(os.listdir("maps")):
         if name.endswith(".js"):
             files.append(("maps/" + name, site + "/maps/" + name))
+for name in ("vendor/mqtt.js",):
+    if os.path.exists(name):
+        files.append((name, site + "/" + name))
 ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"}
 bad = []
 for name, url in files:
