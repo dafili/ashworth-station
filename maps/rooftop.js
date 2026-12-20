@@ -717,34 +717,72 @@ function buildRooftopScene(ctx){
       }
     } else if(o.type==='circle'){
       if(kind==='watertank'){
-        /* 水箱：塔架腿×4+横撑+罐体+顶盖+爬梯+水位管+铭牌 = 10 mesh */
-        const H2=2.2, rTop=o.r*0.82;
-        const steelMat=new THREE.MeshStandardMaterial({color:0x9aa2a8,roughness:.4,metalness:.65});
-        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(cc){
-          const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.08,H2,8),steelMat);
-          leg.position.set(o.x+cc[0]*o.r*0.62,H2/2,o.z+cc[1]*o.r*0.62);
-          leg.rotation.z=-cc[0]*0.1;leg.rotation.x=cc[1]*0.1;world.add(leg);
+        /* 水箱：4 竖直塔腿 + 上下环梁 + 4 面对角撑 + 承压盘 + 罐体(2 道箍) + 锥顶 + 双轨爬梯 + 水位管 + 铭牌 */
+        const H2=2.2, rTop=o.r*0.82, L=o.r*0.5;
+        const steelMat=new THREE.MeshStandardMaterial({color:0x8d959c,roughness:.5,metalness:.6});
+        const darkMat=new THREE.MeshStandardMaterial({color:0x5d666c,roughness:.55,metalness:.5});
+        const rod=function(a,b,rad,mat){
+          const dv=new THREE.Vector3().subVectors(b,a), len=dv.length();
+          const m=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,len,8),mat||steelMat);
+          m.position.copy(a).addScaledVector(dv,0.5);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize());
+          world.add(m);return m;
+        };
+        const cr=[[-1,-1],[1,-1],[1,1],[-1,1]];
+        const pt3=function(cc,y){return new THREE.Vector3(o.x+cc[0]*L,y,o.z+cc[1]*L);};
+        cr.forEach(function(cc){
+          const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,H2,10),steelMat);
+          leg.position.set(o.x+cc[0]*L,H2/2,o.z+cc[1]*L);world.add(leg);
+          const pad=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.06,0.3),darkMat);
+          pad.position.set(o.x+cc[0]*L,0.03,o.z+cc[1]*L);world.add(pad);
         });
-        [[0,1],[1,0]].forEach(function(ax){
-          const brace=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,o.r*1.3,6),steelMat);
-          brace.rotation.z=ax[1]?0:Math.PI/2;
-          brace.position.set(o.x+(ax[1]?0:0),H2*0.55,o.z);
-          if(ax[0]){brace.rotation.set(Math.PI/2,0,Math.PI/4);}else{brace.rotation.set(0,Math.PI/2,Math.PI/4);brace.position.set(o.x,H2*0.55,o.z);}
-          world.add(brace);
+        [H2-0.12,H2*0.52].forEach(function(yy){
+          cr.forEach(function(cc,i){
+            rod(pt3(cc,yy),pt3(cr[(i+1)%4],yy),0.045,darkMat);
+          });
         });
-        const tank=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rTop,1.5,16),
+        cr.forEach(function(cc,i){
+          rod(pt3(cc,0.2),pt3(cr[(i+1)%4],H2-0.2),0.034,steelMat);
+        });
+        const deck=new THREE.Mesh(new THREE.CylinderGeometry(rTop+0.07,rTop+0.07,0.1,24),darkMat);
+        deck.position.set(o.x,H2+0.05,o.z);world.add(deck);
+        const tank=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rTop,1.5,24),
           new THREE.MeshStandardMaterial({color:0x9aa8ae,roughness:.35,metalness:.55}));
-        tank.position.set(o.x,H2+0.75,o.z);world.add(addHit(tank));
-        const lid=new THREE.Mesh(new THREE.CylinderGeometry(rTop+0.04,rTop,0.12,16),
-          new THREE.MeshStandardMaterial({color:0x76838a,roughness:.4,metalness:.5}));
-        lid.position.set(o.x,H2+1.56,o.z);world.add(lid);
-        const ladder=new THREE.Mesh(new THREE.BoxGeometry(0.4,H2,0.05),steelMat);
-        ladder.position.set(o.x,H2/2,o.z-o.r*0.92);world.add(ladder);
-        const gauge=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,1.9,6),steelMat);
-        gauge.position.set(o.x+rTop,H2+0.95,o.z+0.3);world.add(gauge);
-        const plate=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.22,0.03),
+        tank.position.set(o.x,H2+0.1+0.75,o.z);world.add(addHit(tank));
+        const lid=new THREE.Mesh(new THREE.CylinderGeometry(rTop*0.34,rTop+0.05,0.3,24),
+          new THREE.MeshStandardMaterial({color:0x76838a,roughness:.45,metalness:.5}));
+        lid.position.set(o.x,H2+0.1+1.5+0.15,o.z);world.add(lid);
+        [H2+0.55,H2+1.25].forEach(function(by){
+          const band=new THREE.Mesh(new THREE.CylinderGeometry(rTop+0.015,rTop+0.015,0.06,24),darkMat);
+          band.position.set(o.x,by,o.z);world.add(band);
+        });
+        /* 爬梯：朝向场中心，双轨 + 横档 */
+        const ux=(0-o.x), uz=(0-o.z), ul=Math.sqrt(ux*ux+uz*uz);
+        const uX=ux/ul, uZ=uz/ul, angC=Math.atan2(uZ,uX);
+        const tX=-uZ, tZ=uX, rl=rTop+0.12, hw=0.22, topY=H2+0.1+1.5;
+        const lx=o.x+uX*rl, lz=o.z+uZ*rl;
+        rod(new THREE.Vector3(lx-tX*hw,0.08,lz-tZ*hw),new THREE.Vector3(lx-tX*hw,topY,lz-tZ*hw),0.032,steelMat);
+        rod(new THREE.Vector3(lx+tX*hw,0.08,lz+tZ*hw),new THREE.Vector3(lx+tX*hw,topY,lz+tZ*hw),0.032,steelMat);
+        for(let yy=0.4;yy<topY-0.1;yy+=0.3){
+          rod(new THREE.Vector3(lx-tX*hw,yy,lz-tZ*hw),new THREE.Vector3(lx+tX*hw,yy,lz+tZ*hw),0.022,steelMat);
+        }
+        /* 水位管（贴罐壁）+ 两个抱箍 */
+        const angG=angC-0.75;
+        const gx=o.x+Math.cos(angG)*(rTop+0.07), gz=o.z+Math.sin(angG)*(rTop+0.07);
+        const gauge=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.034,1.3,8),
+          new THREE.MeshStandardMaterial({color:0xd8b25a,roughness:.4,metalness:.3}));
+        gauge.position.set(gx,H2+0.1+0.78,gz);world.add(gauge);
+        [H2+0.35,H2+1.2].forEach(function(cy){
+          const clamp=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.05,0.05),darkMat);
+          clamp.position.set(o.x+Math.cos(angG)*(rTop+0.04),cy,o.z+Math.sin(angG)*(rTop+0.04));
+          clamp.rotation.y=-angG;world.add(clamp);
+        });
+        /* 黄铭牌：贴罐壁，法线朝外 */
+        const angP=angC+0.7;
+        const plate=new THREE.Mesh(new THREE.BoxGeometry(0.42,0.26,0.04),
           new THREE.MeshStandardMaterial({color:0xe8c93a,roughness:.8}));
-        plate.position.set(o.x+rTop-0.02,H2+0.5,o.z+0.32);world.add(plate);
+        plate.position.set(o.x+Math.cos(angP)*(rTop+0.01),H2+0.82,o.z+Math.sin(angP)*(rTop+0.01));
+        plate.rotation.y=Math.atan2(Math.cos(angP),Math.sin(angP));world.add(plate);
       } else if(kind==='antenna'){
         /* 物理圆已由天线塔视觉覆盖（塔建于固定坐标，与该障碍同心） */
         const stub=new THREE.Mesh(new THREE.CylinderGeometry(o.r*0.5,o.r*0.6,0.5,8),
