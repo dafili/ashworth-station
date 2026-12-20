@@ -9,12 +9,6 @@
 <meta property="og:description" content="尸潮只有在你倒下时才会停下。守住站台，撑到第 15 波末班车把车厢里的它们全吐出来。清掉第 15 波即可获得徽章。你的最高分就是纪录。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://siege.dafili.cn/demo/">
-<!-- Absolute, not relative: Open Graph consumers do not resolve relative URLs,
-     so a scraped card fell back to a grey placeholder. -->
-<meta property="og:image" content="https://siege.dafili.cn/demo/og-image.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:type" content="image/jpg">
 <link rel="icon" href="data:,">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
@@ -362,7 +356,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-bdb880b4</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版 →</a></p></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-cff9638b</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版 →</a></p></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1260,7 +1254,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261220-bdb880b4';
+const DEMO_VER='build 20261220-cff9638b';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
