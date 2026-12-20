@@ -104,20 +104,6 @@ function texRtBrick(){
   noiseOverlay(x,W,H,7);
   return c;
 }
-/* 城市夜景窗格（配合 emissive 出万家灯火） */
-function texRtCityWin(){
-  const W=128,H=256,c=cvs(W,H),x=c.getContext('2d');
-  x.fillStyle='#0a0c12';x.fillRect(0,0,W,H);
-  for(let r=0;r<14;r++)for(let col=0;col<3;col++){
-    if(Math.random()<0.30)continue;
-    const warm=Math.random();
-    const cc=warm<0.62?'rgba(255,214,140,ALPHA)':(warm<0.85?'rgba(180,220,255,ALPHA)':'rgba(150,255,200,ALPHA)');
-    x.fillStyle=cc.replace('ALPHA',String(rand(.7,1)));
-    x.fillRect(col*43+5,r*18+4,32,11);
-  }
-  noiseOverlay(x,W,H,4);
-  return c;
-}
 /* 黄黑警示条 */
 function texRtHazard(){
   const W=256,H=64,c=cvs(W,H),x=c.getContext('2d');
@@ -194,13 +180,139 @@ function texRtPipe(){
   noiseOverlay(x,W,H,6);
   return c;
 }
-/* ====================================================== MAP: Rooftop 站前天台
-   夜。百货大楼天台围城：女儿墙外是城市灯火，机组阵切视线，水箱与机房是靠山。
-   物理全走 MAP.obstacles（kind 提示逐件出视觉——单源，不会错位）。
-   buildRooftopScene() 出：地面三层（水泥+涂层+裂缝贴花+排水沟）、女儿墙+压顶、
-   城市远景建筑群、天线塔、逐障碍视觉（hvac/penthouse/ventbox/crate/watertank/antenna/planter）、
-   晾衣绳、蒸汽、管线。
-   updateRooftopFX() 每帧驱动：风扇旋转 / 红灯呼吸 / 蒸汽漂移 / 衣物摆动 / 城市窗闪（5 类氛围件）。 */
+/* 夜色天穹（1024x512 等距柱状：橙紫城市辉光 + 星 + 月 + 薄云） */
+function texRtSky(){
+  const W=1024,H=512,c=cvs(W,H),x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0.00,'#03050c');
+  g.addColorStop(0.26,'#080d1e');
+  g.addColorStop(0.42,'#141d38');
+  g.addColorStop(0.49,'#2a2c4e');
+  g.addColorStop(0.52,'#4a3450');
+  g.addColorStop(0.55,'#6a3a4c');
+  g.addColorStop(0.585,'#2a1c2c');
+  g.addColorStop(0.66,'#101018');
+  g.addColorStop(1.00,'#05060a');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  for(let i=0;i<520;i++){
+    const yy=rand(0,H*0.46), xx=rand(0,W);
+    const a=rand(.12,.75)*(0.4+0.6*(1-yy/(H*0.46)));
+    x.fillStyle='rgba(214,224,246,'+a.toFixed(2)+')';
+    x.beginPath();x.arc(xx,yy,rand(.4,1.3),0,TAU);x.fill();
+  }
+  [0.08,0.36,0.62,0.88,1.14,-0.18].forEach(function(u){
+    const gl=x.createRadialGradient(W*u,H*0.56,4,W*u,H*0.56,170);
+    gl.addColorStop(0,'rgba(255,150,92,0.30)');
+    gl.addColorStop(0.45,'rgba(210,110,150,0.14)');
+    gl.addColorStop(1,'rgba(120,90,160,0)');
+    x.fillStyle=gl;x.fillRect(W*u-180,H*0.40,360,H*0.34);
+  });
+  for(let i=0;i<70;i++){
+    const cxx=rand(0,W), cyy=rand(H*0.10,H*0.44);
+    x.fillStyle='rgba(120,134,168,'+rand(.03,.09)+')';
+    x.beginPath();x.ellipse(cxx,cyy,rand(50,170),rand(6,16),0,0,TAU);x.fill();
+  }
+  const mx=W*0.76,my=H*0.235;
+  const halo=x.createRadialGradient(mx,my,3,mx,my,120);
+  halo.addColorStop(0,'rgba(210,224,255,0.32)');
+  halo.addColorStop(0.35,'rgba(150,170,220,0.10)');
+  halo.addColorStop(1,'rgba(150,170,220,0)');
+  x.fillStyle=halo;x.beginPath();x.arc(mx,my,120,0,TAU);x.fill();
+  x.fillStyle='rgba(232,238,248,0.96)';x.beginPath();x.arc(mx,my,13,0,TAU);x.fill();
+  x.fillStyle='rgba(186,196,214,0.5)';
+  x.beginPath();x.arc(mx-4,my-3,3.2,0,TAU);x.fill();
+  x.beginPath();x.arc(mx+5,my+4,2.4,0,TAU);x.fill();
+  x.beginPath();x.arc(mx+2,my-6,1.8,0,TAU);x.fill();
+  return c;
+}
+
+/* 城市夜景窗格（256x512，12 列 × 24 层，暖/冷/青三色 + 窗帘） */
+function texRtCityWin(){
+  const W=256,H=512,c=cvs(W,H),x=c.getContext('2d');
+  x.fillStyle='#070910';x.fillRect(0,0,W,H);
+  const COLS=12,ROWS=24,cw=W/COLS,ch=H/ROWS;
+  for(let r=0;r<ROWS;r++){
+    const y0=r*ch;
+    x.fillStyle='rgba(34,40,56,0.35)';x.fillRect(0,y0,W,1.5);
+    for(let k=0;k<COLS;k++){
+      const ww=cw-7, wh=ch*0.52, wx=k*cw+3.5, wy=y0+ch*0.24;
+      if(Math.random()<0.30){
+        const t=Math.random();
+        const col=t<0.60?'255,208,132':(t<0.84?'178,214,255':'168,255,214');
+        x.fillStyle='rgba('+col+','+rand(.45,.9).toFixed(2)+')';
+        x.fillRect(wx,wy,ww,wh);
+        if(Math.random()<0.4){x.fillStyle='rgba(0,0,0,0.4)';x.fillRect(wx+ww*rand(.25,.65),wy,2,wh);}
+      } else {
+        x.fillStyle='rgba(16,20,30,0.9)'; x.fillRect(wx,wy,ww,wh);
+      }
+      x.strokeStyle='rgba(0,0,0,0.45)';x.lineWidth=1;x.strokeRect(wx+.5,wy+.5,ww,wh);
+    }
+  }
+  noiseOverlay(x,W,H,4);
+  return c;
+}
+
+/* 水洼（径向渐隐的浅蓝反光 + 几道高光条） */
+function texRtPuddle(){
+  const S=128,c=cvs(S,S),x=c.getContext('2d');
+  x.clearRect(0,0,S,S);
+  const g=x.createRadialGradient(64,64,4,64,64,62);
+  g.addColorStop(0,'rgba(150,176,208,0.85)');
+  g.addColorStop(0.55,'rgba(96,120,156,0.55)');
+  g.addColorStop(0.86,'rgba(60,78,104,0.22)');
+  g.addColorStop(1,'rgba(60,78,104,0)');
+  x.fillStyle=g;x.beginPath();x.arc(64,64,62,0,TAU);x.fill();
+  x.globalCompositeOperation='lighter';
+  for(let i=0;i<4;i++){
+    x.strokeStyle='rgba(190,215,245,'+rand(.12,.28).toFixed(2)+')';
+    x.lineWidth=rand(1.5,4);
+    const yy=rand(34,94);
+    x.beginPath();x.moveTo(rand(18,40),yy);x.lineTo(rand(88,110),yy+rand(-6,6));x.stroke();
+  }
+  x.globalCompositeOperation='source-over';
+  return c;
+}
+
+/* 霓虹字（透明底，供加性混合 plane 用） */
+function texRtNeon(text,col){
+  const W=512,H=160,c=cvs(W,H),x=c.getContext('2d');
+  x.clearRect(0,0,W,H);
+  x.textAlign='center';x.textBaseline='middle';
+  x.font='bold 96px sans-serif';
+  x.shadowColor=col;x.shadowBlur=36;
+  x.fillStyle=col;x.fillText(text,W/2,H/2+4);
+  x.shadowBlur=18;x.fillText(text,W/2,H/2+4);
+  x.shadowBlur=0;
+  x.fillStyle='rgba(255,255,255,0.34)';
+  x.fillText(text,W/2,H/2+4);
+  return c;
+}
+
+/* 径向光晕（招牌背光） */
+function texRtGlow(){
+  const W=128,H=128,c=cvs(W,H),x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,2,64,64,62);
+  g.addColorStop(0,'rgba(255,255,255,0.9)');
+  g.addColorStop(0.35,'rgba(255,255,255,0.28)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  return c;
+}
+
+/* 女儿墙混凝土（水渍 + 脏边） */
+function texRtWall(){
+  const W=256,H=256,c=cvs(W,H),x=c.getContext('2d');
+  x.fillStyle='#7d8186';x.fillRect(0,0,W,H);
+  for(let i=0;i<26;i++) splotch(x,rand(0,W),rand(0,H),rand(10,42),'#4c5054',rand(.05,.16),7);
+  for(let i=0;i<12;i++){
+    const sx=rand(0,W), ww=rand(2,7);
+    x.fillStyle='rgba(40,44,48,'+rand(.06,.18)+')';
+    x.fillRect(sx,rand(0,H*0.4),ww,rand(40,180));
+  }
+  x.fillStyle='rgba(30,34,38,0.25)';x.fillRect(0,H-10,W,10);
+  noiseOverlay(x,W,H,7);
+  return c;
+}
 const RT_FX={ fans:[], blink:[], steam:null, laundry:[], cityMats:[], t:0 };
 
 function buildRooftopScene(ctx){
@@ -214,6 +326,11 @@ function buildRooftopScene(ctx){
   const W=B.maxX-B.minX, D=B.maxZ-B.minZ;
   const PARAPET=1.15;
 
+  /* ---- 天穹：等距柱状贴图球，包住一切 ---- */
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(190,28,14),
+    new THREE.MeshBasicMaterial({map:mkTex(texRtSky(),1,1),side:THREE.BackSide,fog:false,depthWrite:false}));
+  sky.position.set(cx,0,cz);sky.renderOrder=-10;sky.frustumCulled=false;world.add(sky);
+
   /* ---- 地面层 1：水泥主面 ---- */
   const floorTex=mkTex(texRtFloor(),W/6,D/6);
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(W+2,D+2),
@@ -222,8 +339,6 @@ function buildRooftopScene(ctx){
 
   /* ---- 地面层 2：排水沟（沿女儿墙内侧，卵石） ---- */
   const gravelTex=mkTex(texRtGravel(),1,1);
-  const gravelMat=addNormal(new THREE.MeshStandardMaterial({map:gravelTex,color:0x9a9ea2,roughness:.95}),0.2);
-  /* 四条沟：贴边 0.5m 宽 */
   [[cx,B.minZ+0.5,W-1.6,0.5,0],[cx,B.maxZ-0.5,W-1.6,0.5,0],[B.minX+0.5,cz,0.5,D-1.6,0],[B.maxX-0.5,cz,0.5,D-1.6,0]].forEach(function(g){
     const t=gravelTex.clone();t.needsUpdate=true;t.repeat.set(Math.max(2,g[2]/1.2),Math.max(2,g[3]/1.2));
     const m=new THREE.Mesh(new THREE.PlaneGeometry(g[2],g[3]),
@@ -242,17 +357,34 @@ function buildRooftopScene(ctx){
     m.position.set(px,0.012,pz);world.add(m);
   }
 
-  /* ---- 女儿墙（四面）+ 压顶 + 城市远景 ---- */
-  const wallMat=addNormal(new THREE.MeshStandardMaterial({color:0x9ea2a6,roughness:.9}),0.2);
+  /* ---- 地面层 4：水洼（浅蓝反光水面，径向渐隐贴图） ---- */
+  const puddleTex=mkTex(texRtPuddle(),1,1);
+  for(let i=0;i<9;i++){
+    const px=rand(-13,13), pz=rand(-11.5,11.5);
+    if(!smFree(px,pz,1.0))continue;
+    const p=new THREE.Mesh(new THREE.CircleGeometry(1,20),
+      new THREE.MeshStandardMaterial({map:puddleTex,color:0x8698b0,roughness:.08,metalness:.05,
+        emissive:0x1b2636,emissiveIntensity:.9,transparent:true,opacity:0.9,depthWrite:false}));
+    p.rotation.x=-Math.PI/2; p.rotation.z=rand(0,TAU);
+    p.scale.set(rand(0.7,1.6),rand(0.45,1.0),1);
+    p.position.set(px,0.014,pz);world.add(p);
+  }
+
+  /* ---- 女儿墙（四面）+ 压顶（混凝土贴图） + 城市远景 ---- */
+  const wallBase=texRtWall();
+  function wallMatFor(len){
+    const t=mkTex(wallBase, Math.max(1,len/3), 1);
+    return addNormal(new THREE.MeshStandardMaterial({map:t,color:0xb2b6ba,roughness:.92}),0.25);
+  }
   const capMat=new THREE.MeshStandardMaterial({color:0xb2b6ba,roughness:.85});
   [[B.minX-0.35,cz,0.5,D+2],[B.maxX+0.35,cz,0.5,D+2]].forEach(function(w){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w[2],PARAPET,w[3]),wallMat);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w[2],PARAPET,w[3]),wallMatFor(w[3]));
     m.position.set(w[0],PARAPET/2,w[1]);world.add(addHit(m));
     const cap=new THREE.Mesh(new THREE.BoxGeometry(w[2]+0.12,0.1,w[3]+0.12),capMat);
     cap.position.set(w[0],PARAPET+0.05,w[1]);world.add(cap);
   });
   [[cx,B.minZ-0.35],[cx,B.maxZ+0.35]].forEach(function(w){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(W+2.7,PARAPET,0.5),wallMat);
+    const m=new THREE.Mesh(new THREE.BoxGeometry(W+2.7,PARAPET,0.5),wallMatFor(W+2.7));
     m.position.set(w[0],PARAPET/2,w[1]);world.add(addHit(m));
     const cap=new THREE.Mesh(new THREE.BoxGeometry(W+2.7,0.1,0.62),capMat);
     cap.position.set(w[0],PARAPET+0.05,w[1]);world.add(cap);
@@ -269,71 +401,99 @@ function buildRooftopScene(ctx){
     world.add(m);
   });
 
-  /* ---- 城市远景建筑群：近圈 12 栋 + 远圈 16 栋，填满边界外 ---- */
-  const cityMatBase=new THREE.MeshStandardMaterial({color:0x14161c,roughness:.9});
-  for(let i=0;i<28;i++){
-    const nearRing=(i<12);
-    const ang=i/28*TAU+rand(-.08,.08);
-    const dist=nearRing?rand(18,30):rand(34,58);
+  /* ---- 城市远景：近圈 14 栋 + 远圈 22 栋 + 剪影圈 20 栋 ---- */
+  const cityWinBase=mkTex(texRtCityWin(),1,1);
+  const roofMat=new THREE.MeshStandardMaterial({color:0x1a2030,roughness:.95,metalness:.04});
+  const cityTints=[0x8a94a8,0x9a8aa8,0x7f97a0,0x8f8f9c,0xa08f96];
+  const signDefs=[['HOTEL','#ff3b6b'],['24H','#38d8ff'],['DINER','#ffd23a'],['NOODLE','#ff7a3a'],['ARCADE','#b06bff'],['LIQUOR','#3aff9a'],['BAR','#ff9ad0'],['OPEN','#ff4a5a'],['PARKING','#4aa8ff']];
+  const glowTex=mkTex(texRtGlow(),1,1);
+  function addNeonSign(text,color,w,h,pos,rotY,lightI){
+    const grp=new THREE.Group();
+    const t=mkTex(texRtNeon(text,color),1,1);
+    const back=new THREE.Mesh(new THREE.PlaneGeometry(w*1.04,h*1.06),
+      new THREE.MeshStandardMaterial({color:0x10141e,roughness:.8,metalness:.3}));
+    const halo=new THREE.Mesh(new THREE.PlaneGeometry(w*1.6,h*1.9),
+      new THREE.MeshBasicMaterial({map:glowTex,color:new THREE.Color(color),transparent:true,opacity:.32,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+    halo.position.z=0.01;
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+      new THREE.MeshBasicMaterial({map:t,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+    face.position.z=0.03;
+    grp.add(back);grp.add(halo);grp.add(face);
+    grp.position.copy(pos);grp.rotation.y=rotY;
+    world.add(grp);
+    if(lightI) fixtures.push({p:new THREE.Vector3(pos.x,pos.y,pos.z),c:new THREE.Color(color).getHex(),i:lightI,d:18});
+    return grp;
+  }
+  for(let i=0;i<36;i++){
+    const nearRing=i<14;
+    const ang=(nearRing?i:i-14)/(nearRing?14:22)*TAU+rand(-.07,.07);
+    const dist=nearRing?rand(20,32):rand(34,60);
     const px=Math.cos(ang)*dist, pz=Math.sin(ang)*dist;
-    const bw=rand(6,13), bh=nearRing?rand(14,40):rand(8,46), bd=rand(6,13);
-    const bmat=cityMatBase.clone();
-    const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),bmat);
-    b.position.set(cx+px,bh/2-2,cz+pz);
-    b.rotation.y=rand(-.2,.2);world.add(b);
-    /* 窗格发光面（朝场内一面） */
-    const wt=mkTex(texRtCityWin(),1,1);
-    const wmat=new THREE.MeshStandardMaterial({map:wt,emissive:0xffffff,emissiveIntensity:nearRing?rand(2.6,3.6):rand(2.0,3.0),emissiveMap:wt,color:0x0a0c12,roughness:.9});
-    RT_FX.cityMats.push(wmat);
-    const win=new THREE.Mesh(new THREE.PlaneGeometry(bw*0.95,bh*0.92),wmat);
-    const toC=Math.atan2(-(px),-(pz));
-    win.position.set(cx+px+Math.sin(toC)*0.18,bh/2-2,cz+pz+Math.cos(toC)*0.18);
-    win.rotation.y=toC;world.add(win);
-    /* 近圈楼：楼顶横向灯条 + 部分楼挂霓虹广告牌（夜景天际线） */
-    if(nearRing){
-      const lampCol=[0x38b0e8,0xe84a68,0xe8b038][i%3];
-      const strip=new THREE.Mesh(new THREE.BoxGeometry(bw*0.9,0.35,0.35),
-        new THREE.MeshStandardMaterial({color:lampCol,emissive:lampCol,emissiveIntensity:2.2,roughness:.5}));
-      strip.position.set(cx+px,bh-2+0.6,cz+pz);world.add(strip);
-      if(i%4===1){
-        const adCol=[0xe84a68,0x38b0e8,0xe8b038][(i/4|0)%3];
-        const ad=new THREE.Mesh(new THREE.PlaneGeometry(5.5,2.6),
-          new THREE.MeshStandardMaterial({color:adCol,emissive:adCol,emissiveIntensity:1.6,roughness:.6}));
-        ad.position.set(cx+px+Math.sin(toC)*(bw/2+0.25),bh-2-2.4,cz+pz+Math.cos(toC)*(bd/2+0.25));
-        ad.rotation.y=toC;world.add(ad);
-        const adFrame=new THREE.Mesh(new THREE.BoxGeometry(5.8,2.9,0.12),
-          new THREE.MeshStandardMaterial({color:0x14161c,roughness:.9}));
-        adFrame.position.copy(ad.position);
-        adFrame.position.x-=Math.sin(toC)*0.08;adFrame.position.z-=Math.cos(toC)*0.08;
-        adFrame.rotation.y=toC;world.add(adFrame);
-      }
+    const bw=nearRing?rand(5,10):rand(8,15);
+    const bh=nearRing?rand(12,26):rand(10,36);
+    const bd=nearRing?rand(5,10):rand(8,15);
+    const wt=cityWinBase.clone();wt.needsUpdate=true;
+    wt.repeat.set(Math.max(.5,bw/18),Math.max(.5,bh/72));
+    const sideMat=new THREE.MeshStandardMaterial({map:wt,color:cityTints[i%5],roughness:.86,metalness:.06,
+      emissive:0xffffff,emissiveMap:wt,emissiveIntensity:nearRing?rand(.55,.95):rand(.4,.72)});
+    RT_FX.cityMats.push(sideMat);
+    const b=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),[sideMat,sideMat,roofMat,roofMat,sideMat,sideMat]);
+    const topY=bh-6;
+    b.position.set(cx+px,topY-bh/2,cz+pz);
+    b.rotation.y=rand(-.25,.25);
+    world.add(b);
+    /* 近圈楼顶细节：小水箱 / 天线红灯 / 招牌 */
+    if(nearRing && i%2===0){
+      const tank=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.5,10),
+        new THREE.MeshStandardMaterial({color:0x6a7280,roughness:.6,metalness:.4}));
+      tank.position.set(cx+px+rand(-bw*.2,bw*.2),topY+0.8,cz+pz+rand(-bd*.2,bd*.2));world.add(tank);
+    }
+    if(bh>16 && i%3===1){
+      const h=2.2;
+      const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,h,6),
+        new THREE.MeshStandardMaterial({color:0x555c68,roughness:.5,metalness:.6}));
+      mast.position.set(cx+px+rand(-bw*.25,bw*.25),topY+h/2,cz+pz+rand(-bd*.25,bd*.25));world.add(mast);
+      const lt=new THREE.Mesh(new THREE.SphereGeometry(.18,6,5),
+        new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0xff2a1a,emissiveIntensity:1,fog:false}));
+      lt.position.set(mast.position.x,topY+h+.1,mast.position.z);world.add(lt);
+      RT_FX.blink.push({mat:lt.material,ph:rand(0,TAU),spd:rand(1.0,1.8)});
+    }
+    if(nearRing && i%2===1){
+      const sd=signDefs[(i>>1)%signDefs.length];
+      const sw=rand(4.4,6.0), sh=sw*0.31;
+      const toC=Math.atan2(-px,-pz);
+      /* 支撑距离按楼体自转（±0.25 rad）算：局部方向 u 的盒面距离 = 1/(|ux|/(bw/2)+|uz|/(bd/2)) */
+      const ux=Math.sin(toC), uz=Math.cos(toC);
+      const cr2=Math.cos(b.rotation.y), sr2=Math.sin(b.rotation.y);
+      const lx=ux*cr2-uz*sr2, lz=ux*sr2+uz*cr2;
+      const sup=1/(Math.abs(lx)/(bw*0.5)+Math.abs(lz)/(bd*0.5))+0.28;
+      const rx=cx+px+ux*sup;
+      const rz=cz+pz+uz*sup;
+      addNeonSign(sd[0],sd[1],sw,sh,new THREE.Vector3(rx,topY+sh/2+0.45,rz),toC,22);
+      const post=new THREE.Mesh(new THREE.BoxGeometry(0.1,sh+0.5,0.1),MAT.darkSteel);
+      post.position.set(rx,topY+(sh+0.5)/2,rz);world.add(post);
     }
   }
-  /* 远处一根水塔剪影 + 楼顶红灯（点景） */
+  /* 最远一圈剪影楼（压住地平线） */
+  for(let i=0;i<20;i++){
+    const ang=i/20*TAU+rand(-.1,.1), dist=rand(72,100);
+    const bw=rand(10,22), bh=rand(16,40), bd=rand(10,22);
+    const wt=cityWinBase.clone();wt.needsUpdate=true;
+    wt.repeat.set(Math.max(.5,bw/18),Math.max(.5,bh/72));
+    const sm=new THREE.MeshStandardMaterial({map:wt,color:0x2a3346,roughness:.95,
+      emissive:0xffffff,emissiveMap:wt,emissiveIntensity:0.3});
+    const m=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),[sm,sm,roofMat,roofMat,sm,sm]);
+    m.position.set(cx+Math.cos(ang)*dist,bh/2-8,cz+Math.sin(ang)*dist);
+    world.add(m);
+  }
+  /* 远处一根水塔剪影 */
   const silMat=new THREE.MeshStandardMaterial({color:0x101218,roughness:.95});
   const towerBase=new THREE.Mesh(new THREE.BoxGeometry(1.4,16,1.4),silMat);
   towerBase.position.set(cx-34,6,cz-28);world.add(towerBase);
   const tankSil=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,3.2,10),silMat);
   tankSil.position.set(cx-34,15.5,cz-28);world.add(tankSil);
 
-  /* ---- 月亮 + 星空 + 航空障碍灯（夜空不露纯背景色） ---- */
-  const moon=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),
-    new THREE.MeshBasicMaterial({color:0xe8ecf2,fog:false}));
-  moon.position.set(cx+20,21,cz-40);moon.lookAt(cx,1.6,cz);world.add(moon);
-  const moonHalo=new THREE.Mesh(new THREE.CircleGeometry(5.0,24),
-    new THREE.MeshBasicMaterial({color:0x9aa8c0,transparent:true,opacity:.18,fog:false}));
-  moonHalo.position.set(cx+20,21,cz-40);moonHalo.lookAt(cx,1.6,cz);world.add(moonHalo);
-  const sn2=110, spos2=new Float32Array(sn2*3);
-  for(let i=0;i<sn2;i++){
-    const a2=rand(0,TAU), el=rand(0.05,0.62), rr=rand(36,62);
-    spos2[i*3]=cx+Math.cos(a2)*rr*Math.cos(el);
-    spos2[i*3+1]=rr*Math.sin(el);
-    spos2[i*3+2]=cz+Math.sin(a2)*rr*Math.cos(el);
-  }
-  const sg2=new THREE.BufferGeometry();
-  sg2.setAttribute('position',new THREE.BufferAttribute(spos2,3));
-  world.add(new THREE.Points(sg2,new THREE.PointsMaterial({
-    color:0xcfd8ea,size:0.5,transparent:true,opacity:.75,depthWrite:false,fog:false})));
+  /* ---- 航空障碍灯 ×3（夜空点景） ---- */
   [[cx+26,30,cz-38],[cx-40,26,cz+18],[cx+12,38,cz+44]].forEach(function(p2,bi){
     const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.35,6,4),
       new THREE.MeshStandardMaterial({color:0xff2a1a,emissive:0xff2a1a,emissiveIntensity:1,fog:false}));
@@ -358,21 +518,72 @@ function buildRooftopScene(ctx){
   beacon.position.set(12.8,6.85,8.5);world.add(beacon);
   fixtures.push({p:new THREE.Vector3(12.8,6.8,8.5),c:0xff3a2a,i:10,d:10});
   RT_FX.blink.push({mat:beacon.material,ph:rand(0,TAU),spd:2.2});
-  /* 拉线 */
   [[-1.2,1.2],[1.2,1.2],[-1.2,-1.2],[1.2,-1.2]].forEach(function(o2){
     const guy=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,5.6,4),antMat);
     guy.position.set(12.8+o2[0]*0.8,2.8,8.5+o2[1]*0.8);
     guy.rotation.z=o2[0]*0.12;guy.rotation.x=-o2[1]*0.12;world.add(guy);
   });
 
-  /* ---- 女儿墙壁灯 ×8（emissive 盒 + 点光，夜晚光斑层次） ---- */
+  /* ---- 女儿墙壁灯 ×8 ---- */
   [[-7,B.maxZ-0.34,Math.PI],[7,B.maxZ-0.34,Math.PI],[-7,B.minZ+0.34,0],[7,B.minZ+0.34,0],[B.minX+0.34,-6,Math.PI/2],[B.minX+0.34,6,Math.PI/2],[B.maxX-0.34,-6,-Math.PI/2],[B.maxX-0.34,6,-Math.PI/2]].forEach(function(p3){
     const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.26,0.14,0.06),
       new THREE.MeshStandardMaterial({color:0xffe8b0,emissive:0xffd890,emissiveIntensity:1.6,roughness:.5}));
     lamp.position.set(p3[0],1.35,p3[1]);lamp.rotation.y=p3[2];world.add(lamp);
-    fixtures.push({p:new THREE.Vector3(p3[0],1.5,p3[1]),c:0xffd8a0,i:14,d:9});
+    fixtures.push({p:new THREE.Vector3(p3[0],1.5,p3[1]),c:0xffd8a0,i:8,d:16});
   });
 
+  /* ---- 屋顶霓虹招牌（两间机房朝场内的墙面） ---- */
+  addNeonSign('ROOFTOP','#ff3b6b',2.6,0.8,new THREE.Vector3(-11.0,2.12,-8.0+0.08),0,26);
+  addNeonSign('DINER','#ffd23a',2.2,0.68,new THREE.Vector3(11.0,2.12,-8.0+0.08),0,22);
+
+  /* ---- 屋顶挂灯串（横跨东西，14 颗暖珠） ---- */
+  (function(){
+    const xa=B.minX-0.35,xb=B.maxX+0.35, zz=-5.6, hy=3.25, sag=0.55;
+    [-1,1].forEach(function(s){
+      const px=s<0?xa:xb;
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,hy-PARAPET,6),
+        new THREE.MeshStandardMaterial({color:0x2a2f36,roughness:.6,metalness:.5}));
+      pole.position.set(px,PARAPET+(hy-PARAPET)/2,zz);world.add(pole);
+    });
+    const bulbMat=new THREE.MeshBasicMaterial({color:0xfff0c8,fog:false});
+    const N=14;
+    let prev=null;
+    for(let i=0;i<=N;i++){
+      const t=i/N;
+      const bx=xa+(xb-xa)*t;
+      const by=hy-Math.sin(Math.PI*t)*sag-0.06;
+      const b=new THREE.Mesh(new THREE.SphereGeometry(0.105,8,6),bulbMat);
+      b.position.set(bx,by,zz);world.add(b);
+      if(prev){
+        const dx=bx-prev.x, dy=by-prev.y, len=Math.sqrt(dx*dx+dy*dy);
+        const w=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,len,4),
+          new THREE.MeshStandardMaterial({color:0x1a1c20,roughness:.9}));
+        w.position.set((bx+prev.x)/2,(by+prev.y)/2+0.02,zz);
+        w.rotation.z=Math.atan2(dx,dy);
+        world.add(w);
+      }
+      prev={x:bx,y:by};
+    }
+    fixtures.push({p:new THREE.Vector3(xa+(xb-xa)*0.3,hy-0.45,zz),c:0xffc070,i:8,d:14});
+    fixtures.push({p:new THREE.Vector3(xa+(xb-xa)*0.7,hy-0.45,zz),c:0xffc070,i:8,d:14});
+  })();
+
+  /* ---- 卫星锅 ×2 + 天窗（机房顶） ---- */
+  [[11.2,-9.6],[-12.4,-9.4]].forEach(function(p){
+    const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,1.0,6),
+      new THREE.MeshStandardMaterial({color:0x6a7078,roughness:.5,metalness:.6}));
+    pole.position.set(p[0],3.1,p[1]);world.add(pole);
+    const dish=new THREE.Mesh(new THREE.SphereGeometry(0.52,14,8,0,TAU,0,Math.PI*0.42),
+      new THREE.MeshStandardMaterial({color:0x9aa2aa,roughness:.45,metalness:.5,side:THREE.DoubleSide}));
+    dish.position.set(p[0],3.72,p[1]);dish.rotation.set(-0.9,0.6,0);world.add(dish);
+  });
+  const skylight=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.16,1.0),
+    new THREE.MeshStandardMaterial({color:0x2a2f36,roughness:.5}));
+  skylight.position.set(12.4,2.72,-10.4);world.add(skylight);
+  const skylightGlow=new THREE.Mesh(new THREE.PlaneGeometry(1.44,0.84),
+    new THREE.MeshBasicMaterial({color:0xffe0a8}));
+  skylightGlow.rotation.x=-Math.PI/2;skylightGlow.position.set(12.4,2.81,-10.4);world.add(skylightGlow);
+  fixtures.push({p:new THREE.Vector3(12.4,2.95,-10.4),c:0xffd890,i:7,d:14});
   /* ---- 逐障碍按 kind 出视觉（物理已在 play.obstacles） ---- */
   const grillTex=mkTex(texRtGrill(),1,1);
   const brickTex=mkTex(texRtBrick(),1,1);
@@ -443,7 +654,7 @@ function buildRooftopScene(ctx){
         const workLamp=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.1,0.1),
           new THREE.MeshStandardMaterial({color:0xfff2d0,emissive:0xffe8b0,emissiveIntensity:1.8,roughness:.5}));
         workLamp.position.set(ox-w*0.28,H2+0.14,oz-d*0.2);world.add(workLamp);
-        fixtures.push({p:new THREE.Vector3(ox-w*0.28,H2+0.3,oz-d*0.2),c:0xffe0a8,i:6,d:5});
+        fixtures.push({p:new THREE.Vector3(ox-w*0.28,H2+0.3,oz-d*0.2),c:0xffe0a8,i:3,d:12});
       } else if(kind==='penthouse'){
         /* 机房：砖墙+顶+门+EXIT灯+排风机+檐口+管道 = 9 mesh */
         const H2=2.6;
@@ -460,7 +671,7 @@ function buildRooftopScene(ctx){
         const exit=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.2,0.08),
           new THREE.MeshStandardMaterial({color:0x2f9e5a,emissive:0x2f9e5a,emissiveIntensity:.9,roughness:.6}));
         exit.position.set(ox+0.7,2.35,oz+d/2+0.06);world.add(exit);
-        fixtures.push({p:new THREE.Vector3(ox+0.7,2.3,oz+d/2+0.2),c:0x5aff9a,i:8,d:6});
+        fixtures.push({p:new THREE.Vector3(ox+0.7,2.3,oz+d/2+0.2),c:0x5aff9a,i:4,d:12});
         const fan=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.22,12),
           new THREE.MeshStandardMaterial({color:0x5a6266,roughness:.6,metalness:.4}));
         fan.position.set(ox-w*0.28,H2+0.3,oz);world.add(fan);
@@ -649,6 +860,8 @@ function updateRooftopFX(dt){
   for(const l of RT_FX.laundry) l.node.rotation.x=Math.sin(t*l.spd+l.ph)*l.amp;
   for(const m of RT_FX.cityMats){
     if(!m.userData.k)m.userData.k=m.emissiveIntensity;
+  }
+  if(RT_FX.cityMats.length){
     const c=RT_FX.cityMats[(Math.floor(t*2))%RT_FX.cityMats.length];
     c.emissiveIntensity=c.userData.k*(0.72+0.28*Math.sin(t*3+c.userData.k*7));
   }
@@ -661,12 +874,12 @@ function updateRooftopFX(dt){
   a.needsUpdate=true;
 }
 
-  window.updateRooftopFX = updateRooftopFX;   /* index.html frame() 逐帧调用（有守卫） */
+window.updateRooftopFX = updateRooftopFX;
 
   M["rooftop"] = {
     id: "rooftop",
     version: 1,
-    data: {"version":1,"id":"rooftop","name":"Rooftop","env":{"background":"#0a0e1a","fog":{"color":"#0d1222","density":0.01},"ambient":{"color":"#39445c","intensity":0.62},"hemi":{"sky":"#4e5a76","ground":"#1a1e26","intensity":0.5}},"play":{"playerBounds":{"minX":-15.0,"maxX":15.0,"minZ":-13.0,"maxZ":13.0},"enemyBounds":{"minX":-15.0,"maxX":15.0,"minZ":-13.0,"maxZ":13.0},"playerSpawn":{"x":0.0,"y":0.0,"z":10.0},"floor":{"bands":[{"to":1000000000.0,"y":0}]},"obstacles":[{"type":"box","kind":"hvac","minX":-11.85,"maxX":-10.15,"minZ":2.85,"maxZ":4.15},{"type":"box","kind":"hvac","minX":-7.85,"maxX":-6.15,"minZ":6.85,"maxZ":8.15},{"type":"box","kind":"hvac","minX":-3.85,"maxX":-2.15,"minZ":-3.15,"maxZ":-1.85},{"type":"box","kind":"hvac","minX":0.65,"maxX":2.35,"minZ":3.85,"maxZ":5.15},{"type":"box","kind":"hvac","minX":5.15,"maxX":6.85,"minZ":-6.65,"maxZ":-5.35},{"type":"box","kind":"hvac","minX":10.15,"maxX":11.85,"minZ":2.35,"maxZ":3.65},{"type":"box","kind":"hvac","minX":-12.85,"maxX":-11.15,"minZ":-5.65,"maxZ":-4.35},{"type":"box","kind":"hvac","minX":6.15,"maxX":7.85,"minZ":8.85,"maxZ":10.15},{"type":"box","kind":"penthouse","minX":9.5,"maxX":13.5,"minZ":-12.0,"maxZ":-8.0},{"type":"box","kind":"penthouse","minX":-13.5,"maxX":-9.5,"minZ":-12.0,"maxZ":-8.0},{"type":"box","kind":"ventbox","minX":3.9,"maxX":5.1,"minZ":10.4,"maxZ":11.6},{"type":"box","kind":"ventbox","minX":-5.6,"maxX":-4.4,"minZ":-12.1,"maxZ":-10.9},{"type":"box","kind":"crate","minX":12.8,"maxX":14.2,"minZ":-4.1,"maxZ":-2.9},{"type":"box","kind":"crate","minX":-14.2,"maxX":-12.8,"minZ":-1.6,"maxZ":-0.4},{"type":"box","kind":"crate","minX":1.8,"maxX":3.2,"minZ":11.4,"maxZ":12.6},{"type":"circle","kind":"watertank","x":-11.5,"z":8.5,"r":1.7},{"type":"circle","kind":"antenna","x":12.8,"z":8.5,"r":0.55},{"type":"circle","kind":"planter","x":0.5,"z":-7.5,"r":0.9},{"type":"circle","kind":"planter","x":-8.5,"z":-7.5,"r":0.9},{"type":"circle","kind":"planter","x":8.5,"z":-7.5,"r":0.9}],"spawnZones":[{"name":"north-stair","rect":{"minX":-1.6,"maxX":1.6,"minZ":-12.9,"maxZ":-12.1},"weight":2},{"name":"east-ladder","rect":{"minX":14.3,"maxX":14.9,"minZ":5.5,"maxZ":7.5},"weight":1},{"name":"west-hatch","rect":{"minX":-14.9,"maxX":-14.3,"minZ":-3.5,"maxZ":-1.5},"weight":1}]}},
+    data: {"version":1,"id":"rooftop","name":"Rooftop","env":{"background":"#0b1020","fog":{"color":"#141c30","density":0.0075},"ambient":{"color":"#4c5878","intensity":0.95},"hemi":{"sky":"#6d7db0","ground":"#20242e","intensity":0.7}},"play":{"playerBounds":{"minX":-15.0,"maxX":15.0,"minZ":-13.0,"maxZ":13.0},"enemyBounds":{"minX":-15.0,"maxX":15.0,"minZ":-13.0,"maxZ":13.0},"playerSpawn":{"x":0.0,"y":0.0,"z":10.0},"floor":{"bands":[{"to":1000000000.0,"y":0}]},"obstacles":[{"type":"box","kind":"hvac","minX":-11.85,"maxX":-10.15,"minZ":2.85,"maxZ":4.15},{"type":"box","kind":"hvac","minX":-7.85,"maxX":-6.15,"minZ":6.85,"maxZ":8.15},{"type":"box","kind":"hvac","minX":-3.85,"maxX":-2.15,"minZ":-3.15,"maxZ":-1.85},{"type":"box","kind":"hvac","minX":0.65,"maxX":2.35,"minZ":3.85,"maxZ":5.15},{"type":"box","kind":"hvac","minX":5.15,"maxX":6.85,"minZ":-6.65,"maxZ":-5.35},{"type":"box","kind":"hvac","minX":10.15,"maxX":11.85,"minZ":2.35,"maxZ":3.65},{"type":"box","kind":"hvac","minX":-12.85,"maxX":-11.15,"minZ":-5.65,"maxZ":-4.35},{"type":"box","kind":"hvac","minX":6.15,"maxX":7.85,"minZ":8.85,"maxZ":10.15},{"type":"box","kind":"penthouse","minX":9.5,"maxX":13.5,"minZ":-12.0,"maxZ":-8.0},{"type":"box","kind":"penthouse","minX":-13.5,"maxX":-9.5,"minZ":-12.0,"maxZ":-8.0},{"type":"box","kind":"ventbox","minX":3.9,"maxX":5.1,"minZ":10.4,"maxZ":11.6},{"type":"box","kind":"ventbox","minX":-5.6,"maxX":-4.4,"minZ":-12.1,"maxZ":-10.9},{"type":"box","kind":"crate","minX":12.8,"maxX":14.2,"minZ":-4.1,"maxZ":-2.9},{"type":"box","kind":"crate","minX":-14.2,"maxX":-12.8,"minZ":-1.6,"maxZ":-0.4},{"type":"box","kind":"crate","minX":1.8,"maxX":3.2,"minZ":11.4,"maxZ":12.6},{"type":"circle","kind":"watertank","x":-11.5,"z":8.5,"r":1.7},{"type":"circle","kind":"antenna","x":12.8,"z":8.5,"r":0.55},{"type":"circle","kind":"planter","x":0.5,"z":-7.5,"r":0.9},{"type":"circle","kind":"planter","x":-8.5,"z":-7.5,"r":0.9},{"type":"circle","kind":"planter","x":8.5,"z":-7.5,"r":0.9}],"spawnZones":[{"name":"north-stair","rect":{"minX":-1.6,"maxX":1.6,"minZ":-12.9,"maxZ":-12.1},"weight":2},{"name":"east-ladder","rect":{"minX":14.3,"maxX":14.9,"minZ":5.5,"maxZ":7.5},"weight":1},{"name":"west-hatch","rect":{"minX":-14.9,"maxX":-14.3,"minZ":-3.5,"maxZ":-1.5},"weight":1}]}},
     build: function (ctx) { buildRooftopScene(ctx); }
   };
 })();
