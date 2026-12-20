@@ -412,7 +412,7 @@ function changedPaths(){
     for(const k of Object.keys(b)){
       const np=prefix?prefix+'.'+k:k;
       if(typeof b[k]==='object'&&b[k]!==null) walk(a?a[k]:undefined,b[k],np);
-      else if((a?a[k]:undefined)!==b[k]) out.push(np+'：'+a?[a[k],'→',b[k]].join(' '):'');
+      else if((a?a[k]:undefined)!==b[k]) out.push(np+'：'+(a?a[k]:'∅')+' → '+b[k]);
     }
   }
   walk(BASE.config,D.config,'config');
@@ -499,8 +499,35 @@ Object.assign(__D,{"？":"?","＋":"+","（":"(","）":")","，":",","。":"."})
 })();
 function tr(s){if(LANG!=='en'||!s||!/[\u4e00-\u9fff]/.test(s))return s;var d=__D[s];if(d!=null)return d;var o=s;for(var i=0;i<__K.length;i++){var k=__K[i];if(k&&o.indexOf(k)!==-1)o=o.split(k).join(__D[k]);}for(var j=0;j<__T.length;j++)o=o.replace(__T[j][0],__T[j][1]);return o;}
 function walk(n){if(LANG!=='en')return;if(n.nodeType===3){var v=n.nodeValue;if(v&&/[\u4e00-\u9fff]/.test(v)){var t=tr(v);if(t!==v)n.nodeValue=t;}return;}if(n.nodeType===1){var a=['placeholder','aria-label','title','alt'];for(var i=0;i<a.length;i++){var val=n.getAttribute&&n.getAttribute(a[i]);if(val&&/[\u4e00-\u9fff]/.test(val)){var tv=tr(val);if(tv!==val)n.setAttribute(a[i],tv);}}if(n.childNodes)for(var c=0;c<n.childNodes.length;c++)walk(n.childNodes[c]);}}
-function mountSw(){if(document.getElementById('langSwitch'))return;var b=document.createElement('div');b.id='langSwitch';b.style.cssText='position:fixed;top:10px;right:10px;z-index:99999;display:flex;gap:4px;font-size:12px';var cur=LANG;function mk(v,t){var e=document.createElement('button');e.textContent=t;e.style.cssText='padding:4px 8px;cursor:pointer;border:1px solid #28313d;background:#161b23;color:#d7dee8;'+(v===cur?'border-color:#3fae6a;color:#9be8b8':'');e.onclick=function(){if(v!==cur)setLang(v);};return e;}b.appendChild(mk('zh','中文'));b.appendChild(mk('en','EN'));document.body.appendChild(b);}
-try{walk(document.body);mountSw();try{if(LANG==='en')document.title=tr(document.title);}catch(e){};if(window.MutationObserver){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')walk(m.target);else if(m.type==='childList')for(var k=0;k<m.addedNodes.length;k++)walk(m.addedNodes[k]);}}).observe(document.body,{subtree:true,childList:true,characterData:true});}}catch(e){}
+function mountSw(){
+  var el=document.getElementById('langSwitch');
+  if(!el){
+    el=document.createElement('div');el.id='langSwitch';el.setAttribute('role','group');el.setAttribute('aria-label','语言 / Language');
+    function mk(v,txt){var e=document.createElement('button');e.type='button';e.textContent=txt;e.setAttribute('data-lang',v);e.onclick=function(){if(v!==LANG)setLang(v);};return e;}
+    el.appendChild(mk('zh','中文'));el.appendChild(mk('en','EN'));
+  }
+  var app=document.getElementById('app');
+  var inApp=!!(app&&app.style.display&&app.style.display!=='none');
+  var host=inApp?document.querySelector('header > div:last-child'):document.querySelector('#login .card');
+  if(host&&el.parentNode!==host){var h1=host.querySelector('h1');host.insertBefore(el,h1?h1.nextSibling:host.firstChild);}
+  langSync(el);
+}
+function langSync(root){var bs=root.querySelectorAll('button');for(var i=0;i<bs.length;i++)bs[i].setAttribute('aria-pressed',bs[i].getAttribute('data-lang')===LANG?'true':'false');}
+function swCss(){
+  if(document.getElementById('langSwitchCss'))return;
+  var st=document.createElement('style');st.id='langSwitchCss';
+  st.textContent='#langSwitch{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;'
+    +'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);margin-right:10px;font-family:inherit}'
+    +'#login #langSwitch{margin:0 0 12px;align-self:flex-start}'
+    +'#langSwitch button{-webkit-appearance:none;appearance:none;border:0;background:transparent;'
+    +'color:rgba(234,238,244,.72);font:inherit;font-size:11.5px;line-height:1;letter-spacing:.04em;'
+    +'padding:6px 12px;border-radius:999px;cursor:pointer;transition:background .18s ease,color .18s ease}'
+    +'#langSwitch button:hover{color:#fff}'
+    +'#langSwitch button[aria-pressed="true"]{background:#e4e9f0;color:#28313e;cursor:default}'
+    +'#langSwitch button:focus-visible{outline:2px solid #9ec9ff;outline-offset:2px}';
+  (document.head||document.documentElement).appendChild(st);
+}
+try{swCss();walk(document.body);mountSw();try{document.documentElement.lang=(LANG==='zh')?'zh-CN':'en';}catch(e){};try{if(LANG==='en')document.title=tr(document.title);}catch(e){};if(window.MutationObserver){new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')walk(m.target);else if(m.type==='childList')for(var k=0;k<m.addedNodes.length;k++)walk(m.addedNodes[k]);}try{mountSw();}catch(e){}}).observe(document.body,{subtree:true,childList:true,characterData:true});}}catch(e){}
 
 </script>
 </body>
