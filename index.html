@@ -261,22 +261,45 @@
 #launch[data-step="1"] .ls-step[data-step="1"],
 #launch[data-step="2"] .ls-step[data-step="2"],
 #launch[data-step="3"] .ls-step[data-step="3"]{display:flex}
-#launch .brand{font-size:11.5px;font-weight:800;letter-spacing:.42em;text-indent:.42em;color:#d9a441;margin:8px 0 6px}
-#launch h1{font-size:clamp(30px,6vw,46px);font-weight:700;letter-spacing:.14em;text-indent:.14em;margin:0 0 6px}
-#launch .lead{font-size:13.5px;line-height:1.7;color:#9aa1a9;margin:0 0 26px;max-width:60ch}
-#launch .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:auto 0}
-@media (max-width:980px){#launch .modes{grid-template-columns:1fr 1fr}}
-@media (max-width:760px){#launch .modes{grid-template-columns:1fr;gap:12px}}
-#launch .mode-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;
-  color:inherit;font-family:inherit;padding:26px 24px 22px;min-height:190px;border:1px solid rgba(255,255,255,.16);
-  background:linear-gradient(160deg,rgba(22,29,38,.95),rgba(8,11,15,.97));transition:border-color .15s,transform .1s,box-shadow .15s}
-#launch .mode-card:hover,#launch .mode-card:focus-visible{border-color:#d9a441;transform:translateY(-2px);outline:none;
-  box-shadow:0 16px 44px rgba(0,0,0,.55)}
-#launch .mc-no{font-size:11px;font-weight:800;letter-spacing:.3em;color:#6f767e}
-#launch .mc-name{font-size:clamp(21px,3.4vw,27px);font-weight:700;letter-spacing:.08em}
-#launch .mc-desc{font-size:13px;line-height:1.65;color:#aab1b9;flex:1}
-#launch .mc-go{font-size:12px;font-weight:800;letter-spacing:.22em;color:#d9a441;margin-top:6px}
-#launch .ls-foot{margin-top:auto;padding-top:26px;font-size:11px;letter-spacing:.12em;color:#5f666d;line-height:1.9}
+/* ---- step 1：电影感首屏（满屏场景 / 等宽小字 / 衬线大标题 / 编号竖排模式 / 右下部署）---- */
+@keyframes lsIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+#launch .ls-scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none}
+#launch .ls-vig{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(to right,rgba(0,0,0,.78) 0%,rgba(0,0,0,.34) 38%,rgba(0,0,0,0) 64%),
+             linear-gradient(to top,rgba(0,0,0,.72) 0%,rgba(0,0,0,0) 34%)}
+#launch[data-step="1"] .lwrap{position:relative;z-index:1}
+#launch[data-step="1"] .ls-step[data-step="1"]{position:relative;z-index:1;display:flex;flex-direction:column;
+  gap:clamp(12px,2.2vh,26px);flex:1}
+#launch .ls-hero{display:flex;flex-direction:column;margin-top:auto;padding-bottom:clamp(6px,3vh,38px);animation:lsIn .5s ease-out both}
+#launch h1{font-family:Georgia,"Songti SC","Noto Serif SC","Times New Roman",serif;
+  font-size:clamp(44px,7vw,92px);font-weight:400;line-height:.96;letter-spacing:.01em;color:#e8e4dc;
+  margin:0 0 12px;text-shadow:0 3px 34px rgba(0,0,0,.65)}
+#launch .ls-sub{font-size:11.5px;letter-spacing:.24em;color:rgba(232,228,220,.45);margin:0 0 clamp(18px,4vh,40px)}
+#launch .modes{display:flex;flex-direction:column;align-items:flex-start;margin:0;gap:2px}
+#launch .mode-card{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:15px;align-items:baseline;
+  padding:0;border:0;background:none;color:rgba(232,228,220,.34);font-family:inherit;font-size:12.5px;
+  letter-spacing:.1em;line-height:30px;text-align:left;cursor:pointer;transition:color .25s}
+#launch .mode-card:hover{color:rgba(232,228,220,.72)}
+@media (hover:hover){#launch .mode-card:not(.on):hover{color:rgba(232,228,220,.86)}#launch .mode-card:not(.on):hover .mc-name{font-size:15px}#launch .mode-card:not(.on):hover .mc-no{opacity:.9}#launch .mode-card:not(.on):hover .mc-desc{display:block}}
+#launch.kb .mode-card:not(.on):focus-visible .mc-desc{display:block}
+#launch .mode-card:focus{outline:none}
+#launch.kb .mode-card:focus-visible{outline:1px solid rgba(201,169,97,.7);outline-offset:6px}
+#launch .mc-no{font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:10px;letter-spacing:.16em;
+  color:rgba(232,228,220,.45);opacity:.55;transition:color .25s,opacity .25s}
+#launch .mc-name{display:block;font-size:inherit;font-weight:500;letter-spacing:.1em;transition:font-size .25s}
+#launch .mc-desc{display:none;font-size:12px;line-height:1.7;font-weight:400;letter-spacing:.03em;
+  color:rgba(232,228,220,.5);margin:2px 0 6px;max-width:46ch}
+#launch .mode-card.on{color:#e8e4dc;font-size:18px}
+#launch .mode-card.on .mc-no{opacity:1;color:#c9a961}
+#launch .mode-card.on .mc-desc{display:block}
+#launch .ls-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  margin-top:clamp(10px,2.4vh,24px)}
+#launch[data-step="1"] .ls-step[data-step="1"]>.ls-hero,#launch[data-step="1"] .ls-step[data-step="1"]>.ls-bottom{position:relative;z-index:2}
+#launch .ls-foot{margin:0;padding:0;font-size:10.5px;letter-spacing:.14em;line-height:2;color:rgba(232,228,220,.34)}
+#launch .ls-deploy{flex:none;margin-left:auto;padding:15px 38px;border:1px solid rgba(232,228,220,.35);background:transparent;
+  color:#e8e4dc;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:11px;
+  letter-spacing:.35em;text-indent:.35em;cursor:pointer;transition:background .25s,color .25s,border-color .25s}
+#launch .ls-deploy:hover,#launch .ls-deploy:focus-visible{background:#e8e4dc;color:#050608;border-color:#e8e4dc;outline:none}
 /* ---- step 2 ---- */
 #launch .cfg-head{display:flex;align-items:flex-start;gap:14px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)}
 #launch .cfg-back{align-self:center;flex:none;padding:9px 13px;border:1px solid rgba(255,255,255,.2);background:transparent;
@@ -349,14 +372,17 @@
 #launch .cfg-room .nl-stat{margin:4px 0 10px}
 #launch .cfg-room #nl-wait{margin-top:12px}
 #launch .ver-stamp{font-size:11px;letter-spacing:.14em;color:#6b737b;white-space:nowrap}#launch .ls-alt{margin:.5rem 0 0;font-size:11px;letter-spacing:.12em;line-height:1.9;color:#5f666d}#launch .ls-alt a{color:#8a939c;text-decoration:none;border-bottom:1px dotted currentColor}#launch .ls-alt a:hover{color:#f2f4f7}
-@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}}
+@media (max-width:760px){#launch{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}#launch .cfg-head{padding-bottom:10px}#launch .cfg-body{gap:10px;margin-top:10px}#launch .preview-img{aspect-ratio:16/5}#launch .preview-meta{margin-top:8px}#launch .preview-blurb{margin-top:6px;min-height:0;line-height:1.6}#launch .maplist{margin-top:8px}#launch .opt-group{margin-bottom:10px}#launch .opt-label{margin-bottom:6px}#launch .opt{padding:8px 11px}#launch .cfg-foot{padding-top:10px;gap:10px}#launch .cfg-start{padding:12px 30px}#launch .ver-stamp{font-size:10.5px}
+  #launch h1{font-size:44px}#launch .ls-sub{letter-spacing:.2em;margin-bottom:18px}#launch .ls-hero{padding-bottom:4px}
+  #launch .mode-card{line-height:28px}#launch .mode-card.on{font-size:16px}#launch .mode-card:not(.on):hover .mc-name{font-size:inherit}#launch .mc-desc{font-size:11.5px;line-height:1.65}
+  #launch .ls-bottom{gap:12px}#launch .ls-foot{font-size:10px;line-height:1.9}#launch .ls-deploy{padding:12px 26px;font-size:10px}}
 
 </style>
 </head>
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><div class="brand">SIEGE · 丧尸围城</div><h1>选择模式</h1><div class="modes"><button type="button" class="mode-card" data-pick-mode="solo"><span class="mc-name">个人竞技</span><span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span><span class="mc-go">单人开始</span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-name">团队合作</span><span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span><span class="mc-go">组队开始</span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-name">死斗竞技</span><span class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</span><span class="mc-go">进入死斗</span></button></div><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-5119513e</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">build 20261220-5119513e</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1254,7 +1280,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261220-5119513e';
+const DEMO_VER='build 20261220-1305cine';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1270,7 +1296,7 @@ var __I18N_DICT={"尸潮只有在你倒下时才会停下。守住站台，撑�
 Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，是别的东西。守住站台。每一波，北行的列车都会进站，车门一开，涌出的又是更多的它们。它们会从隧道口、也会从站台两端一起上来，有些已经站不起来了，留意脚下。爆头能一枪穿过去。": "The last train never came again. What crawls out of the tunnel now is something else. Hold the platform. Every wave the northbound train pulls in, and when the doors open, more of them pour out. They come from the tunnel mouth and from both ends of the platform at once — some can't even stand anymore, watch your feet. A headshot punches straight through.", "弹药得从尸体上捡，你得自己过去拿，低头看看。伤口会留在原地。第 15 波是「末班车」：守住它，就能铸出一个新游戏+。": "Ammo has to be looted off the dead — you have to go get it yourself, keep your head down. The wounds stay where they fall. Wave 15 is the \"last train\": hold it to forge a New Game +.", "冲刺": "Sprint", "鼠标": "Mouse", "左键": "Left", "右键": "Right", "开镜": "Aim", "换武器": "Switch", "暂停": "Pause", "简单": "Easy", "部署": "Deploy", "对讲": "Walkie", "绿衫": "Green shirt", "灰衫": "Grey shirt", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "点按开火": "tap to fire", "左半屏拖动走位": "drag left half to move", "右半屏拖动转视角": "drag right half to look", "触屏灵敏度": "Touch sensitivity", "按住开火自动连发并辅助瞄准": "Hold fire to auto-fire with aim assist"});
 Object.assign(__I18N_DICT,{"丧尸围城：联机合作": "Zombie Siege — Online Co-op"});
 Object.assign(__I18N_DICT,{"联排后院": "Backyard","守住后院": "Hold the backyard","翻墙来了": "They're coming over the fence","最后一夜": "Last night","守好后院": "Guard the backyard","枫林后院": "Maple Row backyard","后院还守得住，喘口气。": "The backyard still holds. Catch your breath.","操作被中断，后院在等你。": "Interrupted. The backyard is waiting.","后院安全": "Backyard secured","最后一夜过去了，后院还是你的。": "The last night is over — the backyard is still yours.","后院失守": "Backyard lost","失去后院": "Backyard lost","它们翻过栅栏的速度，比你清剿得还快。": "They came over the fence faster than you could clear them.","联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。": "Row-house backyard: three picket fences with just three gates, a grill and picnic tables for cover, and the house wall at your back — close-quarters at dusk.","选错地图随时点下方「更换」重挑。": "Picked wrong? Hit Change below to reselect."});
-Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D"});
+Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停": "WASD move · Mouse aim · LMB fire · R reload · ESC pause", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
   [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
@@ -1333,7 +1359,7 @@ function i18nMountSwitch(){
   if(!wrap){ if(el&&el.parentNode)el.parentNode.removeChild(el); return; }
   if(!document.getElementById('langSwitchCss')){
     var st=document.createElement('style');st.id='langSwitchCss';
-    st.textContent='#langSwitch{display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;'
+    st.textContent='#langSwitch{position:relative;z-index:3;display:inline-flex;align-items:center;gap:1px;padding:2px;border-radius:999px;'
       +'background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);align-self:flex-end;flex:0 0 auto;'
       +'margin:2px 0 6px;font-family:inherit}'
       +'#langSwitch button{-webkit-appearance:none;appearance:none;border:0;background:transparent;'
@@ -1429,21 +1455,22 @@ function chooseSetup(){
 
     /* 三步模板拆成三段：S1 可能已在静态 HTML 里画好（见 keepPre 分支） */
     var S1='<section class="ls-step" data-step="1">'+
-        '<div class="brand">SIEGE · 丧尸围城</div>'+
-        '<h1>选择模式</h1>'+
-        '<div class="modes">'+
-          '<button type="button" class="mode-card" data-pick-mode="solo">'+
-            '<span class="mc-name">个人竞技</span>'+
-            '<span class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</span>'+
-            '<span class="mc-go">单人开始</span></button>'+
-          '<button type="button" class="mode-card" data-pick-mode="coop">'+
-            '<span class="mc-name">团队合作</span>'+
-            '<span class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</span>'+
-            '<span class="mc-go">组队开始</span></button>'+
-          '<button type="button" class="mode-card" data-pick-mode="dm">'+
-            '<span class="mc-name">死斗竞技</span>'+
-            '<span class="mc-desc">2–4 人真人混战，先到 '+((cfgd&&cfgd.killsToWin)||15)+' 杀或限时结束。无僵尸，只看枪法。</span>'+
-            '<span class="mc-go">进入死斗</span></button>'+
+        '<canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas>'+
+        '<div class="ls-vig"></div>'+
+        '<div class="ls-hero">'+
+          '<h1>丧尸围城</h1>'+
+          '<p class="ls-sub">阿什沃斯站：地铁爆发</p>'+
+          '<div class="modes">'+
+            '<button type="button" class="mode-card on" data-pick-mode="solo">'+
+              '<span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b>'+
+              '<small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button>'+
+            '<button type="button" class="mode-card" data-pick-mode="coop">'+
+              '<span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b>'+
+              '<small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button>'+
+            '<button type="button" class="mode-card" data-pick-mode="dm">'+
+              '<span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b>'+
+              '<small class="mc-desc">2–4 人真人混战，先到 '+((cfgd&&cfgd.killsToWin)||15)+' 杀或限时结束。无僵尸，只看枪法。</small></span></button>'+
+          '</div>'+
         '</div>'+
         '<div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火<br><span class="ver-stamp" id="verStamp">'+esc(DEMO_VER)+'</span>'+
         '<p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p>'+
@@ -1538,10 +1565,104 @@ function chooseSetup(){
         netCode=root.querySelector('#nl-code'), netName=root.querySelector('#nl-name'), tip=root.querySelector('#cfgTip'),
         btnStart=root.querySelector('.cfg-start');
 
+    /* ---------- step1 背景场景：2D 走廊透视 + 闪烁顶灯，离开这一步就停 rAF ---------- */
+    var lsSceneOn=false, lsSceneRaf=0, lsSceneRz=null;
+    function lsSceneStop(){
+      lsSceneOn=false;
+      if(lsSceneRaf){ try{ cancelAnimationFrame(lsSceneRaf); }catch(e){} lsSceneRaf=0; }
+      if(lsSceneRz){ try{ window.removeEventListener('resize',lsSceneRz); }catch(e){} lsSceneRz=null; }
+    }
+    function lsSceneStart(){
+      if(lsSceneOn)return;
+      var cv=root.querySelector('#lsScene');
+      if(!cv||!cv.getContext)return;
+      var g=cv.getContext('2d'); if(!g)return;
+      var reduce=false;
+      try{ reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches); }catch(e){}
+      var W=1,H=1,dpr=1;
+      function size(){
+        dpr=Math.min(window.devicePixelRatio||1,2);
+        W=Math.max(1,cv.clientWidth||window.innerWidth);
+        H=Math.max(1,cv.clientHeight||window.innerHeight);
+        cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+        g.setTransform(dpr,0,0,dpr,0,0);
+      }
+      size();
+      lsSceneRz=function(){ size(); };
+      window.addEventListener('resize',lsSceneRz);
+      var t0=(window.performance&&performance.now)?performance.now():Date.now();
+      var lastT=-99;
+      function draw(t){
+        var vpx=W*0.63, hor=H*0.45, halfH=H-hor, halfW=W*0.5;
+        var bg=g.createLinearGradient(0,0,0,H);
+        bg.addColorStop(0,'#070a0e'); bg.addColorStop(.55,'#0a0e14'); bg.addColorStop(1,'#05070a');
+        g.fillStyle=bg; g.fillRect(0,0,W,H);
+        function px(z,u){ return vpx+u*halfW*(3.0/z); }
+        function py(z){ return hor+halfH*(3.0/z); }
+        /* 隧道口 */
+        var vw=Math.min(W*0.1,110), vh=Math.max(halfH*0.22,54);
+        g.fillStyle='#030406'; g.fillRect(vpx-vw/2,hor-vh*0.55,vw,vh);
+        var i,z,a;
+        /* 枕木：远→近，朝镜头推 */
+        var shift=(t*3.4)%4.4;
+        for(i=0;i<26;i++){
+          z=3.0+i*1.75-shift; if(z<2.9)continue;
+          a=Math.max(0.045,0.5-z/70);
+          g.strokeStyle='rgba(150,163,186,'+a.toFixed(3)+')';
+          g.lineWidth=Math.max(0.6,2.6-z*0.05);
+          g.beginPath(); g.moveTo(px(z,-1.22),py(z)); g.lineTo(px(z,1.22),py(z)); g.stroke();
+        }
+        /* 钢轨 + 站台边缘 */
+        var rails=[-0.95,-0.62,0.62,0.95];
+        g.lineWidth=1;
+        for(i=0;i<4;i++){
+          g.strokeStyle='rgba(96,108,132,0.42)';
+          g.beginPath(); g.moveTo(px(3.0,rails[i]),py(3.0)); g.lineTo(px(46,rails[i]),py(46)); g.stroke();
+        }
+        g.strokeStyle='rgba(120,132,158,0.22)';
+        for(i=0;i<2;i++){
+          var eu=i?1.32:-1.32;
+          g.beginPath(); g.moveTo(px(3.0,eu),py(3.0)); g.lineTo(px(46,eu),py(46)); g.stroke();
+        }
+        /* 立柱：近处实、远处淡 */
+        for(i=0;i<7;i++){
+          z=4.2+i*3.6-((t*3.4)%3.6); if(z<3.2)continue;
+          a=Math.max(0.06,0.5-z/48);
+          var pw=Math.max(1.5,halfW*(3.0/z)*0.05);
+          var yb=py(z), yt=yb-halfH*(3.0/z)*0.34;
+          g.fillStyle='rgba(14,17,23,'+Math.min(0.95,a+0.42).toFixed(3)+')';
+          g.fillRect(px(z,-1.05)-pw/2,yt,pw,yb-yt);
+          g.fillRect(px(z,1.05)-pw/2,yt,pw,yb-yt);
+        }
+        /* 顶灯：两盏暖光，各自抖动 */
+        for(i=0;i<2;i++){
+          var lx=vpx+(i? 0.07:-0.07)*halfW, ly=hor-halfH*0.06;
+          var fl=0.78+0.22*Math.sin(t*7.3+i*2.1);
+          var r=Math.max(46,halfW*0.3);
+          var rg=g.createRadialGradient(lx,ly,0,lx,ly,r);
+          rg.addColorStop(0,'rgba(255,170,90,'+(0.30*fl).toFixed(3)+')');
+          rg.addColorStop(.45,'rgba(255,140,60,'+(0.10*fl).toFixed(3)+')');
+          rg.addColorStop(1,'rgba(255,120,40,0)');
+          g.fillStyle=rg; g.beginPath(); g.arc(lx,ly,r,0,Math.PI*2); g.fill();
+        }
+      }
+      function frame(now){
+        if(!lsSceneOn)return;
+        var t=reduce?0:(((typeof now==='number'?now:Date.now())-t0)/1000);
+        if(t-lastT>=0.033||t===0){ lastT=t; try{ draw(t); }catch(e){ lsSceneStop(); return; } }
+        lsSceneRaf=requestAnimationFrame(frame);
+      }
+      lsSceneOn=true;
+      try{ draw(0); }catch(e){ lsSceneOn=false; return; }
+      lsSceneRaf=requestAnimationFrame(frame);
+    }
     function descOf(id){ for(var i=0;i<catalog.length;i++) if(catalog[i].id===id) return catalog[i]; return catalog[0]||{}; }
-    function setStep(n){ root.setAttribute('data-step',String(n)); }
+    function setStep(n){ root.setAttribute('data-step',String(n)); if(n===1){ try{ lsSceneStart(); }catch(e){} } else { lsSceneStop(); } }
     function paint(){
       var d=descOf(D.map);
+      Array.prototype.forEach.call(root.querySelectorAll('[data-pick-mode]'),function(b){
+        b.classList.toggle('on',b.getAttribute('data-pick-mode')===D.mode);
+      });
       shot.style.display=''; shot.onerror=function(){shot.style.display='none';}; shot.src=thumb(D.map);
       mtitle.textContent=d.name||D.map||''; msize.textContent=mapSize(d)||''; mblurb.textContent=mapBlurb(D.map)||'';
       Array.prototype.forEach.call(root.querySelectorAll('.mapbtn'),function(b){ b.classList.toggle('on',b.getAttribute('data-map')===D.map); });
@@ -1565,7 +1686,10 @@ function chooseSetup(){
       if(tip&&!tip.classList.contains('bad')&&root.getAttribute('data-room')!=='1')tip.textContent=(D.mode==='coop'?'点「开始游戏」建房或进房，房号和队友就在这页出现。':(D.mode==='dm'?'死斗同样建房/进房；开局后先到 '+((cfgd&&cfgd.killsToWin)||15)+' 杀或时间到，分数最高者胜。':'点开始直接进站，不再多一步。'));
     }
     paint();
+    try{ lsSceneStart(); }catch(e){}
 
+    document.addEventListener('keydown',function(e){ if(e.key==='Tab'){ try{ root.classList.add('kb'); }catch(err){} } },true);
+    document.addEventListener('pointerdown',function(){ try{ root.classList.remove('kb'); }catch(err){} },true);
     root.addEventListener('click',function(e){
       var t=e.target.closest?e.target.closest('[data-pick-mode],[data-act],[data-map],[data-opt]'):null;
       if(!t||!root.contains(t))return;
@@ -1576,13 +1700,14 @@ function chooseSetup(){
           for(var ci=0;ci<catalog.length;ci++)if(catalog[ci].id==='shipment')D.map='shipment';
           if(D.intent!=='join')D.intent='create';
         }
-        if(tip)tip.classList.remove('bad'); paint(); setStep(2); return; }
+        if(tip)tip.classList.remove('bad'); paint(); return; }
       if(t.hasAttribute('data-map')){
         if(booted){ fail('地图已在载入时锁定，换图请刷新页面'); return; }
         D.map=t.getAttribute('data-map'); paint(); return; }
       if(t.hasAttribute('data-act')){
         var a=t.getAttribute('data-act');
         if(a==='back'){ backToModes(); return; }
+        if(a==='deploy'){ if(booted){ fail('地图已载入，改模式请刷新页面'); return; } paint(); setStep(2); return; }
         if(a==='start'){ doStart(); return; }
         if(a==='leave'){ try{ if(window.__coopLeave)window.__coopLeave(); }catch(err){} return; }
         if(a==='copy'){ nCopyCode(); return; }
@@ -7374,7 +7499,10 @@ function hudHP(){
   elLow.style.opacity=h<35?(1-h/35)*0.9:0;
 }
 /* 死斗里 stats.kills 恒为 0（没有僵尸），右上角击杀数要读自己的 DM 比分 */
-function hudKills(){ elScore.textContent=(DM.on&&DM.scores[Net.pid]!=null)?DM.scores[Net.pid]:stats.kills; }
+/* boot() 早于 const Net 初始化就会调 hudKills，直接用 Net 会踩 TDZ（Cannot access 'Net' before initialization）
+   ⇒ 走 var 别名（hoisted，读到 undefined 安全），Net 建好后在下面赋值 */
+var __NET=null;
+function hudKills(){ var v=stats.kills; if(DM.on&&__NET&&__NET.pid!=null&&DM.scores[__NET.pid]!=null)v=DM.scores[__NET.pid]; elScore.textContent=v; }
 function topWave(sub){
   elWtT.textContent=waveNum>0?('第 '+waveNum+' 波'):MAP_LABEL;
   elWtS.textContent=sub;
@@ -8583,6 +8711,7 @@ const Net={mode:'solo',room:'',pid:'',name:'幸存者',color:PLAYER_COLORS[0],
   moveAcc:0,snapAcc:0,lobbyAcc:0,nidSeq:1,avatars:{},hostTimer:null,lastSnap:0,hostId:'',
   fx:[],pk:[],trainMode:null};
 const NETRP={};              // id -> {id,name,color,x,z,jy,yaw,hp,alive}
+__NET=Net;                   // 供 hudKills 早调用路径使用（见上文 var __NET）
 /* 调试窗口：浏览器控制台 / 自动化测试里看房间状态与 avatar 图层用，不参与逻辑 */
 /* ---------- 角色选择（register API 产出的 characters，出生流程用）---------- */
 function charChoices(){return (BRIDGE.characters||[]).map(function(c){return {id:c.id,name:(LANG==='en'&&c.nameEn)?c.nameEn:c.name};});}
