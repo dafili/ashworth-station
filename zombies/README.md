@@ -85,3 +85,8 @@ zombies/
 ```
 
 过了之后在 `zombies/<id>.js` 写 14 行模块（照 `classic.js` 抄，`model` 改成 `./zombies/<id>/model.glb`），并在 `zombies/catalog.js` 追加一条 `{id, name, nameEn, blurb}`。
+
+## 投稿
+
+在本仓库开 issue 或 PR，附 `zombies/<id>/` 目录、`zombies/<id>.js` 和 `zombies/catalog.js` 条目；先跑上面的闸，退出码 0 才收。样式 `data` 进联机握手（`zombieId / zombieVer / zombieSha`），同房间必须同一个包。
+
