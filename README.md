@@ -41,6 +41,31 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 | `vendor/` | three.js, GLTFLoader, models, licenses |
 | `tex/` | Textures |
 | `shots/` | Map thumbnails |
+| `zombies/` | Zombie style catalog + per-style modules + the pack contract (`zombies/README.md`) |
+| `verify_zombie_pack.py` | Gate for a zombie style pack |
+
+## Zombie style packs
+
+Zombie models are pluggable; the default `classic` style still points at `vendor/zombie.glb`.
+A style pack is one directory:
+
+```
+zombies/<id>/
+  meta.json  model.glb  LICENSE  thumb.png
+```
+
+The contract (required `meta.json` fields, GLB limits, animation names, module registration)
+is in [`zombies/README.md`](zombies/README.md). A pack's `data` is hashed into the multiplayer
+handshake (`zombieId / zombieVer / zombieSha`), so every player in a room must run the same pack.
+
+Run the gate before opening an issue or PR — exit 0 means it passes:
+
+```
+/usr/local/bin/python3 verify_zombie_pack.py zombies/<id>
+```
+
+To submit: open an issue or a PR with `zombies/<id>/`, `zombies/<id>.js` (copy `zombies/classic.js`)
+and a `zombies/catalog.js` entry. The model license must allow redistribution (CC0, CC-BY, …).
 
 ## Shipping (one command)
 

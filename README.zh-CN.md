@@ -41,6 +41,29 @@
 | `vendor/` | three.js、GLTFLoader、模型、许可 |
 | `tex/` | 贴图 |
 | `shots/` | 地图缩略图 |
+| `zombies/` | 丧尸样式目录 + 按需加载的样式模块 + 外包包契约（`zombies/README.md`） |
+| `verify_zombie_pack.py` | 丧尸样式包的验收闸 |
+
+## 丧尸样式包（外部投稿）
+
+丧尸模型是可插拔的：默认 `classic` 样式仍指向 `vendor/zombie.glb`。一个样式包 = 一个目录：
+
+```
+zombies/<id>/
+  meta.json  model.glb  LICENSE  thumb.png
+```
+
+完整契约（`meta.json` 必填字段、GLB 限制、动画名、模块注册）见 [`zombies/README.md`](zombies/README.md)。
+样式的 `data` 会计入联机握手（`zombieId / zombieVer / zombieSha`），同房间所有玩家必须用同一个包。
+
+提 issue 或 PR 前先跑闸，退出码 0 才算过：
+
+```
+/usr/local/bin/python3 verify_zombie_pack.py zombies/<id>
+```
+
+投稿方式：开 issue 或 PR，附上 `zombies/<id>/` 目录、`zombies/<id>.js`（照 `zombies/classic.js` 抄）
+和 `zombies/catalog.js` 里的一条。模型许可必须允许再分发（CC0 / CC-BY 等）。
 
 ## 上线（一条命令）
 
