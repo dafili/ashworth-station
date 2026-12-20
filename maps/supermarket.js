@@ -4,6 +4,98 @@
 (function () {
   "use strict";
   var M = (window.__MAP_MODULES__ = window.__MAP_MODULES__ || {});
+  /* ---- 本地纹理：收银屏 / 价签条 / 冷柜玻璃 / 冷柜门楣 / 特价牌 ---- */
+  function smIrand(ctx,a,b){ return a+Math.floor(Math.random()*(b-a+1)); }
+  function smTexPOS(ctx){
+    var c=ctx.cvs(256,192), x=c.getContext('2d'), i, y, g;
+    x.fillStyle='#08161a';x.fillRect(0,0,256,192);
+    g=x.createLinearGradient(0,0,0,192);
+    g.addColorStop(0,'#153a40');g.addColorStop(1,'#081114');
+    x.fillStyle=g;x.fillRect(3,3,250,186);
+    x.fillStyle='#1f6a70';x.fillRect(3,3,250,26);
+    x.fillStyle='#e8f4f0';x.font='bold 15px sans-serif';x.textBaseline='middle';
+    x.fillText('CHECKOUT 03',10,17);
+    for(i=0;i<5;i++){
+      y=44+i*21;
+      x.fillStyle='rgba(210,235,230,0.85)';x.fillRect(12,y,60+((i*37)%60),6);
+      x.fillStyle='rgba(232,201,58,0.95)';x.fillRect(196,y,46,6);
+    }
+    x.fillStyle='#e8c93a';x.fillRect(8,150,240,32);
+    x.fillStyle='#12201f';x.font='bold 20px sans-serif';x.fillText('TOTAL 24.60',14,166);
+    return ctx.mkTex(c,1,1);
+  }
+  function smTexPrice(ctx){
+    var c=ctx.cvs(640,64), x=c.getContext('2d'), i, k, px;
+    x.fillStyle='#e0c43a';x.fillRect(0,0,640,64);
+    x.textBaseline='middle';
+    for(i=0;i<8;i++){
+      px=i*80;
+      x.fillStyle='rgba(60,50,20,0.35)';x.fillRect(px,0,2,64);
+      x.fillStyle='#f6f1de';x.fillRect(px+5,6,70,40);
+      x.fillStyle='#1d211f';x.font='bold 20px sans-serif';
+      x.fillText((10+i*7)+'.'+(i*3%9)+'0',px+11,27);
+      x.fillStyle='rgba(30,30,28,0.7)';
+      for(k=0;k<9;k++)x.fillRect(px+8+k*7,50,(k%3?2:3),8);
+    }
+    return ctx.mkTex(c,1,1);
+  }
+  function smTexFridge(ctx){
+    var c=ctx.cvs(256,340), x=c.getContext('2d'), s, px, g;
+    g=x.createLinearGradient(0,0,0,340);
+    g.addColorStop(0,'#cfe6f0');g.addColorStop(.45,'#8fb6c6');g.addColorStop(1,'#3f5f6e');
+    x.fillStyle=g;x.fillRect(0,0,256,340);
+    var pal=['#f2f2ea','#2e6ea8','#c0392b','#e0b53a','#3f8a4a','#d8e4ea','#7a4a8a','#d97706'];
+    for(s=0;s<4;s++){
+      var y0=14+s*82;
+      x.fillStyle='rgba(225,240,248,0.55)';x.fillRect(0,y0+58,256,4);
+      x.fillStyle='rgba(20,34,42,0.65)';x.fillRect(0,y0+62,256,6);
+      px=5;
+      while(px<246){
+        var w=10+Math.floor(Math.random()*14), h=26+Math.floor(Math.random()*32);
+        var col=pal[smIrand(ctx,0,pal.length-1)], kind=smIrand(ctx,0,2);
+        var by=y0+58-h;
+        x.fillStyle=col;
+        if(kind===0){
+          x.fillRect(px+2,by+10,w-4,h-10);
+          x.fillRect(px+w/2-2,by,w-8,10);
+        } else if(kind===1){
+          x.fillRect(px,by,w,h);
+          x.fillStyle='rgba(255,255,255,0.35)';x.fillRect(px+w*0.15,by+h*0.3,w*0.7,h*0.2);
+          x.fillStyle=col;
+        } else {
+          x.fillRect(px+1,by+6,w-2,h-6);
+          x.fillStyle='rgba(255,255,255,0.30)';x.fillRect(px+1,by+6,w-2,3);
+        }
+        x.fillStyle='rgba(255,255,255,0.18)';x.fillRect(px+2,by+8,2,h-12);
+        px+=w+3;
+      }
+    }
+    x.strokeStyle='rgba(255,255,255,0.14)';x.lineWidth=18;
+    x.beginPath();x.moveTo(-30,120);x.lineTo(150,-20);x.stroke();
+    x.lineWidth=8;x.strokeStyle='rgba(255,255,255,0.09)';
+    x.beginPath();x.moveTo(90,360);x.lineTo(280,150);x.stroke();
+    x.strokeStyle='rgba(16,22,26,0.9)';x.lineWidth=10;x.strokeRect(5,5,246,330);
+    return ctx.mkTex(c,1,1);
+  }
+  function smTexFridgeHead(ctx){
+    var c=ctx.cvs(1024,96), x=c.getContext('2d');
+    x.fillStyle='#232c30';x.fillRect(0,0,1024,96);
+    x.fillStyle='rgba(255,255,255,0.07)';x.fillRect(0,0,1024,10);
+    x.fillStyle='#cfe8f2';x.font='bold 52px sans-serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillText('冷冻食品 · FROZEN',512,44);
+    x.fillStyle='#9ad4ee';x.fillRect(0,88,1024,6);
+    return ctx.mkTex(c,1,1);
+  }
+  function smTexDeal(ctx,big,small,bg,fg,W,H){
+    var c=ctx.cvs(W||512,H||256), x=c.getContext('2d');
+    var w=c.width,h=c.height;
+    x.fillStyle=bg;x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(255,255,255,0.8)';x.lineWidth=Math.max(6,w*0.016);x.strokeRect(8,8,w-16,h-16);
+    x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+    x.font='bold '+Math.round(h*0.46)+'px sans-serif';x.fillText(big,w/2,h*0.42);
+    x.font='bold '+Math.round(h*0.17)+'px sans-serif';x.fillText(small,w/2,h*0.80);
+    return ctx.mkTex(c,1,1);
+  }
   function buildSupermarketDetail(ctx) {
       var MAP = ctx.MAP, MAT = ctx.MAT, SM_FX = ctx.SM_FX, TAU = ctx.TAU, THREE = ctx.THREE,
           addNormal = ctx.addNormal, fixtures = ctx.fixtures, mkTex = ctx.mkTex, rand = ctx.rand,
@@ -27,6 +119,12 @@
 
   const ventTex=mkTex(texVentGrill(),1,1);
 
+  const posScreenTex=smTexPOS(ctx);
+
+  const posScreenMat=new THREE.MeshStandardMaterial({map:posScreenTex,emissive:0xffffff,emissiveMap:posScreenTex,emissiveIntensity:.45,roughness:.35});
+
+  const smPriceTex=smTexPrice(ctx);
+
   const steel=new THREE.MeshStandardMaterial({color:0xb8bec2,roughness:.32,metalness:.72});
 
   const blackish=new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.85});
@@ -45,19 +143,29 @@
 
     counterIdx++;
 
-    /* 双显示器（主屏 + 顾客侧副屏） */
+    /* 双显示器（主屏 + 顾客侧副屏）：黑边框 + 收银界面屏面（正反两面都贴，背面不出空白板） */
 
-    const monMat=new THREE.MeshStandardMaterial({color:0x0e1418,emissive:0x2a8a6a,emissiveIntensity:.38,roughness:.4});
+    const bezelMat=new THREE.MeshStandardMaterial({color:0x11161a,roughness:.5,metalness:.3});
 
     [[0.24,-0.10],[0.10,0.20]].forEach(function(p){
 
-      const mon=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.28,0.04),monMat);
+      const mx=ox+w*p[0], mz=oz+d*p[1];
 
-      mon.position.set(ox+w*p[0],1.24,oz+d*p[1]);mon.rotation.y=rand(-.18,.18);world.add(mon);
+      const mon=new THREE.Mesh(new THREE.BoxGeometry(0.40,0.28,0.04),bezelMat);
+
+      mon.position.set(mx,1.24,mz);mon.rotation.y=rand(-.18,.18);world.add(mon);
+
+      const scrF=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.22),posScreenMat);
+
+      scrF.position.set(0,0.01,0.022);mon.add(scrF);
+
+      const scrB=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.22),posScreenMat);
+
+      scrB.position.set(0,0.01,-0.022);scrB.rotation.y=Math.PI;mon.add(scrB);
 
       const stand=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.03,0.14,6),MAT.darkSteel);
 
-      stand.position.set(ox+w*p[0],1.06,oz+d*p[1]);world.add(stand);
+      stand.position.set(mx,1.06,mz);world.add(stand);
 
     });
 
@@ -243,7 +351,13 @@
 
   });
 
-  [[B.minX+0.30,-8],[B.maxX-0.30,-8],[B.minX+0.30,8],[B.maxX-0.30,8]].forEach(function(p){
+  /* 应急灯：贴墙安装（墙内表面在 B.minX-0.5 / B.maxX+0.5），带底座，不再悬空 */
+
+  [[B.minX-0.28,-8],[B.maxX+0.28,-8],[B.minX-0.28,8],[B.maxX+0.28,8]].forEach(function(p){
+
+    const base=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.26,0.40),MAT.darkSteel);
+
+    base.position.set(p[0]+(p[0]<0?0.04:-0.04),3.02,p[1]);world.add(base);
 
     const lamp=new THREE.Mesh(new THREE.BoxGeometry(0.10,0.16,0.30),
 
@@ -389,7 +503,7 @@
 
       const tag=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.16),
 
-        new THREE.MeshStandardMaterial({map:mkTex(texPriceStrip(),1,1),roughness:.85}));
+        new THREE.MeshStandardMaterial({map:smPriceTex,roughness:.85}));
 
       if(alongX){tag.position.set(o.minX+w*f,1.76,o.maxZ+0.03);}
 
@@ -674,7 +788,7 @@
 
 
 
-  /* ---- 吊旗 ×4（摆动物，SM_FX.sway 每帧驱动） ---- */
+  /* ---- 吊旗 ×4（摆动物，SM_FX.sway 每帧驱动）：正反两面都印字 ---- */
 
   const flagWords=['每日特价','生鲜直供','满减专区','夜班折扣'];
 
@@ -692,11 +806,19 @@
 
     flag.position.y=-0.55;pivot.add(flag);
 
-    const strip=new THREE.Mesh(new THREE.PlaneGeometry(2.0,0.44),
+    const stripMat=new THREE.MeshStandardMaterial({map:mkTex(texFlagText(flagWords[i]),1,1),roughness:.9,side:THREE.FrontSide});
 
-      new THREE.MeshStandardMaterial({map:mkTex(texFlagText(flagWords[i]),1,1),roughness:.9,side:THREE.DoubleSide}));
+    [1,-1].forEach(function(sd){
 
-    strip.position.set(0,-0.45,0.012);pivot.add(strip);
+      const strip=new THREE.Mesh(new THREE.PlaneGeometry(2.0,0.44),stripMat);
+
+      strip.position.set(0,-0.45,sd*0.012);
+
+      if(sd<0)strip.rotation.y=Math.PI;
+
+      pivot.add(strip);
+
+    });
 
     world.add(pivot);
 
@@ -706,7 +828,9 @@
 
 
 
-  /* ---- 悬挂价目牌 ×2 ---- */
+  /* ---- 悬挂价目牌 ×2（正反两面贴字，不再是黄板一块） ---- */
+
+  const boardMat=new THREE.MeshStandardMaterial({map:smTexDeal(ctx,'今日特价','TODAY ONLY','#e8c93a','#a8321f',640,240),roughness:.85,side:THREE.FrontSide});
 
   [[-6.5,0.35],[6.5,-0.35]].forEach(function(p){
 
@@ -717,6 +841,14 @@
       new THREE.MeshStandardMaterial({color:0xe8c93a,roughness:.8}));
 
     g.add(panel);
+
+    [1,-1].forEach(function(sd){
+
+      const face=new THREE.Mesh(new THREE.PlaneGeometry(1.52,0.54),boardMat);
+
+      face.position.set(0,0,sd*0.022);if(sd<0)face.rotation.y=Math.PI;g.add(face);
+
+    });
 
     const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.5,6),MAT.darkSteel);
 
@@ -780,15 +912,19 @@
 
   });
 
+  /* 安全出口牌：带字 + 自发光 */
+
+  const exitTex=smTexDeal(ctx,'安全出口','EXIT','#1f8a4a','#f2f7f0',448,192);
+
   [[-1.4],[1.4]].forEach(function(p){
 
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.34),
 
-      new THREE.MeshStandardMaterial({color:0x2f9e5a,emissive:0x2f9e5a,emissiveIntensity:.7,roughness:.6}));
+      new THREE.MeshStandardMaterial({map:exitTex,emissive:0x9fdcb0,emissiveMap:exitTex,emissiveIntensity:.28,roughness:.6}));
 
     sign.position.set(p[0],2.6,B.maxZ+0.28);sign.rotation.y=Math.PI;world.add(sign);
 
-    fixtures.push({p:new THREE.Vector3(p[0],2.6,B.maxZ+0.2),c:0x5aff9a,i:14,d:8});
+    fixtures.push({p:new THREE.Vector3(p[0],2.6,B.maxZ-0.3),c:0x5aff9a,i:6,d:7});
 
   });
 
@@ -810,11 +946,15 @@
 
   const prodTex=mkTex(texProductRow(),1,1);
 
-  const priceTex=mkTex(texPriceStrip(),1,1);
+  const priceTex=smTexPrice(ctx);
 
-  const fridgeTex=mkTex(texFridgeGlass(),1,1);
+  const fridgeTex=smTexFridge(ctx);
+
+  const fridgeHeadTex=smTexFridgeHead(ctx);
 
   const crateTexS=mkTex(texCrateWood(),1,1);
+
+  const crateMatS=new THREE.MeshStandardMaterial({map:crateTexS,color:0xc0a878,roughness:.9});
 
   const O=MAP.obstacles||[];
 
@@ -936,15 +1076,11 @@
 
         belt.position.set(ox,0.98,oz);world.add(belt);
 
-        const screen=new THREE.Mesh(new THREE.BoxGeometry(w*0.5,0.34,0.1),
-
-          new THREE.MeshStandardMaterial({color:0x10161a,emissive:0x2a8a6a,emissiveIntensity:.5,roughness:.4}));
-
-        screen.position.set(ox,1.3,oz-d*0.2);world.add(screen);
-
         const gun=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.2,0.3),MAT.darkSteel);
 
         gun.position.set(ox+w*0.3,1.12,oz+d*0.1);world.add(gun);
+
+        /* 收银台不再放一整块绿屏：主屏/副屏由 detail 的双显示器负责（带收银 UI 贴图） */
 
         const div=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.5,d*0.8),
 
@@ -954,19 +1090,47 @@
 
       } else if(kind==='fridge'||kind==='fridge-wall'){
 
-        /* 冰柜：柜体 + 发光玻璃门面 + 把手 + 顶部灯条 */
+        /* 冰柜：柜体 + 门框立柱 + 钢制玻璃门 + 贴边把手 + 门檛招牌 + 顶部灯条 */
 
-        const H3=2.1;
+        const H3=2.1, alongX=(w>=d), span=(alongX?w:d);
+
+        const nDoors=Math.max(2,Math.round(span/1.4));
+
+        const dw=span/nDoors;
 
         const body=new THREE.Mesh(new THREE.BoxGeometry(w,H3,d),
 
-          new THREE.MeshStandardMaterial({color:0x3a4246,roughness:.6,metalness:.3}));
+          new THREE.MeshStandardMaterial({color:0x4f5a60,roughness:.5,metalness:.45}));
 
         body.position.set(ox,H3/2,oz);world.add(addHit(body));
 
-        const alongX=(w>=d);
+        const frameMat=new THREE.MeshStandardMaterial({color:0x1b2225,roughness:.45,metalness:.5});
 
-        const nDoors=Math.max(2,Math.round((alongX?w:d)/1.4));
+        for(let k=0;k<=nDoors;k++){
+
+          const mb=new THREE.Mesh(new THREE.BoxGeometry(alongX?0.07:0.10,H3-0.25,alongX?0.10:0.07),frameMat);
+
+          if(alongX)mb.position.set(o.minX+k*dw,H3/2-0.05,o.maxZ+0.03);
+
+          else mb.position.set(o.maxX+0.03,H3/2-0.05,o.minZ+k*dw);
+
+          world.add(mb);
+
+        }
+
+        const headTex=fridgeHeadTex.clone();headTex.needsUpdate=true;
+
+        headTex.repeat.set(Math.max(1,Math.round(span/4.5)),1);
+
+        const head=new THREE.Mesh(new THREE.PlaneGeometry(span-0.06,0.22),
+
+          new THREE.MeshStandardMaterial({map:headTex,roughness:.7}));
+
+        if(alongX)head.position.set(ox,1.93,o.maxZ+0.035);
+
+        else{head.position.set(o.maxX+0.035,1.93,oz);head.rotation.y=Math.PI/2;}
+
+        world.add(head);
 
         for(let k=0;k<nDoors;k++){
 
@@ -974,13 +1138,13 @@
 
           const t4=fridgeTex.clone();t4.needsUpdate=true;
 
-          const door=new THREE.Mesh(new THREE.PlaneGeometry((alongX?w:d)/nDoors-0.06,H3-0.5),
+          const door=new THREE.Mesh(new THREE.PlaneGeometry(dw-0.10,H3-0.56),
 
-            new THREE.MeshStandardMaterial({map:t4,roughness:.25,metalness:.2,emissive:0x1a3a4a,emissiveIntensity:.22}));
+            new THREE.MeshStandardMaterial({map:t4,roughness:.22,metalness:.15,emissive:0xffffff,emissiveMap:t4,emissiveIntensity:.22}));
 
-          if(alongX){door.position.set(o.minX+w*f,H3/2-0.05,o.maxZ+0.01);}
+          if(alongX){door.position.set(o.minX+w*f,H3/2-0.08,o.maxZ+0.012);}
 
-          else{door.position.set(o.maxX+0.01,H3/2-0.05,o.minZ+d*f);door.rotation.y=Math.PI/2;}
+          else{door.position.set(o.maxX+0.012,H3/2-0.08,o.minZ+d*f);door.rotation.y=Math.PI/2;}
 
           world.add(door);
 
@@ -988,19 +1152,23 @@
 
             new THREE.MeshStandardMaterial({color:0xb8bec2,roughness:.35,metalness:.7}));
 
-          if(alongX){handle.position.set(o.minX+w*f+0.35,1.1,o.maxZ+0.05);}
+          if(alongX){handle.position.set(o.minX+w*f+dw*0.32,1.1,o.maxZ+0.06);}
 
-          else{handle.position.set(o.maxX+0.05,1.1,o.minZ+d*f+0.35);}
+          else{handle.position.set(o.maxX+0.06,1.1,o.minZ+d*f+dw*0.32);}
 
           world.add(handle);
 
         }
 
-        const lamp=new THREE.Mesh(new THREE.BoxGeometry(alongX?w*0.9:0.06,0.05,alongX?0.06:d*0.9),
+        const lamp=new THREE.Mesh(new THREE.BoxGeometry(alongX?w*0.94:0.05,0.04,alongX?0.05:d*0.94),
 
           new THREE.MeshStandardMaterial({color:0xcfe8f2,emissive:0x9ad4ee,emissiveIntensity:.9,roughness:.4}));
 
-        lamp.position.set(ox,2.05,oz);world.add(lamp);
+        if(alongX)lamp.position.set(ox,2.075,o.maxZ+0.03);
+
+        else lamp.position.set(o.maxX+0.03,2.075,oz);
+
+        world.add(lamp);
 
         fixtures.push({p:new THREE.Vector3(ox,1.6,oz),c:0x9ad4ee,i:16,d:9});
 
@@ -1120,7 +1288,7 @@
 
       if(kind==='produce'){
 
-        /* 生鲜堆头：圆台 + 顶面商品环 + 小标牌 + 摊布 */
+        /* 生鲜堆头：圆台 + 摊布 + 3 个周转筐（每筐一堆小果）+ 双面吊牌 */
 
         const H4=0.8;
 
@@ -1138,27 +1306,55 @@
 
         const fruitPal=[0xc44a28,0xd9a03a,0x7a9a34,0xa83a4a];
 
-        for(let k=0;k<10;k++){
+        const fruitGeo=new THREE.SphereGeometry(0.08,8,6);
 
-          const m=new THREE.Mesh(new THREE.SphereGeometry(0.16,8,6),
+        for(let c=0;c<3;c++){
 
-            new THREE.MeshStandardMaterial({color:fruitPal[k%4],roughness:.6}));
+          const ang=c/3*TAU+0.4;
 
-          const a=k/10*TAU, rr=o.r*0.55;
+          const cr=new THREE.Group();
 
-          m.position.set(o.x+Math.cos(a)*rr,H4+0.14,o.z+Math.sin(a)*rr);world.add(m);
+          cr.position.set(o.x+Math.cos(ang)*o.r*0.52,H4+0.06,o.z+Math.sin(ang)*o.r*0.52);
+
+          cr.rotation.y=-ang;
+
+          const crate=new THREE.Mesh(new THREE.BoxGeometry(0.76,0.20,0.50),crateMatS);
+
+          crate.position.y=0.10;cr.add(crate);
+
+          const fmat=new THREE.MeshStandardMaterial({color:fruitPal[c],roughness:.6});
+
+          for(let q=0;q<12;q++){
+
+            const lx=(q%4-1.5)*0.17+rand(-.02,.02), lz=(Math.floor(q/4)-1)*0.14+rand(-.02,.02);
+
+            const fy=0.22+(q%4===0?0.09:0)+rand(-.01,.01);
+
+            const fm=new THREE.Mesh(fruitGeo,fmat);
+
+            fm.position.set(lx,fy,lz);cr.add(fm);
+
+          }
+
+          world.add(cr);
 
         }
 
-        const tag=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.34,0.03),
+        const tagTex=smTexDeal(ctx,'生鲜直供','FRESH DAILY','#1e5a44','#f2ead2',512,192);
 
-          new THREE.MeshStandardMaterial({color:0xe8c93a,roughness:.8}));
+        const tagMat=new THREE.MeshStandardMaterial({map:tagTex,roughness:.85,side:THREE.FrontSide});
 
-        tag.position.set(o.x,H4+0.5,o.z-o.r*0.6);world.add(tag);
+        [1,-1].forEach(function(sd){
 
-        const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.55,6),MAT.darkSteel);
+          const tg=new THREE.Mesh(new THREE.PlaneGeometry(0.92,0.36),tagMat);
 
-        rod.position.set(o.x,H4+0.28,o.z-o.r*0.6);world.add(rod);
+          tg.position.set(o.x,H4+0.62,o.z-o.r*0.62);if(sd<0)tg.rotation.y=Math.PI;world.add(tg);
+
+        });
+
+        const rod=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.62,6),MAT.darkSteel);
+
+        rod.position.set(o.x,H4+0.31,o.z-o.r*0.62);world.add(rod);
 
       } else if(kind==='endcap'){
 
@@ -1188,11 +1384,23 @@
 
         });
 
+        const signTex=smTexDeal(ctx,'特价','HOT DEAL','#b5362e','#f2ead2',448,256);
+
+        const signMat=new THREE.MeshStandardMaterial({map:signTex,roughness:.85,side:THREE.FrontSide});
+
         const sign=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.4,0.04),
 
           new THREE.MeshStandardMaterial({color:0xb5362e,roughness:.8}));
 
         sign.position.set(o.x,H5+0.28,o.z);world.add(sign);
+
+        [1,-1].forEach(function(sd){
+
+          const sf=new THREE.Mesh(new THREE.PlaneGeometry(0.66,0.36),signMat);
+
+          sf.position.set(o.x,H5+0.28,o.z+sd*0.022);if(sd<0)sf.rotation.y=Math.PI;world.add(sf);
+
+        });
 
       } else if(kind==='bin'){
 
