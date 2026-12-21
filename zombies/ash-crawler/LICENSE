@@ -1,0 +1,23 @@
+ash-crawler — "Metro security horde" zombie style pack for Undead Siege / ashworth-station.
+
+This pack is a derivative work built on the skeleton and original animation rig of
+"Animated Zombie" by Quaternius (https://quaternius.com/), released under
+Creative Commons Attribution 3.0 (CC-BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Changes made for this pack:
+  - the vendor skeleton is re-bound to a clean standing bind pose (local rotations
+    normalised, bone lengths kept);
+  - the whole body mesh was replaced with a new hard-edged low-poly "metro security"
+    uniform body authored for this pack (no texture images; per-vertex colours only);
+  - the five animation clips (Idle, Walk, Run, Crawl, Bite) were re-authored and
+    baked in-place, looping, on the original rig;
+  - three MeshStandardMaterial glTF materials were created (uniform, rotten skin,
+    emissive eyes).
+
+The pack body, clips and materials are released by the pack authors (nuwax for
+ashworth-station) under the same CC-BY 3.0 terms. You may redistribute and remix
+this pack, provided you credit Quaternius for the "Animated Zombie" rig and keep
+this notice.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
