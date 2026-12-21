@@ -1294,7 +1294,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261221-912a2db4';
+const DEMO_VER='build 20261221-3ec26ab8';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1311,6 +1311,7 @@ Object.assign(__I18N_DICT,{"末班车再没来过。从隧道里钻出来的，�
 Object.assign(__I18N_DICT,{"丧尸围城：联机合作": "Zombie Siege — Online Co-op"});
 Object.assign(__I18N_DICT,{"联排后院": "Backyard","守住后院": "Hold the backyard","翻墙来了": "They're coming over the fence","最后一夜": "Last night","守好后院": "Guard the backyard","枫林后院": "Maple Row backyard","后院还守得住，喘口气。": "The backyard still holds. Catch your breath.","操作被中断，后院在等你。": "Interrupted. The backyard is waiting.","后院安全": "Backyard secured","最后一夜过去了，后院还是你的。": "The last night is over — the backyard is still yours.","后院失守": "Backyard lost","失去后院": "Backyard lost","它们翻过栅栏的速度，比你清剿得还快。": "They came over the fence faster than you could clear them.","联排后院：三面木栅栏只留三门，烧烤架与野餐桌当掩体，房后墙是唯一的靠山——黄昏里的贴身围猎。": "Row-house backyard: three picket fences with just three gates, a grill and picnic tables for cover, and the house wall at your back — close-quarters at dusk.","选错地图随时点下方「更换」重挑。": "Picked wrong? Hit Change below to reselect."});
 Object.assign(__I18N_DICT,{"丧尸样式": "Zombie style", "经典尸群": "Classic horde"});
+Object.assign(__I18N_DICT,{"雨夜加油站": "Rainy Night Gas Station", "守住加油站": "Hold the gas station", "雨里涌上来了": "They're coming out of the rain", "守好加油站": "Guard the gas station", "加油棚还亮着，喘口气。": "The canopy lights are still on — take a breath.", "操作被中断，雨还在下。": "Session interrupted — the rain keeps falling.", "加油站安全": "Gas station secured", "最后一波退了，棚灯还亮着，加油站还在你手里。": "The last wave is over. The canopy lights are still on, and the station is still yours.", "加油站失守": "Gas station lost", "失去加油站": "Gas station lost", "它们从雨里围上来，比你清剿得还快。": "They close in through the rain faster than you can clear them."});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停": "WASD move · Mouse aim · LMB fire · R reload · ESC pause", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
@@ -1901,7 +1902,7 @@ const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))));
+const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (OPEN_LOT ? '开阔场地' : (MAP.name || '')))))));
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
@@ -1929,6 +1930,11 @@ const WORDS = IS_STATION ? {
   pauseKick:'站前天台', pauseSub:'天台还守得住，喘口气。', suspendSub:'操作被中断，夜色里的城市在等你。',
   winKick:'天台安全', winTitle:'守到了天亮', winSub:'第一缕光出来，它们退下去了。天台还是你的。',
   loseKick:'天台失守', loseTitle:'坠入夜色', loseSub:'它们从楼梯间涌上来的速度，比你清剿得还快。'
+} : (MAP.id === 'gas-station') ? {
+  defend:'守住加油站', wave2:'雨里涌上来了', finalWave:'最后一夜', lotWave:'守好加油站',
+  pauseKick:'雨夜加油站', pauseSub:'加油棚还亮着，喘口气。', suspendSub:'操作被中断，雨还在下。',
+  winKick:'加油站安全', winTitle:'守住了', winSub:'最后一波退了，棚灯还亮着，加油站还在你手里。',
+  loseKick:'加油站失守', loseTitle:'失去加油站', loseSub:'它们从雨里围上来，比你清剿得还快。'
 } : {
   defend:'守住货场', wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好货场',
   pauseKick:'开阔货场', pauseSub:'货场还守得住，喘口气。', suspendSub:'操作被中断，货场在等你。',
