@@ -8,10 +8,10 @@
   M["frozen-warehouse"] = {
     id: "frozen-warehouse",
     version: 1,
-    data: {"version":1,"id":"frozen-warehouse","name":"Frozen Warehouse","env":{"background":"#0a1219","fog":{"color":"#0c161e","density":0.0145},"ambient":{"color":"#55728a","intensity":0.72},"hemi":{"sky":"#9cc6e6","ground":"#26384a","intensity":0.95}},"play":{"playerBounds":{"minX":-21,"maxX":21,"minZ":-18,"maxZ":18},"enemyBounds":{"minX":-21,"maxX":21,"minZ":-18,"maxZ":18},"playerSpawn":{"x":0,"y":0,"z":15.5},"floor":{"bands":[{"to":1000000000,"y":0}]},"obstacles":[{"type":"box","kind":"rack","minX":-17,"maxX":-12.5,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":-11,"maxX":-6.5,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":6.5,"maxX":11,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":12.5,"maxX":17,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":-17,"maxX":-12.5,"minZ":3.4,"maxZ":5.8},{"type":"box","kind":"rack","minX":12.5,"maxX":17,"minZ":3.4,"maxZ":5.8},{"type":"box","kind":"pallet","minX":-5,"maxX":-3,"minZ":-5.2,"maxZ":-3.4},{"type":"box","kind":"pallet","minX":2.6,"maxX":4.6,"minZ":-5.2,"maxZ":-3.4},{"type":"box","kind":"pallet","minX":-5.2,"maxX":-3.4,"minZ":7.2,"maxZ":9},{"type":"box","kind":"pallet","minX":3.4,"maxX":5.2,"minZ":7.4,"maxZ":9.2},{"type":"box","kind":"freezer","minX":-16.5,"maxX":-12,"minZ":-3.2,"maxZ":-1.4},{"type":"box","kind":"freezer","minX":12,"maxX":16.5,"minZ":-3.2,"maxZ":-1.4},{"type":"box","kind":"forklift","minX":-1.1,"maxX":1.1,"minZ":-14.6,"maxZ":-12.6},{"type":"circle","kind":"barrel","x":-8.6,"z":10.6,"r":0.52},{"type":"circle","kind":"barrel","x":8.6,"z":10.6,"r":0.52},{"type":"circle","kind":"barrel","x":-8.2,"z":-12.6,"r":0.52},{"type":"circle","kind":"barrel","x":8.2,"z":-12.6,"r":0.52},{"type":"circle","kind":"drum","x":18.4,"z":11.2,"r":0.78},{"type":"circle","kind":"drum","x":-18.4,"z":-11.2,"r":0.78},{"type":"circle","kind":"post","x":-11.5,"z":12.6,"r":0.3},{"type":"circle","kind":"post","x":11.5,"z":12.6,"r":0.3}],"spawnZones":[{"name":"north","rect":{"minX":-20,"maxX":20,"minZ":-17.6,"maxZ":-15.2},"weight":3},{"name":"west","rect":{"minX":-20.8,"maxX":-19.8,"minZ":-12.0,"maxZ":12.0},"weight":2},{"name":"east","rect":{"minX":19.8,"maxX":20.8,"minZ":-12.0,"maxZ":12.0},"weight":2}]},"visual":{"wallH":7.6}},
+    data: {"version":1,"id":"frozen-warehouse","name":"Frozen Warehouse","env":{"background":"#0a1219","fog":{"color":"#0c161e","density":0.012},"ambient":{"color":"#55728a","intensity":0.95},"hemi":{"sky":"#9cc6e6","ground":"#26384a","intensity":1.05}},"play":{"playerBounds":{"minX":-21,"maxX":21,"minZ":-18,"maxZ":18},"enemyBounds":{"minX":-21,"maxX":21,"minZ":-18,"maxZ":18},"playerSpawn":{"x":0,"y":0,"z":15.5},"floor":{"bands":[{"to":1000000000,"y":0}]},"obstacles":[{"type":"box","kind":"rack","minX":-17,"maxX":-12.5,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":-11,"maxX":-6.5,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":6.5,"maxX":11,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":12.5,"maxX":17,"minZ":-11.2,"maxZ":-8.8},{"type":"box","kind":"rack","minX":-17,"maxX":-12.5,"minZ":3.4,"maxZ":5.8},{"type":"box","kind":"rack","minX":12.5,"maxX":17,"minZ":3.4,"maxZ":5.8},{"type":"box","kind":"pallet","minX":-5,"maxX":-3,"minZ":-5.2,"maxZ":-3.4},{"type":"box","kind":"pallet","minX":2.6,"maxX":4.6,"minZ":-5.2,"maxZ":-3.4},{"type":"box","kind":"pallet","minX":-5.2,"maxX":-3.4,"minZ":7.2,"maxZ":9},{"type":"box","kind":"pallet","minX":3.4,"maxX":5.2,"minZ":7.4,"maxZ":9.2},{"type":"box","kind":"freezer","minX":-16.5,"maxX":-12,"minZ":-3.2,"maxZ":-1.4},{"type":"box","kind":"freezer","minX":12,"maxX":16.5,"minZ":-3.2,"maxZ":-1.4},{"type":"box","kind":"forklift","minX":-1.1,"maxX":1.1,"minZ":-14.6,"maxZ":-12.6},{"type":"circle","kind":"barrel","x":-8.6,"z":10.6,"r":0.52},{"type":"circle","kind":"barrel","x":8.6,"z":10.6,"r":0.52},{"type":"circle","kind":"barrel","x":-8.2,"z":-12.6,"r":0.52},{"type":"circle","kind":"barrel","x":8.2,"z":-12.6,"r":0.52},{"type":"circle","kind":"drum","x":18.4,"z":11.2,"r":0.78},{"type":"circle","kind":"drum","x":-18.4,"z":-11.2,"r":0.78},{"type":"circle","kind":"post","x":-11.5,"z":12.6,"r":0.3},{"type":"circle","kind":"post","x":11.5,"z":12.6,"r":0.3}],"spawnZones":[{"name":"north","rect":{"minX":-20,"maxX":20,"minZ":-17.6,"maxZ":-15.2},"weight":3},{"name":"west","rect":{"minX":-20.8,"maxX":-19.8,"minZ":-12.0,"maxZ":12.0},"weight":2},{"name":"east","rect":{"minX":19.8,"maxX":20.8,"minZ":-12.0,"maxZ":12.0},"weight":2}]},"visual":{"wallH":7.6}},
     build: function (ctx) {
       var THREE = ctx.THREE, MAP = ctx.MAP, MAT = ctx.MAT, world = ctx.world, fixtures = ctx.fixtures,
-          addHit = ctx.addHit, addNormal = ctx.addNormal, chamferBox = ctx.chamferBox, mkTex = ctx.mkTex, TAU = ctx.TAU;
+          addHit = ctx.addHit, addNormal = ctx.addNormal, chamferBox = ctx.chamferBox, mkTex = ctx.mkTex, cvs = ctx.cvs, TAU = ctx.TAU;
       var B = MAP.enemyBounds, cx = (B.minX + B.maxX) / 2, cz = (B.minZ + B.maxZ) / 2;
       var W = B.maxX - B.minX, D = B.maxZ - B.minZ;
       var VH = (MAP.visual && MAP.visual.wallH) || 7.6;
@@ -37,6 +37,16 @@
       var paintW = new THREE.MeshStandardMaterial({ color: 0xcfd8de, roughness: 0.85 });
       var paintY = new THREE.MeshStandardMaterial({ color: 0xd2a53a, roughness: 0.82 });
       var signMat = new THREE.MeshStandardMaterial({ map: mkTex(ctx.texWetFloorSign(), 1, 1), roughness: 0.7 });
+      /* 径向渐变贴图：灯晕 / 地面光斑 / 冰面片（中心亮边透明） */
+      function fwRadialTex(stops) {
+        var cc = cvs(128, 128), g2 = cc.getContext('2d');
+        var gr = g2.createRadialGradient(64, 64, 2, 64, 64, 62);
+        for (var si = 0; si < stops.length; si++) gr.addColorStop(stops[si][0], stops[si][1]);
+        g2.fillStyle = gr; g2.fillRect(0, 0, 128, 128);
+        return cc;
+      }
+      var glowTex = mkTex(fwRadialTex([[0, 'rgba(255,255,255,0.95)'], [0.35, 'rgba(255,255,255,0.32)'], [1, 'rgba(255,255,255,0)']]), 1, 1);
+      var iceGradTex = mkTex(fwRadialTex([[0, 'rgba(226,244,255,0.88)'], [0.5, 'rgba(176,216,240,0.5)'], [1, 'rgba(150,200,230,0)']]), 1, 1);
 
       /* ---------- 地面：结冰水泥 + 冰面反光片 + 标线 + 四角雪堆 ---------- */
       var asp = mkTex(ctx.texAsphaltYard(), W / 8, D / 8);
@@ -47,7 +57,7 @@
 
       var seed = 1337;
       function rr(a, b) { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); }
-      var iceSheetMat = new THREE.MeshStandardMaterial({ color: 0xb9d8ea, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.34 });
+      var iceSheetMat = new THREE.MeshStandardMaterial({ map: iceGradTex, color: 0xcfeaf8, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.95, depthWrite: false });
       for (var pi = 0; pi < 10; pi++) {
         var px = rr(B.minX + 3, B.maxX - 3), pz = rr(B.minZ + 3, B.maxZ - 3);
         var sm = new THREE.Mesh(new THREE.CircleGeometry(rr(1.4, 3.0), 22), iceSheetMat);
@@ -63,8 +73,10 @@
       stencil(0, 0, 0.16, D - 2, paintY);
       for (var st = -16; st <= 16; st += 4) { stencil(st, -1.5, 0.12, 0.7, paintW); stencil(st, 0.3, 0.12, 0.7, paintW); }
       for (var st2 = -14; st2 <= 14; st2 += 4) { stencil(0.3, st2, 0.7, 0.12, paintW); stencil(-1.5, st2, 0.7, 0.12, paintW); }
-      /* 四角雪堆（低矮装饰，不挡人） */
-      [[B.minX + 1.6, B.minZ + 1.6, 1.9], [B.maxX - 1.6, B.minZ + 1.6, 1.7], [B.maxX - 1.6, B.maxZ - 1.6, 2.0], [B.minX + 1.6, B.maxZ - 1.6, 1.8]].forEach(function (a) {
+      /* 四角雪堆 + 沿墙雪堆（低矮装饰，不挡人） */
+      [[B.minX + 1.6, B.minZ + 1.6, 1.9], [B.maxX - 1.6, B.minZ + 1.6, 1.7], [B.maxX - 1.6, B.maxZ - 1.6, 2.0], [B.minX + 1.6, B.maxZ - 1.6, 1.8],
+       [B.minX + 1.1, -2.0, 1.3], [B.maxX - 1.1, 2.5, 1.4], [-10.5, B.minZ + 1.2, 1.2], [10.5, B.minZ + 1.2, 1.3],
+       [-5.5, B.maxZ - 1.2, 1.3], [6.0, B.maxZ - 1.2, 1.2]].forEach(function (a) {
         var dm = new THREE.Mesh(new THREE.SphereGeometry(a[2], 14, 10, 0, TAU, 0, Math.PI / 2), driftMat);
         dm.scale.set(1, 0.2, 0.8); dm.position.set(a[0], 0.0, a[1]); world.add(dm);
       });
@@ -97,14 +109,30 @@
         });
       });
 
-      /* ---------- 顶部灯光桁架：冷白灯喂灯池（低强度、距离足，避免圆斑） ---------- */
+      /* ---------- 顶棚：波纹钢板 + 檩条，封住顶部黑天 ---------- */
+      var ceilTex = mkTex(ctx.texCeilPanel(), W / 4, D / 4);
+      var ceilMat = new THREE.MeshStandardMaterial({ map: ceilTex, color: 0x7d8b96, emissive: 0x1c2830, roughness: 0.88, metalness: 0.25, side: THREE.DoubleSide });
+      var ceil = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.4, D + 0.4), ceilMat);
+      ceil.rotation.x = Math.PI / 2; ceil.position.set(cx, VH, cz); world.add(ceil);
+      for (var pz3 = B.minZ + 4.5; pz3 < B.maxZ; pz3 += 9) {
+        var purlin = new THREE.Mesh(new THREE.BoxGeometry(W, 0.18, 0.22), postMat);
+        purlin.position.set(cx, VH - 0.12, pz3); world.add(purlin);
+      }
+
+      /* ---------- 顶部灯光桁架：冷白灯喂灯池 + 灯晕 + 地面光斑 ---------- */
+      var haloMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0xbfe4ff, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+      var poolMat = new THREE.MeshBasicMaterial({ map: glowTex, color: 0x9fd4ff, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false });
       for (var tx = -16; tx <= 16; tx += 8) {
         var beam = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, D - 1), beamMat);
         beam.position.set(tx, VH - 0.55, cz); world.add(beam);
         for (var tz = -12; tz <= 12; tz += 8) {
           var lh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.4), lensMat);
           lh.position.set(tx, VH - 0.8, tz); world.add(lh);
-          fixtures.push({ p: new THREE.Vector3(tx, VH - 0.95, tz), c: 0xbfe4ff, i: 14, d: 16 });
+          var hal = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), haloMat);
+          hal.rotation.x = Math.PI / 2; hal.position.set(tx, VH - 0.9, tz); world.add(hal);
+          var fpool = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 3.6), poolMat);
+          fpool.rotation.x = -Math.PI / 2; fpool.position.set(tx, 0.02, tz); world.add(fpool);
+          fixtures.push({ p: new THREE.Vector3(tx, VH - 0.95, tz), c: 0xbfe4ff, i: 30, d: 22 });
         }
       }
 
