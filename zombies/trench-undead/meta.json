@@ -1,0 +1,12 @@
+{
+  "id": "trench-undead",
+  "name": "战壕尸兵",
+  "nameEn": "Trench undead",
+  "blurb": "穿烂军装、戴钢盔的原创战壕尸兵：泛黄发光眼、前伸双臂蹒跚、胸口撕裂露骨，跑起来像疯了一样扑人。",
+  "author": "Nuwax (女娲) · 程序化原创",
+  "license": "CC-BY 4.0",
+  "source": "https://nuwax.com/",
+  "targetH": 2.6,
+  "model": "model.glb",
+  "clips": { "walker": "Walk", "runner": "Run", "crawler": "Crawl", "brute": "Walk", "conductor": "Walk" }
+}
