@@ -1902,7 +1902,7 @@ const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (OPEN_LOT ? '开阔场地' : (MAP.name || '')))))));
+const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))));
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
