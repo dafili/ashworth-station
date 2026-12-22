@@ -8,5 +8,6 @@ window.__MAP_CATALOG__ = [
   {"id":"supermarket","name":"Supermarket","size":"32 × 28 m","blurb":"北环超市：七排货架切出迷宫，收银台与购物车挡路，冷柜蓝光里从仓库卷带门压上来——夜班清场。"},
   {"id":"rooftop","name":"Rooftop","size":"30 × 26 m","blurb":"站前天台：空调机组阵切视线，水箱与机房是仅有的靠山，三面女儿墙外就是夜色里的城市——天台守夜战。"},
   {"id":"gas-station","name":"Gas Station","size":"36 × 30 m","blurb":"雨夜加油站：加油棚四柱与两台加油机是中心掩体，东侧便利店、西后角卧罐区、两台废车与油桶堆切出外圈，湿沥青反着棚灯——雨里守棚战。"},
+  {"id":"clinic","name":"Ashworth Clinic","size":"34 × 34 m","blurb":"废弃诊所：左侧车道停着救护车，暖黄壁灯的小房间、积水反光的主走廊、圆无影灯手术室和整面文件柜的病房围着一口黑洞楼梯井——冷绿雾里抢灯守点。"},
   {"id":"frozen-warehouse","name":"Frozen Warehouse","size":"42 × 36 m","blurb":"冰封物流仓库：高位货架排成十字主通道，托盘垛与冷柜岛当掩体，顶部冷白灯架照出冰面反光——三面来怪的寒夜清场。"}
 ];

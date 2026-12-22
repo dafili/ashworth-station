@@ -1294,7 +1294,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261222-9f3c6f2d';
+const DEMO_VER='build 20261223-9a48b7c2';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1905,7 +1905,7 @@ const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))));
+const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))))) ;
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
@@ -1943,6 +1943,11 @@ const WORDS = IS_STATION ? {
   pauseKick:'冰封物流仓库', pauseSub:'冷库还守得住，喘口气。', suspendSub:'操作被中断，冷库里还在等你。',
   winKick:'冷库安全', winTitle:'守住了', winSub:'最后一波退了，灯还亮着，冷库还在你手里。',
   loseKick:'冷库失守', loseTitle:'失去冷库', loseSub:'它们从货架通道里涌上来，比你清剿得还快。'
+} : (MAP.id === 'clinic') ? {
+  defend:'守住诊所', wave2:'走廊里涌上来了', finalWave:'最后一夜', lotWave:'守好诊所',
+  pauseKick:'废弃诊所', pauseSub:'诊室还守得住，喘口气。', suspendSub:'操作被中断，走廊的灯还亮着。',
+  winKick:'诊所安全', winTitle:'守住了', winSub:'最后一波退了，雾还没散，诊所还在你手里。',
+  loseKick:'诊所失守', loseTitle:'失去诊所', loseSub:'它们从走廊和车道两头压上来，比你清剿得还快。'
 } : {
   defend:'守住货场', wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好货场',
   pauseKick:'开阔货场', pauseSub:'货场还守得住，喘口气。', suspendSub:'操作被中断，货场在等你。',
