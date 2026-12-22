@@ -179,6 +179,30 @@
       },
       {
         "type": "box",
+        "kind": "wall",
+        "minX": 16.6,
+        "maxX": 17.0,
+        "minZ": -16.4,
+        "maxZ": 17.0
+      },
+      {
+        "type": "box",
+        "kind": "wall",
+        "minX": -17.0,
+        "maxX": 17.0,
+        "minZ": 16.6,
+        "maxZ": 17.0
+      },
+      {
+        "type": "box",
+        "kind": "wall",
+        "minX": -17.0,
+        "maxX": -16.6,
+        "minZ": -16.4,
+        "maxZ": 17.0
+      },
+      {
+        "type": "box",
         "kind": "stairwell-wall",
         "minX": -5.7,
         "maxX": -0.2,
@@ -1087,11 +1111,27 @@ function buildClinicScene(ctx) {
   });
   obsAll('stairwell-wall').forEach(function (o) {
     var c = bc(o);
-    var m = new THREE.Mesh(new THREE.BoxGeometry(c.w, 2.25, c.d), stwMat);
-    m.position.set(c.x, 1.125, c.z); addHit(m); world.add(m);
-    var cap = new THREE.Mesh(new THREE.BoxGeometry(c.w + 0.1, 0.1, c.d + 0.1), capM);
-    cap.position.set(c.x, 2.3, c.z); world.add(cap);
+    /* 楼梯井改成 1.05m 矮墙/护栏：井口可见（不再是站不进去又看不见的黑箱），
+       碰撞仍是 2D 盒子，玩家翻不过去，但能看清里面是个开放楼梯井。 */
+    var m = new THREE.Mesh(new THREE.BoxGeometry(c.w, 1.05, c.d), stwMat);
+    m.position.set(c.x, 0.525, c.z); addHit(m); world.add(m);
+    var cap = new THREE.Mesh(new THREE.BoxGeometry(c.w + 0.1, 0.08, c.d + 0.1), capM);
+    cap.position.set(c.x, 1.09, c.z); world.add(cap);
   });
+
+  /* 西墙两处入口门洞：补门楣（封住墙顶 3.0 与门洞之间的落差，读作真正的门而不再是整墙高的豁口）
+     + 细门框立柱。纯视觉，不改碰撞（门洞本来就能走）。 */
+  (function () {
+    var headM = wallMat(3, wallH);
+    [[-1.2, 0.6], [11.6, 13.2]].forEach(function (g) {
+      var zc = (g[0] + g[1]) / 2, zw = g[1] - g[0];
+      var head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.94, zw + 0.02), headM);
+      head.position.set(-7.4, wallH - 0.48, zc); world.add(head);
+      box(0.12, 2.06, 0.1, M.darkSteel, -7.4, 1.03, g[0]);   /* 门框柱（北） */
+      box(0.12, 2.06, 0.1, M.darkSteel, -7.4, 1.03, g[1]);   /* 门框柱（南） */
+      box(0.12, 0.09, zw, M.darkSteel, -7.4, 2.06, zc);      /* 门框横梁 */
+    });
+  })();
 
   /* 合成贴图：灯晕（sprite 用）+ 主走廊地面（基础地面 + 湿亮水膜 + 暗渍，3100x4360 比例 0.6mm/px） */
   function texClGlowSprite() {
