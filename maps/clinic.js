@@ -665,6 +665,41 @@ function texClCeil() {
   clNoise(x, W, H, 14);
   return c;
 }
+/* ---- 5b) 停车场夜空：天顶冷黑 → 地平线微亮的冷绿，带星点、淡月、低云（贴天球内壁） ---- */
+function texClSky() {
+  var W = 1024, H = 512, c = cvs(W, H), x = c.getContext('2d'), i;
+  var g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0.0, '#02080b');
+  g.addColorStop(0.42, '#07161b');
+  g.addColorStop(0.66, '#0c2320');
+  g.addColorStop(1.0, '#123028');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  /* 星点：只在天顶到中天，稀疏冷白（别太靠极点，避免拉成线） */
+  for (i = 0; i < 150; i++) {
+    var px = rand(0, W), py = rand(H * 0.05, H * 0.58), r = rand(.5, 1.5);
+    x.fillStyle = 'rgba(200,232,226,' + rand(.3, .95).toFixed(2) + ')';
+    x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill();
+  }
+  /* 淡月（左上） */
+  var mg = x.createRadialGradient(W * 0.26, H * 0.22, 0, W * 0.26, H * 0.22, H * 0.36);
+  mg.addColorStop(0, 'rgba(196,226,216,0.26)'); mg.addColorStop(1, 'rgba(196,226,216,0)');
+  x.fillStyle = mg; x.fillRect(0, 0, W, H);
+  /* 低云：地平线附近横条，暗 */
+  for (i = 0; i < 12; i++) {
+    var cy = rand(H * 0.62, H * 0.9), cw = rand(140, 360), ch = rand(12, 30);
+    x.fillStyle = 'rgba(24,50,46,' + rand(.15, .34).toFixed(2) + ')';
+    x.beginPath(); x.ellipse(rand(0, W), cy, cw / 2, ch / 2, 0, 0, TAU); x.fill();
+  }
+  /* 地平线冷光晕：宽软雾带 + 底部亮条 */
+  var hz = x.createLinearGradient(0, H * 0.6, 0, H);
+  hz.addColorStop(0, 'rgba(40,84,74,0)'); hz.addColorStop(1, 'rgba(64,116,102,0.30)');
+  x.fillStyle = hz; x.fillRect(0, H * 0.6, W, H * 0.4);
+  var hg = x.createLinearGradient(0, H * 0.84, 0, H);
+  hg.addColorStop(0, 'rgba(54,98,88,0)'); hg.addColorStop(1, 'rgba(86,142,124,0.44)');
+  x.fillStyle = hg; x.fillRect(0, H * 0.84, W, H * 0.16);
+  clNoise(x, W, H, 5);
+  return c;
+}
 /* ---- 6) 积水反光面（径向椭圆亮斑 + 波纹） ---- */
 function texClPuddle() {
   var S = 128, c = cvs(S, S), x = c.getContext('2d');
@@ -999,6 +1034,14 @@ function buildClinicScene(ctx) {
   T.glowSprite = mkTex(texClGlowSprite(), 1, 1);
   T.fieldWet = mkTex(texClFloorWet(), 1, 1);
   function rTex(base, rx, ry) { var t = base.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; }
+
+  /* ================================================================ 0b) 停车场夜空：天穹
+      室内吊顶会挡住它（只在空中车道上方抬头可见）；半径远大于场地，BackSide 贴内壁，
+      fog:false 不受雾影响，renderOrder -10 垫底，不写深度。 */
+  var CX = (B.minX + B.maxX) / 2, CZ = (B.minZ + B.maxZ) / 2;
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(170, 32, 18),
+    new THREE.MeshBasicMaterial({ map: mkTex(texClSky(), 1, 1), side: THREE.BackSide, fog: false, depthWrite: false }));
+  sky.position.set(CX, 0, CZ); sky.renderOrder = -10; sky.frustumCulled = false; world.add(sky);
 
   /* ================================================================ helpers */
   function std(o) { return new THREE.MeshStandardMaterial(o); }
