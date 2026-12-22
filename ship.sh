@@ -8,6 +8,13 @@
 #   --no-deploy  只走 git（合并完就停，不碰服务器）
 #   --dry-run    只打印将要做什么，不改文件、不推、不发
 #
+#   环境变量：SHIP_ARCHIVE        线上现文件备份根，默认 /var/backups/siege
+#             SHIP_ARCHIVE_KEEP   只留最近 N 个日期目录，默认 3；0 = 完全不备份
+#             SHIP_REMOTE / SHIP_REMOTE_DIR  默认 aliyun / /etc/nginx/conf.d/_siege
+#
+#   上传清单 = FILES(4 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
+#              vendor/mqtt.js + zombies/**；多一个少一个都会在「清单外线上文件」里点名。
+#
 # 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
 # main == https://siege.dafili.cn/ 的线上内容。
 set -euo pipefail
@@ -16,9 +23,18 @@ export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REMOTE="${SHIP_REMOTE:-aliyun}"
 REMOTE_DIR="${SHIP_REMOTE_DIR:-/etc/nginx/conf.d/_siege}"
-ARCHIVE_BASE="${SHIP_ARCHIVE:-/etc/nginx/conf.d/_siege_archive}"
+# 备份一律落在 /var/backups（2026-12-22 起）：不再往 nginx 的 conf.d 里养 _siege_archive。
+ARCHIVE_BASE="${SHIP_ARCHIVE:-/var/backups/siege}"
+ARCHIVE_KEEP="${SHIP_ARCHIVE_KEEP:-3}"   # 只保留最近 N 个日期目录，0 = 不做备份
 SITE="https://siege.dafili.cn"
-FILES=(index.html admin.html 2d.html)
+FILES=(index.html admin.html 2d.html single.html)
+# 页面之外的零散站点资源（2d.html 引用的 manifest/图标 + 分享图）：之前不在上传清单里
+# ⇒ 改了也发不上去，线上会静默留旧版。
+ASSETS=(manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png og-image.jpg)
+# 线上自己产生或历史遗留、不由 ship 管的顶层文件（只是在「清单外文件」检查里免报）：
+#   live.json       由 /api/live 原子写，仓库里那份只是初值
+#   demo-sw-kill.js 老 /demo/ service worker 的注销脚本（location = /demo/sw.js 的 alias）
+SERVER_ONLY=(live.json demo-sw-kill.js)
 MAPS_DIR=maps
 SHOTS_DIR=shots
 EXTRA_DIRS=(vendor)
@@ -82,6 +98,16 @@ VENDOR_FILES=(vendor/mqtt.js)
 for f in "${VENDOR_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")
+done
+# 站点零散资源：有就传，缺了不拦（可能是被有意删掉的）
+ASSET_FILES=()
+for f in "${ASSETS[@]}"; do
+  if [ -f "$f" ]; then
+    ASSET_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  else
+    printf '   注意：本地缺 %s，本次不传\n' "$f" >&2
+  fi
 done
 BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
 [ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
@@ -151,8 +177,15 @@ fi
 STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
 ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
 
-say "备份线上现文件 → $ARCHIVE_DIR"
-ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then mkdir -p '$ARCHIVE_DIR'/\"\$(dirname \"\$f\")\"; cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
+if [ "$ARCHIVE_KEEP" = "0" ]; then
+  say "跳过备份（SHIP_ARCHIVE_KEEP=0）"
+else
+  say "备份线上现文件 → $ARCHIVE_DIR（保留最近 $ARCHIVE_KEEP 份）"
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then mkdir -p '$ARCHIVE_DIR'/\"\$(dirname \"\$f\")\"; cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
+  # 轮换：只留最近 ARCHIVE_KEEP 个日期目录，旧的直接删（阿里云只留现役）
+  KEEP_PLUS="$((ARCHIVE_KEEP + 1))"
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$ARCHIVE_BASE' 2>/dev/null || exit 0; ls -1dt */ 2>/dev/null | tail -n +$KEEP_PLUS | xargs -r rm -rf; echo \"ARCHIVE 现存 \$(ls -1d */ 2>/dev/null | wc -l) 份\""
+fi
 
 say "上传"
 for f in "${UPLOAD_FILES[@]}"; do
@@ -189,11 +222,21 @@ REMOTE_SUM="$(ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && sha256sum ${UP
 远端: $REMOTE_SUM"
 say "sha256 一致"
 
+say "清单外线上文件（只提示，不拦）"
+ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && find . -maxdepth 1 -type f | sed 's|^\\./||' | sort" \
+  | grep -vxF -f <(printf '%s\n' "${UPLOAD_FILES[@]}" "${SERVER_ONLY[@]}") \
+  | while IFS= read -r extra; do printf '   + %s（线上有、清单里没有 → ship 不会更新它）\n' "$extra"; done || true
+
 say "公网逐字节（连打 3 次，取最后一次）"
-/usr/local/bin/python3 - "$SITE" <<'PY'
+/usr/local/bin/python3 - "$SITE" "${ASSET_FILES[@]}" <<'PY'
 import sys, os, hashlib, urllib.request
 site = sys.argv[1].rstrip("/")
-files = [("index.html", site + "/"), ("admin.html", site + "/admin.html"), ("2d.html", site + "/2d.html")]
+assets = sys.argv[2:]
+files = [("index.html", site + "/"), ("admin.html", site + "/admin.html"),
+         ("2d.html", site + "/2d.html"), ("single.html", site + "/single.html")]
+for a in assets:
+    if os.path.exists(a):
+        files.append((a, site + "/" + a))
 if os.path.isdir("maps"):
     for name in sorted(os.listdir("maps")):
         if name.endswith(".js"):

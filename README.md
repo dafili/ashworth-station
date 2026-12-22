@@ -77,9 +77,16 @@ build stamp -> commit -> PR -> merge -> scp to the box -> byte-compare the publi
 \`\`\`
 
 It branches as \`agent/nime-<topic>\`, opens the PR, merges it, then backs up the live files to
-\`/etc/nginx/conf.d/_siege_archive/<date>/\`, uploads, re-reads the remote \`sha256\` and fetches
-\`/\`, \`/admin.html\`, \`/2d.html\` three times to prove the bytes match. \`--no-deploy\` stops after
-the merge, \`--dry-run\` prints the plan and touches nothing.
+\`/var/backups/siege/<date>/\` (keeps the newest 3 date dirs — \`SHIP_ARCHIVE_KEEP\`, \`0\` disables the
+backup entirely), uploads, re-reads the remote \`sha256\` and fetches every shipped file from the
+public site three times to prove the bytes match. \`--no-deploy\` stops after the merge,
+\`--dry-run\` prints the plan and touches nothing.
+
+The upload list is the pages (\`index.html\`, \`admin.html\`, \`2d.html\`, \`single.html\`), the loose
+assets (\`manifest.webmanifest\`, \`icon-192.png\`, \`icon-512.png\`, \`apple-touch-icon.png\`,
+\`og-image.jpg\`), \`maps/*.js\`, \`shots/*\`, \`vendor/mqtt.js\` and \`zombies/**\`. Anything on the box
+that is not on the list gets printed as \`清单外线上文件\` after the upload, so a file that only lives
+on the server can no longer drift unnoticed.
 
 ## License
 
