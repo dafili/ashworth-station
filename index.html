@@ -1294,7 +1294,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261223-4aeea9f8';
+const DEMO_VER='build 20261223-662812b4';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1540,7 +1540,7 @@ function chooseSetup(){
               '<button type="button" class="toggle" data-opt="reducedEffects" data-val="1">减弱特效</button>'+
             '</div></div>'+
             '<div class="opt-group"><div class="opt-label">角色</div><div class="opts">'+charChips()+'</div></div>'+
-            '<div class="opt-group"><div class="opt-label">丧尸样式</div><div class="opts">'+zombieChips()+'</div></div>'+
+            '<div class="opt-group" id="zombieGroup"><div class="opt-label">丧尸样式</div><div class="opts">'+zombieChips()+'</div></div>'+
             '<div class="opt-group" id="botGroup" style="display:none">'+
               '<div class="opt-label">机器人（死斗）</div><div class="opts">'+
                 '<button type="button" class="opt" data-opt="bots" data-val="0"><b>0</b><small>纯真人</small></button>'+
@@ -1710,6 +1710,7 @@ function chooseSetup(){
       });
       root.setAttribute('data-mode',D.mode);
       var bg=root.querySelector('#botGroup'); if(bg)bg.style.display=(D.mode==='dm')?'block':'none';
+      var zg=root.querySelector('#zombieGroup'); if(zg)zg.style.display=(D.mode==='dm')?'none':'block';
       root.querySelector('#cfgModeKick').textContent=(D.mode==='dm'?'死斗竞技':(D.mode==='coop'?'团队合作':'个人竞技'));
       if(D.mode==='coop'||D.mode==='dm'){
         netCode.hidden=(D.intent!=='join'); if(netCode.value!==(D.code||''))netCode.value=D.code||'';
@@ -6743,7 +6744,6 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>{keys[keyOf(e)]=false;});
 window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',suspend);
-window.addEventListener('resize',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
 
 /* =========================================================== TOUCH INPUT */
@@ -7214,29 +7214,41 @@ function _tkHdrs(opts){
   o.headers=h;
   return o;
 }
+async function _tkSolveOnce(){
+  const enc=new TextEncoder();
+  const r0=await fetch(API_BASE+'/ticket/challenge',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  if(!r0.ok)throw new Error('challenge '+r0.status);
+  const c=await r0.json();
+  const zeros='0'.repeat(c.zeros||4);
+  const pre=enc.encode(c.salt+':');
+  let nonce=0,h='';
+  for(;;){
+    const nb=enc.encode(String(nonce));
+    const buf=new Uint8Array(pre.length+nb.length);
+    buf.set(pre);buf.set(nb,pre.length);
+    h=_tkHex(await crypto.subtle.digest('SHA-256',buf));
+    if(h.indexOf(zeros)===0)break;
+    nonce++;
+  }
+  const r1=await fetch(API_BASE+'/ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,nonce:String(nonce)})});
+  if(!r1.ok)throw new Error('ticket '+r1.status);
+  const j=await r1.json();
+  _TK_S.id=j.ticket||'';_TK_S.exp=Number(j.exp)||0;
+  return _TK_S.id;
+}
 async function _tkSolve(){
   if(_TK_S.p)return _TK_S.p;
   _TK_S.p=(async()=>{
-    const enc=new TextEncoder();
-    const r0=await fetch(API_BASE+'/ticket/challenge',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-    if(!r0.ok)throw new Error('challenge '+r0.status);
-    const c=await r0.json();
-    const zeros='0'.repeat(c.zeros||4);
-    const pre=enc.encode(c.salt+':');
-    let nonce=0,h='';
-    for(;;){
-      const nb=enc.encode(String(nonce));
-      const buf=new Uint8Array(pre.length+nb.length);
-      buf.set(pre);buf.set(nb,pre.length);
-      h=_tkHex(await crypto.subtle.digest('SHA-256',buf));
-      if(h.indexOf(zeros)===0)break;
-      nonce++;
+    let lastErr=null;
+    for(let i=0;i<3;i++){
+      try{ return await _tkSolveOnce(); }
+      catch(e){
+        lastErr=e;
+        _TK_S.id=''; _TK_S.exp=0;
+        if(i<2)await new Promise(r=>setTimeout(r,250*(i+1)));
+      }
     }
-    const r1=await fetch(API_BASE+'/ticket',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,nonce:String(nonce)})});
-    if(!r1.ok)throw new Error('ticket '+r1.status);
-    const j=await r1.json();
-    _TK_S.id=j.ticket||'';_TK_S.exp=Number(j.exp)||0;
-    return _TK_S.id;
+    throw lastErr;
   })();
   try{return await _TK_S.p;}finally{_TK_S.p=null;}
 }
