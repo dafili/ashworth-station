@@ -1145,19 +1145,42 @@ function buildClinicScene(ctx) {
     cap.position.set(c.x, 1.09, c.z); world.add(cap);
   });
 
-  /* 西墙两处入口门洞：补门楣（封住墙顶 3.0 与门洞之间的落差，读作真正的门而不再是整墙高的豁口）
-     + 细门框立柱。纯视觉，不改碰撞（门洞本来就能走）。 */
-  (function () {
-    var headM = wallMat(3, wallH);
-    [[-1.2, 0.6], [11.6, 13.2]].forEach(function (g) {
-      var zc = (g[0] + g[1]) / 2, zw = g[1] - g[0];
-      var head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.94, zw + 0.02), headM);
-      head.position.set(-7.4, wallH - 0.48, zc); world.add(head);
-      box(0.12, 2.06, 0.1, M.darkSteel, -7.4, 1.03, g[0]);   /* 门框柱（北） */
-      box(0.12, 2.06, 0.1, M.darkSteel, -7.4, 1.03, g[1]);   /* 门框柱（南） */
-      box(0.12, 0.09, zw, M.darkSteel, -7.4, 2.06, zc);      /* 门框横梁 */
-    });
-  })();
+  /* 全图门洞统一处理（纯视觉，碰撞不动，门洞本来就能走）：
+     ① 净高统一 2.6m（原来西墙 2.06m 比 brute 还矮）；
+     ② 门楣贴图按「门洞长度换算 repeat.x + 竖向 2.6/3.0 取相位」生成，纵向采样带与两侧墙面同一条，
+        不再出现原来 0.94m 高的补丁贴图与墙面比例/相位都对不上的问题；
+     ③ 门框柱收在洞口内侧，门洞四周读作一樘真正的门。 */
+  var DOOR_H = 2.6;
+  function doorLintelMat(len) {
+    var rx = Math.max(1, Math.ceil(len / 3));
+    var t = rTex(T.wall, rx, 0.4 / wallH);
+    t.offset.set(0, DOOR_H / wallH);
+    return nrm(std({ map: t, color: 0xc6d0ca, roughness: .95 }), .32);
+  }
+  /* axis 'z'：墙沿 z 展开（厚 thick，门在 x=at、z∈[a0,a1]）；axis 'x'：墙沿 x 展开（门在 z=at） */
+  function doorGap(axis, at, a0, a1, thick) {
+    var len = a1 - a0, mid = (a0 + a1) / 2, j = 0.05;
+    if (axis === 'z') {
+      box(thick, 0.4, len + 0.004, doorLintelMat(len), at, DOOR_H + 0.2, mid);   /* 门楣 */
+      box(thick + 0.04, 0.07, len + 0.04, capM, at, wallH + 0.035, mid);         /* 墙顶压条补段 */
+      box(0.14, DOOR_H, 0.10, M.darkSteel, at, DOOR_H / 2, a0 + j);              /* 门框柱 */
+      box(0.14, DOOR_H, 0.10, M.darkSteel, at, DOOR_H / 2, a1 - j);
+      box(0.14, 0.10, len - 0.2, M.darkSteel, at, DOOR_H - 0.05, mid);           /* 门楣下横梁 */
+    } else {
+      box(len + 0.004, 0.4, thick, doorLintelMat(len), mid, DOOR_H + 0.2, at);
+      box(len + 0.04, 0.07, thick + 0.04, capM, mid, wallH + 0.035, at);
+      box(0.10, DOOR_H, 0.14, M.darkSteel, a0 + j, DOOR_H / 2, at);
+      box(0.10, DOOR_H, 0.14, M.darkSteel, a1 - j, DOOR_H / 2, at);
+      box(len - 0.2, 0.10, 0.14, M.darkSteel, mid, DOOR_H - 0.05, at);
+    }
+  }
+  doorGap('z', -7.4, -1.2, 0.6, 0.4);     /* 西墙北门（走廊西端） */
+  doorGap('z', -7.4, 11.6, 13.2, 0.4);    /* 西墙南门（病房西端） */
+  doorGap('z', 2.8, -9.6, -8.0, 0.4);     /* 走廊隔墙 · 手术室门 */
+  doorGap('z', 2.8, 2.0, 3.6, 0.4);       /* 走廊隔墙 · 检查室门 */
+  doorGap('z', 2.8, 10.0, 11.6, 0.4);     /* 走廊隔墙 · 病房门 */
+  doorGap('x', 5.1, 4.0, 5.6, 0.4);       /* 病房北墙门 */
+  doorGap('x', -16.7, -12.8, -11.2, 0.6); /* 北墙 · 救护车通道门 */
 
   /* 合成贴图：灯晕（sprite 用）+ 主走廊地面（基础地面 + 湿亮水膜 + 暗渍，3100x4360 比例 0.6mm/px） */
   function texClGlowSprite() {
@@ -1596,27 +1619,40 @@ function buildClinicScene(ctx) {
     /* double door in the north wall gap x -2.0..2.0, z=-16.4 (wall is -17..-16.4); leaves sit at z=-16.55 */
     var doorM = nrm(std({ map: T.door, color: 0xaab8b0, roughness: .8, metalness: .1 }), .25);
     var frameM = M.darkSteel;
-    /* frame posts + head */
-    box(0.12, 2.5, 0.5, frameM, -2.02, 1.25, -16.55);
-    box(0.12, 2.5, 0.5, frameM, 2.02, 1.25, -16.55);
-    box(4.16, 0.14, 0.5, frameM, 0, 2.56, -16.55);
-    /* two leaves, slightly open (7°) */
+    /* 门洞 x -2..2、墙厚 0.6、净高 2.6：门楣与其它门洞同一套贴图规则，两侧用固定玻璃扇封口
+       （原来两扇 0.9m 门叶只盖住中间 1.84m，两侧各 ~1.08m 是透空的黑洞，门上沿也是空的） */
+    box(4.0, 0.4, 0.6, doorLintelMat(4.0), 0, DOOR_H + 0.2, -16.7);   /* 门楣 */
+    box(4.04, 0.07, 0.64, capM, 0, wallH + 0.035, -16.7);             /* 墙顶压条 */
+    box(0.14, 2.6, 0.62, frameM, -1.95, 1.3, -16.7);                  /* 门框立柱 */
+    box(0.14, 2.6, 0.62, frameM, 1.95, 1.3, -16.7);
+    box(3.76, 0.10, 0.62, frameM, 0, 2.55, -16.7);                    /* 门楣下横梁 */
+    /* 中挺 + 两扇活动门叶 */
+    box(0.06, 2.50, 0.12, frameM, -0.98, 1.25, -16.66);
+    box(0.06, 2.50, 0.12, frameM, 0.98, 1.25, -16.66);
     function leaf(sign) {
-      var lf = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.45, 0.07), doorM);
-      lf.position.set(sign * 0.47, 1.23, -16.55 + sign * 0.06);
-      lf.rotation.y = sign * 0.12; world.add(lf); addHit(lf);
+      var lf = new THREE.Mesh(new THREE.BoxGeometry(0.93, 2.50, 0.07), doorM);
+      lf.position.set(sign * 0.485, 1.25, -16.62);
+      lf.rotation.y = sign * 0.06; world.add(lf); addHit(lf);
       return lf;
     }
     leaf(-1); leaf(1);
-    /* door glass slit above (transom) with green tube behind */
-    box(3.2, 0.34, 0.05, M.glass, 0, 2.86, -16.5);
-    /* EXIT sign + green fluorescent above the door (reference: greenish fluorescent fixture over double door) */
-    var exitSign = plane(0.9, 0.34, bas({ map: T.exit, transparent: true }), 0, 2.74, -16.42, 0, 0, 0);
-    var exitGlow = plane(2.4, 2.0, glowMat(0x9fe8c2, .30), 0, 2.74, -16.40, 0, 0, 0);
+    /* 两侧固定玻璃扇（贴地 0.12 踢脚 + 1.0m 横撑），把原来两侧的透空洞封上 */
+    var sideGlass = std({ color: 0x22322d, roughness: .45, metalness: .15, emissive: 0x081210, emissiveIntensity: 1 });
+    [-1, 1].forEach(function (s) {
+      box(0.87, 2.50, 0.05, sideGlass, s * 1.445, 1.25, -16.66);
+      box(0.87, 0.08, 0.06, frameM, s * 1.445, 1.02, -16.66);
+      box(0.87, 0.12, 0.06, frameM, s * 1.445, 0.12, -16.66);
+    });
+    /* EXIT sign + green fluorescent above the door（现在是贴在实心门楣面上，不再悬在空洞里） */
+    var exitSign = plane(0.8, 0.30, bas({ map: T.exit, transparent: true }), 0, 2.82, -16.39, 0, 0, 0);
+    var exitGlow = plane(1.6, 0.9, glowMat(0x9fe8c2, .24), 0, 2.80, -16.38, 0, 0, 0);
     var flick = fixture(0, 2.85, -15.7, 0xa6f0c8, 13, 13, true);
     var tubeM = bas({ color: 0xa6f0c8 });
-    box(1.9, 0.06, 0.09, tubeM, 0, 2.62, -15.9);            /* the green tube over the door */
-    box(2.05, 0.09, 0.16, M.darkSteel, 0, 2.68, -15.9);
+    /* 两根短灯管分列 EXIT 牌两侧（原来一根 1.9m 长管挂在牌子正前方，把牌子遮了一半） */
+    [-1, 1].forEach(function (s) {
+      box(0.85, 0.06, 0.09, tubeM, s * 1.22, 2.62, -15.9);
+      box(0.95, 0.09, 0.16, M.darkSteel, s * 1.22, 2.68, -15.9);
+    });
     var tubeHalo = plane(3.4, 1.8, glowMat(0x9fe8c2, .3), 0, 2.6, -15.9, Math.PI / 2, 0, 0);
     spill(0, -14.2, 6.0, 5.0, 0x8fe0bc, .16);
     CL_FX.flick.push({ mat: tubeM, base: tubeM.color.clone(), k: 1, t: rand(.3, 3), amp: .5, fix: flick, halo: tubeHalo.material, haloBase: 0.3 });
