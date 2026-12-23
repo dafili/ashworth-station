@@ -1267,7 +1267,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261223-9f08d3c6';
+const DEMO_VER='build 20261224-99d624ef';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5902,16 +5902,86 @@ const DM_CFG=BRIDGE.dm||{killsToWin:15,timeLimit:180,respawn:3,protect:1.5,snapH
 const DM={on:DM_MODE,phase:'lobby',mid:0,timeLeft:0,limit:DM_CFG.killsToWin||15,
   scores:{},deaths:{},feed:[],dead:false,respawnAt:0,protectUntil:0,winner:null,
   startedAt:0,lastKill:0,hasStarted:false};
-/* 出生点：按地图给 8 个，尽量避开掩体与彼此视线；yaw 朝地图中心。 */
+/* 出生点：只给两张特意调过的图手写固定表；其余图（诊所/后院/仓库…）现算：
+   在玩家可走范围里铺 1 m 网格，从出生点做 BFS 找出「真走得到」的格子，再用最远点采样
+   挑 8 个互相散开的点。以前是绕出生点画 6 m 圆环 —— 诊所这种出生点贴着外墙的地图，
+   一半点位被夹进外墙里，重生后直接卡死；同理楼梯井这种四面围墙的格子也因为不可达被排除。 */
+var _dmPtKey='',_dmPtPts=null;
+function dmFree(x,z,r){
+  const c=MAP.clampPlayer(x,z,r||0.6);
+  return Math.abs(c.x-x)<1e-3&&Math.abs(c.z-z)<1e-3;
+}
 function dmSpawnPoints(){
-  if(MAP.id==='shipment'){
-    return [[0,20.5],[0,-20.5],[-12,20.5],[12,20.5],[-12,-20.5],[12,-20.5],[-20.5,0],[20.5,0]];
+  const key=MAP.id+'|'+MAP.sha;
+  if(_dmPtPts&&_dmPtKey===key)return _dmPtPts;
+  const N=8, step=1.0, pad=0.7, b=MAP.bounds, sp=MAP.playerSpawn();
+  const cols=Math.max(4,Math.floor((b.maxX-b.minX-2*pad)/step));
+  const rows=Math.max(4,Math.floor((b.maxZ-b.minZ-2*pad)/step));
+  const dx=(b.maxX-b.minX-2*pad)/cols, dz=(b.maxZ-b.minZ-2*pad)/rows;
+  const cellX=function(i){return b.minX+pad+(i+0.5)*dx;};
+  const cellZ=function(j){return b.minZ+pad+(j+0.5)*dz;};
+  const at=function(i,j){return j*cols+i;};
+  const free=new Uint8Array(cols*rows);
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)free[at(i,j)]=dmFree(cellX(i),cellZ(j),0.6)?1:0;
+  /* 出生点所在格——万一它不可站立，取最近的自由格 */
+  let si=Math.max(0,Math.min(cols-1,Math.floor((sp.x-(b.minX+pad))/dx)));
+  let sj=Math.max(0,Math.min(rows-1,Math.floor((sp.z-(b.minZ+pad))/dz)));
+  if(!free[at(si,sj)]){let best=-1,bd=1e18;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+      if(!free[at(i,j)])continue;
+      const ddx=cellX(i)-sp.x, ddz=cellZ(j)-sp.z, d=ddx*ddx+ddz*ddz;
+      if(d<bd){bd=d;best=at(i,j);}
+    }
+    if(best<0){_dmPtKey=key;_dmPtPts=[[sp.x,sp.z]];return _dmPtPts;}
+    si=best%cols;sj=Math.floor(best/cols);
   }
-  if(MAP.id==='ashworth-station'){
-    return [[0,34],[1.2,24],[-1.2,14],[1.2,4],[-1.2,-6],[1.2,-16],[-1.2,-26],[0,-34]];
+  /* 4 邻 BFS：只留下连通到出生点的格子（墙外、封死房间、楼梯井底部一律出局） */
+  const seen=new Uint8Array(cols*rows), q=[at(si,sj)], cells=[];
+  seen[q[0]]=1;
+  while(q.length){
+    const c=q.pop(), ci=c%cols, cj=(c-ci)/cols;
+    cells.push({x:cellX(ci),z:cellZ(cj)});
+    const nb=[[ci+1,cj],[ci-1,cj],[ci,cj+1],[ci,cj-1]];
+    for(let k=0;k<4;k++){
+      const ni=nb[k][0], nj=nb[k][1];
+      if(ni<0||nj<0||ni>=cols||nj>=rows)continue;
+      const nc=at(ni,nj);
+      if(seen[nc]||!free[nc])continue;
+      seen[nc]=1;q.push(nc);
+    }
   }
-  const s=MAP.playerSpawn(), r=6;
-  return [[s.x,s.z],[s.x+r,s.z],[s.x-r,s.z],[s.x,s.z+r],[s.x,s.z-r],[s.x+r,s.z+r],[s.x-r,s.z-r],[s.x+r,s.z-r]];
+  const d2=function(x,z,p){return (x-p[0])*(x-p[0])+(z-p[1])*(z-p[1]);};
+  let hand=[];
+  if(MAP.id==='shipment')hand=[[0,20.5],[0,-20.5],[-12,20.5],[12,20.5],[-12,-20.5],[12,-20.5],[-20.5,0],[20.5,0]];
+  else if(MAP.id==='ashworth-station')hand=[[0,34],[1.2,24],[-1.2,14],[1.2,4],[-1.2,-6],[1.2,-16],[-1.2,-26],[0,-34]];
+  const pts=[];
+  for(let i=0;i<hand.length&&pts.length<N;i++){
+    const p=hand[i];
+    if(!dmFree(p[0],p[1],0.6))continue;
+    let near=false;
+    for(const c of cells){if(d2(c.x,c.z,p)<=2.25){near=true;break;}}
+    if(near)pts.push([p[0],p[1]]);
+  }
+  if(pts.length<N&&cells.length){
+    if(!pts.length){
+      let far=cells[0],fd=-1;
+      for(const c of cells){const d=d2(c.x,c.z,[sp.x,sp.z]);if(d>fd){fd=d;far=c;}}
+      pts.push([far.x,far.z]);
+    }
+    while(pts.length<N){
+      let best=null,bd=-1;
+      for(const c of cells){
+        let md=1e18;
+        for(const p of pts)md=Math.min(md,d2(c.x,c.z,p));
+        if(md>bd){bd=md;best=c;}
+      }
+      if(!best||bd<0.25)break;
+      pts.push([best.x,best.z]);
+    }
+  }
+  if(!pts.length)pts.push([sp.x,sp.z]);
+  _dmPtKey=key;_dmPtPts=pts;
+  return pts;
 }
 function dmSpawnPoint(slot){
   const pts=dmSpawnPoints();
@@ -8187,6 +8257,23 @@ function netUpdateAvatars(dt){
     if(id===Net.pid)continue;
     const p=NETRP[id];const a=netEnsureAvatar(id);
     a.g.visible=!!p.alive;
+    /* 死斗名牌抗穿墙：只有真看得见这个人才显示头顶名牌，否则等于隔墙报点。
+       名片刻意用了 depthTest:false（防止被自己身体挡住），代价就是会穿透墙体，
+       所以遮挡判定只能在这里做：每 100 ms 从相机向名牌打一条射线，命中墙就藏起来。
+       合作模式不拦——队友名牌穿墙本来就是想要的。 */
+    if(a.spr){
+      if(DM.on){
+        const tn=performance.now();
+        if(!a.tagT||tn-a.tagT>100){
+          a.tagT=tn;
+          const sy=(a.g.position.y||0)+(a.gltf?2.08:2.22);
+          const tdx=a.g.position.x-camera.position.x, tdy=sy-camera.position.y, tdz=a.g.position.z-camera.position.z;
+          const tdist=Math.sqrt(tdx*tdx+tdy*tdy+tdz*tdz);
+          a.tagShow=(tdist<=22)&&dmTagSeen(a.g.position.x,a.g.position.z,sy);
+        }
+        a.spr.visible=a.tagShow!==false;
+      } else if(a.spr.visible!==true){a.spr.visible=true;}
+    }
     const tx=p.x||0,ty=(p.jy||0),tz=p.z||0;
     if(!a.init){a.init=true;a.g.position.set(tx,ty,tz);a.lx=tx;a.lz=tz;}
     const k=Math.min(1,dt*14);
@@ -8302,9 +8389,22 @@ function netSpawnSelf(){
     return;
   }
   /* 合作也用「房主下发的座位号」而不是本地名单下标：两边名单顺序不同时不会再重叠。 */
-  const ox=(slot-1.5)*1.2;
-  const sp=MAP.playerSpawn();
-  player.pos.set(ox,EYE,sp.z);player.y=MAP.floorY(ox,sp.z)||0;player.vy=0;player.onGround=true;
+  const sp2=coopSpawnPoint(slot);
+  player.pos.set(sp2.x,EYE,sp2.z);player.y=sp2.y||0;player.vy=0;player.onGround=true;
+}
+/* 合作出生点：在出生点周围挑「站得住」的偏移，座位号决定拿第几个（各端算出来一致）。
+   以前是把座位偏移直接当世界 x 用（(slot-1.5)*1.2）—— 站台出生点刚好在 x=0 才没露馅，
+   诊所出生点在西侧车道，这样一算前排座位直接落进楼梯井，四面围墙，走不出来。 */
+var _coopOffs=[[0,0],[1.3,0],[-1.3,0],[0,1.4],[0,-1.4],[2.6,0],[-2.6,0],[0,2.8],[0,-2.8],[1.3,1.4],[-1.3,1.4],[1.3,-1.4],[-1.3,-1.4]];
+function coopSpawnPoint(slot){
+  const sp=MAP.playerSpawn(), out=[];
+  for(let i=0;i<_coopOffs.length;i++){
+    const x=sp.x+_coopOffs[i][0], z=sp.z+_coopOffs[i][1];
+    const c=MAP.clampPlayer(x,z,0.55);
+    if(Math.abs(c.x-x)<1e-3&&Math.abs(c.z-z)<1e-3)out.push({x:c.x,z:c.z,y:MAP.floorY(c.x,c.z)||0});
+  }
+  if(!out.length)return {x:sp.x,z:sp.z,y:sp.y||0};
+  return out[(Math.max(0,slot|0))%out.length];
 }
 function netGameStart(){
   if(DM.on)return;                 /* 死斗只由 ctl(dmstart) 进入 */
@@ -8374,6 +8474,25 @@ function dmNearestTarget(selfId){
     if(d2<bd){bd=d2;best=id;}
   }
   return best?{id:best,d:Math.sqrt(bd)}:null;
+}
+const _tagRc=new THREE.Raycaster();
+const _tagO=new THREE.Vector3(),_tagD=new THREE.Vector3();
+/* 名牌遮挡判定：从相机向目标头顶/低处各打一条射线，任一条命中障碍就代表看不见这个人，
+   名牌就藏起来，否则等于隔墙报点。为什么打两处：只看头顶，射线会越过矮墙/车体顶面，
+   墙后的人明明只有头顶以上露着（或蹲着）却显示名牌，等于把位置报给狙击手。
+   hitTargets 里既有 Mesh 也有 Group，必须递归（recursive=true）才能打到 Group 内的墙体，
+   否则整堵墙直接穿透、名牌照样穿墙可见。此判定只服务名牌显示，不参与 bot 开火逻辑。 */
+function dmTagSeen(px,pz,py){
+  try{
+    for(let i=0;i<2;i++){
+      const ty=i===0?py:0.9;              /* 0=头高（名牌所在），1=低处身体（蹲/矮墙后） */
+      _tagO.copy(camera.position);_tagD.set(px-_tagO.x,ty-_tagO.y,pz-_tagO.z);
+      const dist=_tagD.length();if(dist<0.4)return true;_tagD.multiplyScalar(1/dist);
+      _tagRc.set(_tagO,_tagD);_tagRc.far=dist-0.3;
+      if(_tagRc.intersectObjects(hitTargets,true).length)return false;
+    }
+    return true;
+  }catch(e){return true;}   /* 判不了就显示，别把队友名牌整片吞掉 */
 }
 const _botRc=new THREE.Raycaster();
 const _botO=new THREE.Vector3(),_botD=new THREE.Vector3();
@@ -8787,9 +8906,9 @@ function netLeaveRoom(){
 
 /* ---------- 调试探针：默认关，URL 带 ?probe=1 才挂（不参与玩法逻辑） ---------- */
 if(new URLSearchParams(location.search).get('probe')==='1'){
-  window.__awmp={Net:Net,NETRP:NETRP,DM:DM,avatars:function(){return Net.avatars;},player:player,camera:camera,scene:scene,renderer:renderer,
+    window.__awmp={Net:Net,NETRP:NETRP,DM:DM,avatars:function(){return Net.avatars;},player:player,camera:camera,scene:scene,renderer:renderer,THREE:THREE,
     netEnsureAvatar:function(id){return netEnsureAvatar(id);},setState:function(s){gameState=s;},getState:function(){return gameState;},netApplySnap:netApplySnap,
-    dmDamage:dmDamage,dmKill:dmKill,dmHostStart:dmHostStart,dmEnd:dmEnd,netSpawnSelf:netSpawnSelf,dmSpawnPoint:dmSpawnPoint,fire:fire};
+    dmDamage:dmDamage,dmKill:dmKill,dmHostStart:dmHostStart,dmEnd:dmEnd,netSpawnSelf:netSpawnSelf,netUpdateAvatars:netUpdateAvatars,dmSpawnPoint:dmSpawnPoint,dmSpawnPoints:dmSpawnPoints,dmFree:dmFree,dmHasLOS:dmHasLOS,dmTagSeen:dmTagSeen,coopSpawnPoint:coopSpawnPoint,map:function(){return MAP;},hitTargets:function(){return hitTargets;},fire:fire};
   window.__avFire=function(id){var a=Net.avatars[id];if(a&&a.gun){a.forceFire=true;a.flashT=0.085;a.recoilT=0.13;if(a.flashMat)a.flashMat.opacity=1;return 'ok';}return 'no';};
   window.__voice={Voice:Voice,start:vStart,stop:vStop,play:vPlay,ind:vInd};
   window.__net=Net;window.__netrp=NETRP;window.__ensureMqtt=ensureMqtt;
