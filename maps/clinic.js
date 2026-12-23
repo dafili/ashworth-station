@@ -539,12 +539,6 @@ function clText(x, s, px, py, size, color, align, bold) {
   x.save(); x.fillStyle = color; x.font = (bold ? 'bold ' : '') + size + 'px sans-serif';
   x.textAlign = align || 'center'; x.textBaseline = 'middle'; x.fillText(s, px, py); x.restore();
 }
-function clGrad(x, x0, y0, x1, y1, stops) {
-  var g = x.createLinearGradient(x0, y0, x1, y1), i;
-  for (i = 0; i < stops.length; i++) g.addColorStop(stops[i][0], stops[i][1]);
-  return g;
-}
-
 /* ---- 1) 室外车道：潮湿沥青 ---- */
 function texClAsphalt() {
   var W = 512, H = 512, c = cvs(W, H), x = c.getContext('2d'), i, k;
@@ -826,17 +820,6 @@ function texClSheet() {
   g.addColorStop(0, 'rgba(40,46,42,0.28)'); g.addColorStop(.2, 'rgba(40,46,42,0)');
   g.addColorStop(.8, 'rgba(40,46,42,0)'); g.addColorStop(1, 'rgba(30,36,32,0.42)');
   x.fillStyle = g; x.fillRect(0, 0, W, H);
-  clNoise(x, W, H, 10);
-  return c;
-}
-/* ---- 14) 门牌 ---- */
-function texClSign(label, sub, bg) {
-  var W = 256, H = 96, c = cvs(W, H), x = c.getContext('2d'), i;
-  x.fillStyle = bg || '#2a3a36'; x.fillRect(0, 0, W, H);
-  x.strokeStyle = 'rgba(190,210,200,0.6)'; x.lineWidth = 3; x.strokeRect(4, 4, W - 8, H - 8);
-  clText(x, label, W / 2, H * 0.42, 30, '#d8e2d8', 'center', true);
-  if (sub) clText(x, sub, W / 2, H * 0.76, 16, '#9fb2a6', 'center', false);
-  for (i = 0; i < 8; i++) clBlot(x, rand(0, W), rand(0, H), rand(6, 20), '#1c2622', rand(.12, .3), 6);
   clNoise(x, W, H, 10);
   return c;
 }

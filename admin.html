@@ -43,14 +43,11 @@
   .card2{background:#0c1016;border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
   .card2 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
   .card2 .hd b{font-size:14px}
-  .swatch{width:100%;height:34px;border:1px solid var(--line);border-radius:8px;padding:0;background:none}
   .cols2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   pre{background:#0a0d12;border:1px solid var(--line);border-radius:10px;padding:14px;max-height:340px;overflow:auto;font-family:var(--mono);font-size:12px;color:#a9d8b8;white-space:pre-wrap;word-break:break-all}
   .bad{color:var(--bad)!important;border-color:var(--bad)!important}
   .changed{color:var(--warn)}
   .bar{position:sticky;bottom:0;background:linear-gradient(#0e111600,#0e1116e6 30%,#0e1116);padding:14px 0 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .diff{font-family:var(--mono);font-size:12px;color:var(--warn);max-height:150px;overflow:auto;margin:0}
-  .pill{font-size:11px;color:#04140a;background:var(--acc);border-radius:10px;padding:1px 8px;margin-left:6px}
   .muted{color:var(--dim)}
 </style>
 </head>
@@ -222,12 +219,6 @@ function boolRow(path,label){
     <select data-path="${path}" data-cast="bool"><option value="true" ${v?'selected':''}>开</option><option value="false" ${!v?'selected':''}>关</option></select>
     <span class="u"></span></div>`;
 }
-function colorRow(path,label){
-  return `<div class="row"><label>${label}</label>
-    <input type="color" data-path="${path}" data-cast="str" value="${gv(path)}" style="padding:2px;height:34px">
-    <span class="u" style="font-family:var(--mono)">${gv(path)}</span></div>`;
-}
-
 /* ===== 各面板 ===== */
 function pNet(){
   let h=`<div class="grp"><h2>联机（MQTT 实时对战）</h2>`;

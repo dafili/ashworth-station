@@ -160,17 +160,6 @@
     if(sub){x.fillStyle='#c8cdd2';x.font='bold 22px sans-serif';x.fillText(sub,W/2,H-20);}
     return c;
   }
-  function texGsWetSign(){
-    const W=256,H=256,c=cvs(W,H),x=c.getContext('2d');
-    x.fillStyle='#f0c419';x.fillRect(0,0,W,H);
-    x.fillStyle='#141414';x.beginPath();x.moveTo(W/2,30);x.lineTo(W-30,H-34);x.lineTo(30,H-34);x.closePath();x.fill();
-    x.fillStyle='#f0c419';x.beginPath();x.moveTo(W/2,54);x.lineTo(W-52,H-52);x.lineTo(52,H-52);x.closePath();x.fill();
-    x.fillStyle='#141414';x.textAlign='center';x.textBaseline='middle';x.font='bold 30px sans-serif';
-    x.fillText('!',W/2,H/2+6);
-    x.fillStyle='rgba(30,32,36,0.4)';for(let i=0;i<18;i++) splotch(x,rand(0,W),rand(0,H),rand(4,14),'#3a4048',rand(.1,.3),5);
-    noiseOverlay(x,W,H,6);
-    return c;
-  }
   /* 径向光晕（灯箱/招牌背光，加性混合用） */
   function texGsGlow(){
     const W=128,H=128,c=cvs(W,H),x=c.getContext('2d');
