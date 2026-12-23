@@ -1255,7 +1255,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261223-f28ecea3';
+const DEMO_VER='build 20261223-a204bb72';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1276,6 +1276,8 @@ Object.assign(__I18N_DICT,{"丧尸样式": "Zombie style", "经典尸群": "Clas
 Object.assign(__I18N_DICT,{"雨夜加油站": "Rainy Night Gas Station", "守住加油站": "Hold the gas station", "雨里涌上来了": "They're coming out of the rain", "守好加油站": "Guard the gas station", "加油棚还亮着，喘口气。": "The canopy lights are still on — take a breath.", "操作被中断，雨还在下。": "Session interrupted — the rain keeps falling.", "加油站安全": "Gas station secured", "最后一波退了，棚灯还亮着，加油站还在你手里。": "The last wave is over. The canopy lights are still on, and the station is still yours.", "加油站失守": "Gas station lost", "失去加油站": "Gas station lost", "它们从雨里围上来，比你清剿得还快。": "They close in through the rain faster than you can clear them."});
 Object.assign(__I18N_DICT,{"冰封物流仓库": "Frozen Warehouse", "守住冷库": "Hold the cold store", "冷库里涌上来了": "They're coming out of the cold aisles", "守好冷库": "Guard the cold store", "冷库还守得住，喘口气。": "The cold store still holds — take a breath.", "操作被中断，冷库里还在等你。": "Session interrupted — the cold store is still waiting.", "冷库安全": "Cold store secured", "最后一波退了，灯还亮着，冷库还在你手里。": "The last wave is over. The lamps are still on, and the cold store is still yours.", "冷库失守": "Cold store lost", "失去冷库": "Cold store lost", "它们从货架通道里涌上来，比你清剿得还快。": "They pour up the racking aisles faster than you can clear them.", "冰封物流仓库：高位货架排成十字主通道，托盘垛与冷柜岛当掩体，顶部冷白灯架照出冰面反光——三面来怪的寒夜清场。": "Frozen Warehouse: high-bay racks cut crossing aisles, pallet stacks and freezer islands give cover, and cold-white lamps above glint off the ice — a freezing night fight from three sides."});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停": "WASD move · Mouse aim · LMB fire · R reload · ESC pause", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火": "Mobile: drag left half to move · drag right half to look · tap to fire", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
+Object.assign(__I18N_DICT,{"沼泽渔村废码头：高脚屋、摊位和长栈道围着浅水泥滩，骨图腾小岛立在东侧水汊边，深水封住东岸——夜雾里的守点战。": "Swamp fishing village pier: stilt houses, stalls and a long boardwalk ring the shallow flats, a bone-totem islet sits by the eastern inlet, deep water seals the east bank — hold out in the misty night."});
+Object.assign(__I18N_DICT,{"沼泽码头": "Swamp pier", "守住码头": "Hold the pier", "守好码头": "Guard the pier", "码头还守得住，喘口气。": "The pier still holds — take a breath.", "操作被中断，码头在等你。": "Session interrupted — the pier is still waiting.", "码头安全": "Pier secured", "码头失守": "Pier lost", "失去码头": "Pier lost", "最后一波退了，码头还在你手里。": "The last wave is over. The pier is still yours.", "它们从四面围上来，比你清剿得还快。": "They close in from every side faster than you can clear them."});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
   [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
@@ -1867,7 +1869,7 @@ const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))))) ;
+const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (MAP.id === 'mire' ? '沼泽码头' : (OPEN_LOT ? '开阔场地' : (MAP.name || '')))))))))) ;
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
@@ -1910,6 +1912,11 @@ const WORDS = IS_STATION ? {
   pauseKick:'废弃诊所', pauseSub:'诊室还守得住，喘口气。', suspendSub:'操作被中断，走廊的灯还亮着。',
   winKick:'诊所安全', winTitle:'守住了', winSub:'最后一波退了，雾还没散，诊所还在你手里。',
   loseKick:'诊所失守', loseTitle:'失去诊所', loseSub:'它们从走廊和车道两头压上来，比你清剿得还快。'
+} : (MAP.id === 'mire') ? {
+  defend:'守住码头', wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好码头',
+  pauseKick:'沼泽码头', pauseSub:'码头还守得住，喘口气。', suspendSub:'操作被中断，码头在等你。',
+  winKick:'码头安全', winTitle:'守住了', winSub:'最后一波退了，码头还在你手里。',
+  loseKick:'码头失守', loseTitle:'失去码头', loseSub:'它们从四面围上来，比你清剿得还快。'
 } : {
   defend:'守住货场', wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好货场',
   pauseKick:'开阔货场', pauseSub:'货场还守得住，喘口气。', suspendSub:'操作被中断，货场在等你。',
