@@ -1,7 +1,8 @@
 /* zombies/prisoner.js — 收容所囚犯尸群（Vinish Zombie Prisoner，CC-BY 4.0）
    开局选定后才由 index.html 动态注入（经典脚本，不用 fetch/import）。
    注册到 window.__ZOMBIE_MODULES__[id]：data 喂 preloadZombie / makeZombie。
-   底模：vinish.dev "Zombie Prisoner"（CC BY 4.0）；Crawl 取自同作者 A4 动画库（CC BY 4.0）。 */
+   底模：vinish.dev "Zombie Prisoner"（CC BY 4.0）；Crawl 由 Quaternius "Animated Zombie"
+   的 ZombieCrawl（CC-BY 3.0）重定向而来，贴地快爬，和 classic 尸群同一套动作。 */
 (function () {
   "use strict";
   var Z = (window.__ZOMBIE_MODULES__ = window.__ZOMBIE_MODULES__ || {});

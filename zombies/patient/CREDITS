@@ -20,5 +20,5 @@ Modifications for this pack (patient / "Ward nurse horde"):
 - Base model: "Zombie Nurse" by vinish.dev, CC BY 4.0.
 - Mesh simplified from 88,697 to 18,983 triangles; skin weights and 66-joint skeleton preserved.
 - Textures reduced from 9 to 4 base-color maps (skin, hair, jersey, weave); normal maps and eye texture removed; Eye material uses a solid base-color factor.
-- Added "Crawl" clip from "A4 Jumps and Climbing" by vinish.dev (https://vinish.dev/free-3d-models/animation-library), CC BY 4.0; retargeted by bone-name suffix onto the 66-joint skeleton (extra Jaw bone retained).
+- Replaced the "Crawl" clip with "ZombieCrawl" from "Animated Zombie" by Quaternius (https://quaternius.com/), CC-BY 3.0; retargeted onto the 66-joint skeleton, hips auto-grounded so the body crawls flat (the previous A4 kneeling crawl is gone).
 - Clip mapping: walker=Walk, runner=Run, crawler=Crawl, brute=Attack, conductor=Scream.
