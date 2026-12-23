@@ -1,0 +1,24 @@
+Credit lines for Zombies (CC BY 4.0). Copy the lines for the models you use.
+
+"Zombie Walker" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Woman" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Runner" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Crawler" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Brute" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Worker" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Nurse" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Soldier" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Office Worker" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Rotten Zombie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Bloated Zombie" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+"Zombie Prisoner" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0
+
+If you use the whole pack, one line is enough:
+"Zombies" by vinish.dev (https://vinish.dev/free-3d-models/zombies/), CC BY 4.0
+
+Modifications for this pack (prisoner / "Detention prisoner horde"):
+- Base model: "Zombie Prisoner" by vinish.dev, CC BY 4.0.
+- Mesh simplified from 74,313 to 19,054 triangles; skin weights and 66-joint skeleton preserved.
+- Textures reduced from 9 to 4 base-color maps (skin, eye, hair, weave); normal maps and belt leather texture removed; Belt material uses a solid base-color factor.
+- Replaced the "Crawl" clip with "ZombieCrawl" from "Animated Zombie" by Quaternius (https://quaternius.com/), CC-BY 3.0; retargeted onto the 66-joint skeleton, hips auto-grounded so the body crawls flat (the previous A4 kneeling crawl is gone).
+- Clip mapping: walker=Walk, runner=Run, crawler=Crawl, brute=Attack, conductor=Scream.
