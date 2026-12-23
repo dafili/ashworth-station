@@ -461,36 +461,8 @@ setTimeout(function(){try{document.body.classList.remove('booting');}catch(e){}}
 </script>
 <!-- 联机版 (mp.html)：不注册 Service Worker，避免旧单机缓存干扰联机资源 -->
 <style>
-/* 联机入口：挪到左上，避开右上角击杀数（#score）与触屏暂停钮（#pauseBtn），
-   配色/字距/直角与原 HUD 对齐（白体 + #d9a441 金）。 */
-.nl-openbtn{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left));z-index:99998;
-  padding:11px 16px 10px;border-radius:0;border:1px solid rgba(255,255,255,.2);
-  background:rgba(10,12,14,.62);color:#c4cad1;font-family:inherit;font-size:11.5px;font-weight:700;
-  letter-spacing:.24em;text-indent:.24em;line-height:1;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;transition:border-color .15s,color .15s}
-.nl-openbtn:hover,.nl-openbtn:focus-visible{border-color:#d9a441;color:#d9a441;outline:none}
-.nl-openbtn:active{transform:translateY(1px)}
-.netlobby{display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;
-  background:radial-gradient(ellipse at center,rgba(6,9,12,.82),rgba(0,0,0,.96));
-  font-family:inherit;color:#f2f4f7;overflow-y:auto;overscroll-behavior:contain;
-  padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
-    max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
-.netlobby .hidden{display:none!important}
-.nl-card{width:min(92vw,400px);margin:auto;background:#0b111c;border:1px solid rgba(255,255,255,.16);
-  padding:26px 26px 20px;box-shadow:0 18px 60px rgba(0,0,0,.75)}
-.nl-head{position:relative;margin-bottom:2px}
-.nl-title{font-size:21px;font-weight:700;letter-spacing:.1em;text-indent:.1em;line-height:1.15}
-.nl-sub{font-size:11.5px;color:#9aa1a9;letter-spacing:.14em;margin-top:8px}
-.nl-close{position:absolute;top:-12px;right:-14px;width:34px;height:34px;border:none;border-radius:0;
-  background:transparent;color:#7b828a;font-size:22px;line-height:1;cursor:pointer;padding:0}
-.nl-close:hover,.nl-close:focus-visible{color:#d9a441;outline:none}
 .nl-stat{min-height:16px;font-size:11.5px;letter-spacing:.08em;color:#9aa1a9;margin:10px 0 12px}
 .nl-stat.ok{color:#d9a441}.nl-stat.err{color:#ff7a68}
-.nl-label{display:block;font-size:11px;font-weight:700;letter-spacing:.22em;color:#9aa1a9;margin:12px 0 7px}
-.nl-input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:0;border:1px solid rgba(255,255,255,.18);
-  background:rgba(10,12,14,.62);color:#f2f4f7;font-family:inherit;font-size:14px;letter-spacing:.06em;outline:none}
-.nl-input::placeholder{color:#5e646b;letter-spacing:.1em}
-.nl-input:focus{border-color:#d9a441}
 .nl-code{letter-spacing:.24em;text-transform:uppercase;font-weight:700}
 .nl-btn{width:100%;margin-top:12px;padding:12px 10px;border-radius:0;border:1px solid rgba(255,255,255,.26);
   background:transparent;color:#f2f4f7;font-family:inherit;font-size:13px;font-weight:700;
@@ -498,14 +470,6 @@ setTimeout(function(){try{document.body.classList.remove('booting');}catch(e){}}
   -webkit-tap-highlight-color:transparent;transition:background .12s,color .12s,border-color .12s}
 .nl-btn:hover{background:rgba(255,255,255,.08);border-color:#f2f4f7}
 .nl-btn:active{transform:translateY(1px)}
-.nl-primary{background:#f2f4f7;border-color:#f2f4f7;color:#0b111c}
-.nl-primary:hover{background:#fff;border-color:#fff;color:#0b111c}
-.nl-or{position:relative;text-align:center;margin:18px 0 6px;font-size:10.5px;letter-spacing:.16em;color:#6f767e}
-.nl-or:before{content:"";position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(255,255,255,.12)}
-.nl-or span{position:relative;background:#0b111c;padding:0 12px}
-.nl-joinrow{display:flex;gap:10px;margin-top:8px}
-.nl-joinrow .nl-code{flex:1}
-.nl-joinrow .nl-btn{width:auto;margin-top:0;padding:11px 20px;letter-spacing:.2em;text-indent:.2em}
 .nl-roomhead{display:flex;align-items:center;gap:12px;margin:14px 0;padding-bottom:12px;
   border-bottom:1px solid rgba(255,255,255,.1)}
 .nl-roomlabel{font-size:11px;letter-spacing:.22em;color:#9aa1a9}
@@ -519,7 +483,6 @@ setTimeout(function(){try{document.body.classList.remove('booting');}catch(e){}}
 .nl-role{font-size:10.5px;letter-spacing:.18em;color:#9aa1a9}
 .nl-empty{font-size:11.5px;letter-spacing:.1em;color:#6f767e;padding:12px 2px}
 .nl-wait{margin-top:10px;font-size:12px;letter-spacing:.12em;color:#9aa1a9;text-align:center}
-.nl-foot{margin-top:16px;font-size:10.5px;letter-spacing:.08em;color:#61686f;line-height:1.7}
 /* ---- 对讲 PTT ---- */
 #pttBtn{position:fixed;z-index:24;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));
   width:86px;height:58px;border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;
@@ -6024,7 +5987,6 @@ if(COARSE){
     '<span><b>转身</b>调头</span><span><b>▲</b>跳跃</span>'+
     '<span><b>换弹</b>重新装填</span><span><b>II</b>限时暂停</span>';
 }
-const MENU_HTML=elPanel.innerHTML;
 
 function hudAmmo(){
   const w=weapons[curWeapon];
@@ -6927,8 +6889,7 @@ function setDiff(c){
   try{localStorage.setItem('ashworthDiff',c?'1':'0');}catch(e){}
   syncDiff();
 }
-/* quitToTitle() re-renders the panel from MENU_HTML, replacing these nodes, so
-   the chips must be repainted after every render and driven by delegation
+/* The chips must be repainted after every render and driven by delegation
    rather than by listeners bound to the originals. Native button clicks also
    cover keyboard activation without a second pointer-driven action. */
 function syncDiff(){
@@ -8359,7 +8320,6 @@ function netHostStart(){
    房主侧 AI 玩家：占用 NETRP 的座位、能被玩家射线命中、能移动/开火/被击杀/重生/计分。
    客户端通过快照 r[]（含坐标）+ mv/<botid> 看到它们，用与真人完全相同的 avatar 渲染。 */
 const BOTS={};                 // id -> true（集合；AI 状态直接挂在 NETRP[id] 上）
-function dmIsBot(id){return !!BOTS[id];}
 function dmHumanCount(){let n=0;for(const id in NETRP)if(!BOTS[id])n++;return n;}
 function dmClearBots(){
   for(const id in BOTS){delete NETRP[id];try{netDropAvatar(id);}catch(e){}delete BOTS[id];}
@@ -8756,7 +8716,7 @@ function nRefreshList(){
       (id===(Net.hostId||(Net.isHost?Net.pid:''))?'房主':'队员')+'</span></div>';
   }).join('');
 }
-function nHideLobby(){const l=nEl('netlobby');if(l)l.style.display='none';Net.inLobby=false;try{const S=window.__SETUP__;if(S&&S.close)S.close();}catch(e){}}
+function nHideLobby(){Net.inLobby=false;try{const S=window.__SETUP__;if(S&&S.close)S.close();}catch(e){}}
 function netLeaveRoom(){
   try{
     if(Net.mq){
@@ -8776,7 +8736,6 @@ function netLeaveRoom(){
 
 /* ---------- 事件接线 ---------- */
 (function netWire(){
-  const bind=function(id,fn){const e=nEl(id);if(e)e.addEventListener('click',fn);};
     window.addEventListener('beforeunload',function(){
     if(!netActive())return;
     try{
