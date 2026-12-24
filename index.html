@@ -570,9 +570,11 @@ window.__MODKIT_EMBED__ = {"config.json": {"$comment": "运行时配置：联机
     return {
       id: def.id,
       name: def.name || def.id,
+      nameEn: def.nameEn || null,
       skeleton: def.skeleton || 'humanoid-v1',
       defaultColor: _hexColor(def.defaultColor, 0x66ccff),
       model: { url: model.url || './vendor/survivor.glb', targetH: th },
+      preserveMaterials: (def.preserveMaterials === true) ? true : (Array.isArray(def.preserveMaterials) ? def.preserveMaterials.slice() : false),
       palette: {
         shirt: _hexColor(pal.shirt, 0x66ccff),
         skin:  _hexColor(pal.skin,  0xe8bd98),
@@ -1267,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261224-386df2f3';
+const DEMO_VER='build 20261224-05434d27';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -8034,6 +8036,8 @@ function netEnsureAvatar(id){
   const p=NETRP[id]||{};
   const teamCol=(p.color!=null?p.color:0x66ccff);   /* 队色：只染地环+名牌，保持阵营可读 */
   const ch=BRIDGE.charById(p.char);                  /* 角色 mod：可选，未装则 null（=旧行为） */
+  const pm=ch?ch.preserveMaterials:false;            /* 材质保留：true=全部保留原始 PBR；数组=按材质名白名单保留 */
+  const keepMat=(pm===true)?function(){return true;}:((Array.isArray(pm)&&pm.length)?function(m){return pm.indexOf(m.name)>=0;}:null);
   const pal=ch?BRIDGE.resolvePalette(ch):null;
   const shirtCol=pal?pal.shirt:teamCol;
   const skinCol =pal?pal.skin :0xe8bd98;
@@ -8052,7 +8056,7 @@ function netEnsureAvatar(id){
       clone.traverse(function(o){
         if(o.isMesh||o.isSkinnedMesh){
           o.frustumCulled=false;
-          const setMat=function(m){if(!m)return m;const c=m.clone();c.metalness=0;c.roughness=0.82;return c;};
+          const setMat=function(m){if(!m)return m;const c=m.clone();if(keepMat&&keepMat(m))return c;c.metalness=0;c.roughness=0.82;return c;};
           if(Array.isArray(o.material))o.material=o.material.map(setMat);
           else if(o.material)o.material=setMat(o.material);
         }
@@ -8063,6 +8067,7 @@ function netEnsureAvatar(id){
         const arr=Array.isArray(o.material)?o.material:[o.material];
         arr.forEach(function(m){
           if(!m)return;
+          if(keepMat&&keepMat(m))return;
           if(m.name==='Shirt'){m.color.setHex(shirtCol);shirtMatRef=m;}
           else if(m.name==='Skin'||m.name==='Body')m.color.setHex(skinCol);
           else if(m.name==='Pants'||m.name==='Trousers')m.color.setHex(pantsCol);
