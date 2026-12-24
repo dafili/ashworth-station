@@ -13,7 +13,7 @@
 #             SHIP_REMOTE / SHIP_REMOTE_DIR  默认 aliyun / /etc/nginx/conf.d/_siege
 #
 #   上传清单 = FILES(4 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
-#              vendor/mqtt.js + zombies/** + characters/**；多一个少一个都会在「清单外线上文件」里点名。
+#              vendor/mqtt.js + zombies/** + characters/** + weapons/**；多一个少一个都会在「清单外线上文件」里点名。
 #
 # 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
 # main == https://siege.dafili.cn/ 的线上内容。
@@ -93,6 +93,14 @@ if [ -d characters ]; then
     CHARACTER_FILES+=("$f")
     UPLOAD_FILES+=("$f")
   done < <(find characters -type f | LC_ALL=C sort)
+fi
+# 枪模：weapons/ 下所有文件（<k>.glb，第一人称枪模；缺了退回程序化方块枪，不空场）
+WEAPON_FILES=()
+if [ -d weapons ]; then
+  while IFS= read -r f; do
+    WEAPON_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  done < <(find weapons -type f | LC_ALL=C sort)
 fi
 # 地图缩略图：shots/ 下所有文件（index.html 的 thumb() 指向 shots/<id>.jpg，缺了卡面会没图）
 SHOTS_FILES=()
@@ -218,6 +226,12 @@ if [ "${#CHARACTER_FILES[@]}" -gt 0 ]; then
   while IFS= read -r cd; do CHHERE="$CHHERE '$REMOTE_DIR/$cd'"; done < <(find characters -type d | LC_ALL=C sort)
   ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $CHHERE"
   for f in "${CHARACTER_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
+if [ "${#WEAPON_FILES[@]}" -gt 0 ]; then
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/weapons'"
+  for f in "${WEAPON_FILES[@]}"; do
     scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
   done
 fi
