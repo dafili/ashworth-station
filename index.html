@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261224-54f80661';
+const DEMO_VER='build 20261225-185532fa';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5861,8 +5861,36 @@ BRIDGE.applyWeaponOverrides(WDEF);
 
 const gunRoot=new THREE.Group();camera.add(gunRoot);
 const weapons={};
+/* --- 写实枪模：异步加载 weapons/<k>.glb 替换程序化方块视觉；
+   muzzle/eject/pump 逻辑与 WDEF 持枪位一律不动，加载失败自动退回程序化枪 --- */
+function loadGunGLB(k,built,procVis){
+  import('./vendor/jsm/loaders/GLTFLoader.js').then(function(mod){
+    new mod.GLTFLoader().load('./weapons/'+k+'.glb',function(gltf){
+      const src=gltf.scene;
+      src.traverse(function(o){
+        if(o.isMesh){
+          o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false;
+          if(o.material){
+            o.material.side=THREE.FrontSide;
+            if(o.material.map)o.material.map.anisotropy=4;
+          }
+        }
+      });
+      procVis.forEach(function(c){c.visible=false;});
+      built.g.add(src);
+      if(k==='shotgun'){
+        let pn=null;
+        src.traverse(function(o){if(o!==src&&/pump/i.test(o.name))pn=pn||o;});
+        if(pn){pn.userData.baseZ=pn.position.z;built.pump=pn;}
+      }
+      window['__GUN_'+k.toUpperCase()+'_READY']=true;
+      window.__GUNS_READY=(window.__GUNS_READY||0)+1;
+    },undefined,function(err){console.warn('[gun] '+k+' glb load failed, keep procedural',err);});
+  }).catch(function(e){console.warn('[gun] loader import failed',e);});
+}
 ['pistol','smg','shotgun'].forEach(k=>{
   const built=k==='pistol'?buildPistol():k==='smg'?buildSMG():buildShotgun();
+  const procVis=built.g.children.slice();
   const holder=new THREE.Group();holder.add(built.g);
   holder.visible=false;gunRoot.add(holder);
   const flashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,
@@ -5875,6 +5903,7 @@ const weapons={};
   f3.position.copy(built.muzzle).z+=0.05;f3.rotation.y=Math.PI/2;built.g.add(f3);
   weapons[k]={def:WDEF[k],holder,model:built.g,built,flashMat,flash:[f1,f2,f3],
     ammo:WDEF[k].mag,reserve:WDEF[k].reserve,reloading:0,cool:0,pumping:0,bloom:0};
+  loadGunGLB(k,built,procVis);
 });
 const muzzleLight=new THREE.PointLight(0xffca7a,0,9,2);
 muzzleLight.position.set(0.2,-0.1,-0.7);camera.add(muzzleLight);
@@ -6273,9 +6302,10 @@ function updateWeapon(dt){
     if(w.pumping>0){
       w.pumping-=dt;
       if(w.built.pump){
+        const bz=w.built.pump.userData.baseZ,base=bz===undefined?-0.36:bz;
         const t=1-Math.abs(w.pumping/0.42-0.5)*2;
-        w.built.pump.position.z=-0.36+t*0.15;
-        if(w.pumping<=0&&w.built.pump)w.built.pump.position.z=-0.36;
+        w.built.pump.position.z=base+t*0.15;
+        if(w.pumping<=0&&w.built.pump)w.built.pump.position.z=base;
       }
     }
     if(w.reloading>0){
@@ -7128,7 +7158,7 @@ function startGame(){
   for(const k in weapons){
     const w=weapons[k];w.ammo=w.def.mag;w.reserve=w.def.reserve;w.reloading=0;w.cool=0;
     w.pumping=w.bloom=w.kickZ=w.kickR=w.raise=w.flashTimer=w.reloadMax=0;w.flashMat.opacity=0;
-    if(w.built.pump)w.built.pump.position.z=-0.36;
+    if(w.built.pump)w.built.pump.position.z=(w.built.pump.userData.baseZ===undefined?-0.36:w.built.pump.userData.baseZ);
     w.holder.position.copy(w.def.pos);w.holder.rotation.set(0,0,0);
     w.holder.visible=(k==='pistol');
   }
