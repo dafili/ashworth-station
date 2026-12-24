@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261224-691944b1';
+const DEMO_VER='build 20261224-f6bed015';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -8221,8 +8221,18 @@ const AVK={q:new THREE.Quaternion(),q0i:new THREE.Quaternion(),qp:new THREE.Quat
   fwd:new THREE.Vector3(),up:new THREE.Vector3(),rdir:new THREE.Vector3(),
   shR:new THREE.Vector3(),shL:new THREE.Vector3(),grip:new THREE.Vector3(),hold:new THREE.Vector3(),
   poleR:new THREE.Vector3(),poleL:new THREE.Vector3(),
-  x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4()};
-function avPoseRifle(a){
+  x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),m:new THREE.Matrix4(),
+  hp:new THREE.Vector3(),hu:new THREE.Vector3()};
+/* 持枪姿态档位（阶段 1·Low Ready）：
+   low  = 待机/行走：枪口下压 ~30°，右手更右/更低/更前，枪托贴右胸侧
+   run  = 跑动：再收一点，枪口更朝下、贴胸，不乱指
+   aim  = 开火瞬间（flashT/recoilT 期间）：抬回抵肩，纯视觉，不新增玩法状态 */
+const AV_POSE={
+  low:{fwd:0.20,down:0.16,right:0.10,pitch:0.52,hold:-0.30},
+  run:{fwd:0.16,down:0.16,right:0.12,pitch:0.66,hold:-0.30},
+  aim:{fwd:0.20,down:0.05,right:-0.03,pitch:0.03,hold:-0.30}
+};
+function avPoseRifle(a,dt){
   const b=a.bones;
   if(!a.gun||!b||!b.shR||!b.shL||!b.upR||!b.loR||!b.handR)return;
   a.g.updateMatrixWorld(true);
@@ -8234,11 +8244,31 @@ function avPoseRifle(a){
   if(rdir.lengthSq()<1e-9)return;
   rdir.normalize();                               /* 模型自己的右侧 */
   const up=AVK.up.set(0,1,0);
-  /* 右手（握把）：右肩前 0.20m、肩线下方 0.05m、略向中线 ⇒ 枪托正好抵进肩窝 */
-  const grip=AVK.grip.copy(shR).addScaledVector(fwd,0.20).addScaledVector(up,-0.05).addScaledVector(rdir,-0.03);
-  avIK2(b.upR,b.loR,b.handR,grip,AVK.poleR.copy(up).multiplyScalar(-1).addScaledVector(rdir,0.6));
-  /* 手腕朝向：枪身 +Y 朝上（buildSMG 里弹匣在 -Y、准星在 +Y）、枪口 -Z 朝身体正前方 */
-  const z=AVK.z.copy(fwd).multiplyScalar(-1);
+  /* 目标档位：开火（flashT/recoilT>0）→ aim；跑动 → run；否则 low。aimK 做 ~0.08s 平滑过渡。 */
+  const firing=(Math.max(a.flashT||0,a.recoilT||0)>0.004)?1:0;   /* 只把火光/后坐力当“开火过渡”信号，纯视觉 */
+  const wantK=firing?1:0;
+  let k=(a.aimK==null)?wantK:a.aimK+(wantK-a.aimK)*Math.min(1,(dt||0.016)*12);
+  if(!wantK&&k<0.03)k=0;
+  if(wantK&&k>0.97)k=1;
+  a.aimK=k;
+
+  const lowMode=a.cur==='run'?AV_POSE.run:AV_POSE.low;
+  const P=AV_POSE.aim;
+  const preFwd=lowMode.fwd+(P.fwd-lowMode.fwd)*k;
+  const preDown=lowMode.down+(P.down-lowMode.down)*k;
+  const preRight=lowMode.right+(P.right-lowMode.right)*k;
+  const prePitch=lowMode.pitch+(P.pitch-lowMode.pitch)*k;
+  const holdZ=lowMode.hold+(P.hold-lowMode.hold)*k;
+  /* 右手握把位：右肩前 preFwd、肩下 preDown、右偏 preRight（Low Ready 时低/右/前）。
+     肘部 pole 改为「后+下+外」：旧值 -up+rdir*0.6 让肘往前外折，Low Ready 时前臂横在胸前像端平。 */
+  const grip=AVK.grip.copy(shR).addScaledVector(fwd,preFwd).addScaledVector(up,-preDown).addScaledVector(rdir,preRight);
+  avIK2(b.upR,b.loR,b.handR,grip,AVK.poleR.copy(up).multiplyScalar(-0.9).addScaledVector(rdir,0.35).addScaledVector(fwd,-0.55));
+
+  /* 枪身世界朝向：枪口 -Z 方向 = fwd 绕模型右轴下压 prePitch；+Y 保持与水平面垂直（不滚转） */
+  const c=Math.cos(prePitch), s2=Math.sin(prePitch);
+  /* 枪管方向：prePitch=0 时水平朝前（抵肩 aim 档），prePitch=0.52(≈30°)/0.66(≈38°) 时枪口下压（Low Ready / Run）。 */
+  const dirF=AVK.hp.copy(fwd).multiplyScalar(c).addScaledVector(up,-s2).normalize();
+  const z=AVK.z.copy(dirF).multiplyScalar(-1);                                       /* 枪身 -Z = 枪管方向 */
   const y=AVK.y.copy(up).addScaledVector(z,-up.dot(z));
   if(y.lengthSq()<1e-9)return;
   y.normalize();
@@ -8249,13 +8279,13 @@ function avPoseRifle(a){
   b.handR.parent.getWorldQuaternion(AVK.qp);
   b.handR.quaternion.copy(AVK.qp.invert().multiply(AVK.q));
   b.handR.updateWorldMatrix(false,true);
-  /* 左手按到护木（枪身局部 -0.30），够不着就自然伸直 */
+  /* 左手按到护木/前握把：枪身局部 (0,-0.01,holdZ)，跟随枪身姿态自动到位 */
   if(b.upL&&b.loL&&b.handL){
-    const hold=AVK.hold.set(0,-0.01,-0.30).applyMatrix4(a.gun.matrixWorld);
-    avIK2(b.upL,b.loL,b.handL,hold,AVK.poleL.copy(up).multiplyScalar(-1).addScaledVector(rdir,-0.6));
+    const hold=AVK.hold.set(0,-0.01,holdZ).applyMatrix4(a.gun.matrixWorld);
+    avIK2(b.upL,b.loL,b.handL,hold,AVK.poleL.copy(up).multiplyScalar(-0.8).addScaledVector(rdir,-0.9).addScaledVector(fwd,-0.35));
   }
-  /* 头随枪：枪托抵肩时下巴要找枪身、视线压到瞄具上（头骨局部 X 轴 = 俯仰） */
-  if(b.head){b.head.rotation.x+=0.13;b.head.rotation.y-=0.10;}
+  /* 头：Low Ready 不偏头；开火抵肩时头轻贴枪（k 插值，避免 Idle 时抬头看天） */
+  if(b.head){b.head.rotation.x+=0.13*k;b.head.rotation.y-=0.10*k;}
 }
 function netUpdateAvatars(dt){
   for(const id in Net.avatars){if(!NETRP[id])netDropAvatar(id);}
@@ -8342,7 +8372,7 @@ function netUpdateAvatars(dt){
          顺着倾斜的躯干把枪管/双臂朝天上瞄，表现为「对着天空开枪」——故大幅减小。 */
       if(a.bodyKickT>0){a.bodyKickT=Math.max(0,a.bodyKickT-dt);const e=a.bodyKickT/0.18;a.body.rotation.x-=e*0.04;}
       /* 最后一步覆写双臂：任何动画（idle/walk/run）下都保持双手持枪抵肩 */
-      avPoseRifle(a);
+      avPoseRifle(a,dt);
     } else {
       const want=step>0.35?Math.min(1,step/4.2):0;
       a.amp+=(want-a.amp)*Math.min(1,dt*7);
