@@ -1,0 +1,18 @@
+{
+  "id": "soldier",
+  "name": "步兵",
+  "nameEn": "Soldier",
+  "skeleton": "humanoid-v1",
+  "defaultColor": "#6f7d5c",
+  "model": {
+    "url": "./characters/soldier/model.glb",
+    "targetH": 1.84
+  },
+  "palette": {
+    "shirt": "#6f7d5c",
+    "skin": "#e8bd98",
+    "pants": "#4d533f",
+    "boot": "#2a2622"
+  },
+  "preserveMaterials": true
+}

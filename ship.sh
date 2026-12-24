@@ -13,7 +13,7 @@
 #             SHIP_REMOTE / SHIP_REMOTE_DIR  默认 aliyun / /etc/nginx/conf.d/_siege
 #
 #   上传清单 = FILES(4 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
-#              vendor/mqtt.js + zombies/**；多一个少一个都会在「清单外线上文件」里点名。
+#              vendor/mqtt.js + zombies/** + characters/**；多一个少一个都会在「清单外线上文件」里点名。
 #
 # 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
 # main == https://siege.dafili.cn/ 的线上内容。
@@ -84,6 +84,15 @@ if [ -d zombies ]; then
     ZOMBIE_FILES+=("$f")
     UPLOAD_FILES+=("$f")
   done < <(find zombies -type f | LC_ALL=C sort)
+fi
+# 人物样式：characters/ 下所有文件（characters/<id>/model.glb / LICENSE / CREDITS.md / character.json / thumb.png）
+# 漏传时 preloadCharacterModels 404，线上远端 avatar 会静默退回 survivor，因此必须随清单上传并参与 sha256 回读。
+CHARACTER_FILES=()
+if [ -d characters ]; then
+  while IFS= read -r f; do
+    CHARACTER_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  done < <(find characters -type f | LC_ALL=C sort)
 fi
 # 地图缩略图：shots/ 下所有文件（index.html 的 thumb() 指向 shots/<id>.jpg，缺了卡面会没图）
 SHOTS_FILES=()
@@ -201,6 +210,14 @@ if [ "${#ZOMBIE_FILES[@]}" -gt 0 ]; then
   while IFS= read -r zd; do ZHERE="$ZHERE '$REMOTE_DIR/$zd'"; done < <(find zombies -type d | LC_ALL=C sort)
   ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $ZHERE"
   for f in "${ZOMBIE_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
+if [ "${#CHARACTER_FILES[@]}" -gt 0 ]; then
+  CHHERE=""
+  while IFS= read -r cd; do CHHERE="$CHHERE '$REMOTE_DIR/$cd'"; done < <(find characters -type d | LC_ALL=C sort)
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $CHHERE"
+  for f in "${CHARACTER_FILES[@]}"; do
     scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
   done
 fi
