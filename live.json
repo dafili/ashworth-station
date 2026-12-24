@@ -59,7 +59,7 @@
   },
   "assets": {
    "zombieModel": "./vendor/zombie.glb",
-   "zombieTargetH": 2.6
+   "zombieTargetH": 2.2
   }
  },
  "balance": {
