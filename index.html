@@ -1267,7 +1267,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261224-99d624ef';
+const DEMO_VER='build 20261224-386df2f3';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -8096,12 +8096,13 @@ function netEnsureAvatar(id){
           handGun.scale.setScalar(gsc);
           handBone.add(handGun);
           /* 枪口火光：两片很小幅交叠（局部 0.16，世界约 0.10m），「一点点」即可。
-             枪挂在手骨下最终世界缩放约 0.6；小面片不会糊成一大团，也不会像竖直火舌。 */
-          handFlashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
+             枪挂在手骨下最终世界缩放约 0.6；小面片不会糊成一大团，也不会像竖直火舌。
+             depthTest 必须留 true（默认）：吃深度缓冲⇒被墙挡住，不再隔墙暴露位置。 */
+          handFlashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,side:THREE.DoubleSide});
           const fm1=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.16),handFlashMat);fm1.position.copy(built.muzzle);handGun.add(fm1);
           const fm2=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.16),handFlashMat);fm2.position.copy(built.muzzle);fm2.rotation.y=Math.PI/2;handGun.add(fm2);
-          /* 曳光：只留一点点——沿枪管(-Z)的短细光束（局部 1 ≈ 世界 0.6m）。 */
-          handTracerMat=new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,opacity:0,side:THREE.DoubleSide});
+          /* 曳光：只留一点点——沿枪管(-Z)的短细光束（局部 1 ≈ 世界 0.6m）。同样吃深度缓冲。 */
+          handTracerMat=new THREE.MeshBasicMaterial({color:0xffe08a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,side:THREE.DoubleSide});
           const TL=1,tg=new THREE.BoxGeometry(0.02,0.02,TL);tg.translate(0,0,-TL/2);
           const tm=new THREE.Mesh(tg,handTracerMat);tm.position.copy(built.muzzle);handGun.add(tm);
           /* 双手持枪姿要用的骨骼：肩 / 上臂 / 前臂 / 掌骨，左右各一套 */
