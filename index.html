@@ -983,7 +983,7 @@ function makeBridge(modkit) {
     /* 资源（config.assets）：后台「替换僵尸样式」用，缺省=引擎原值 */
     assets: {
       zombieModel: (cfg.assets && cfg.assets.zombieModel) || './vendor/zombie.glb',
-      zombieTargetH: num(cfg.assets && cfg.assets.zombieTargetH, 2.6)
+      zombieTargetH: num(cfg.assets && cfg.assets.zombieTargetH, 2.2)
     },
 
     /* 返回一份新的敌人基础表：默认值 + balance.enemies 深合并覆盖（仅标量字段） */
@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261224-6ed31b7a';
+const DEMO_VER='build 20261224-691944b1';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -2007,12 +2007,12 @@ const ZOMBIE_META=(ZOMBIE_MOD&&ZOMBIE_MOD.data)||{};
 const ZOMBIE_EQ=(function(){
   const ba=BRIDGE.assets||{};
   const legacyModel=(ba.zombieModel&&ba.zombieModel!=='./vendor/zombie.glb')?ba.zombieModel:'';
-  const legacyH=(typeof ba.zombieTargetH==='number'&&Math.abs(ba.zombieTargetH-2.6)>1e-6)?ba.zombieTargetH:0;
+  const legacyH=(typeof ba.zombieTargetH==='number'&&Math.abs(ba.zombieTargetH-2.2)>1e-6)?ba.zombieTargetH:0;
   return {
     id:(ZOMBIE_MOD&&ZOMBIE_MOD.id)||'classic',
     ver:(ZOMBIE_MOD&&ZOMBIE_MOD.version)||0,
     model:legacyModel||ZOMBIE_META.model||ba.zombieModel||'./vendor/zombie.glb',
-    targetH:legacyH||Number(ZOMBIE_META.targetH)||ba.zombieTargetH||2.6
+    targetH:legacyH||Number(ZOMBIE_META.targetH)||ba.zombieTargetH||2.2
   };
 })();
 const ZOMBIE_GLTF={scene:null,clips:[],normScale:1,offX:0,offY:0,offZ:0,targetH:ZOMBIE_EQ.targetH};
