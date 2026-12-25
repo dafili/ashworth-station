@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261225-185532fa';
+const DEMO_VER='build 20261225-3ecae202';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -8043,11 +8043,11 @@ function netMakeNameSprite(text,color){
   x.fillStyle='#fff';x.fillText(text||'队友',128,32);
   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
   const m=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
-  const s=new THREE.Sprite(m);s.scale.set(1.7,0.42,1);return s;
+  const s=new THREE.Sprite(m);s.scale.set(1.16,0.29,1);return s;
 }
 /* ---------- 远端玩家 avatar ----------
    能读的幸存者：躯干/头/双臂/双腿各自成组，走路摆臂迈腿 + 站立呼吸；
-   队色染在上衣和帽子上，脚下一圈同色地环，头顶名牌。几何全局只建一次。 */
+   队色染在上衣和帽子上，头顶名牌（脚下地环 2026-12-25 按老板要求删掉）。几何全局只建一次。 */
 const AVG={};
 function netAvatarGeo(){
   if(AVG.torso)return AVG;
@@ -8058,13 +8058,12 @@ function netAvatarGeo(){
   AVG.arm  =(()=>{const g=chamferBox(0.145,0.60,0.155,0.04);g.translate(0,-0.30,0);return g;})();
   AVG.leg  =(()=>{const g=chamferBox(0.20,0.82,0.22,0.04);g.translate(0,-0.41,0);return g;})();
   AVG.boot =chamferBox(0.21,0.12,0.30,0.03);
-  AVG.ring =new THREE.RingGeometry(0.40,0.53,24);
   return AVG;
 }
 function netEnsureAvatar(id){
   if(Net.avatars[id])return Net.avatars[id];
   const p=NETRP[id]||{};
-  const teamCol=(p.color!=null?p.color:0x66ccff);   /* 队色：只染地环+名牌，保持阵营可读 */
+  const teamCol=(p.color!=null?p.color:0x66ccff);   /* 队色：只染名牌，保持阵营可读 */
   const ch=BRIDGE.charById(p.char);                  /* 角色 mod：可选，未装则 null（=旧行为） */
   const pm=ch?ch.preserveMaterials:false;            /* 材质保留：true=全部保留原始 PBR；数组=按材质名白名单保留 */
   const keepMat=(pm===true)?function(){return true;}:((Array.isArray(pm)&&pm.length)?function(m){return pm.indexOf(m.name)>=0;}:null);
@@ -8177,11 +8176,9 @@ function netEnsureAvatar(id){
     });
     av={gltf:false,legs:legs,arms:arms,head:head,phase:0,amp:0,shirtMat:shirtM};
   }
-  const ring=new THREE.Mesh(netAvatarGeo().ring,new THREE.MeshBasicMaterial({color:teamCol,transparent:true,opacity:0.42,depthWrite:false,side:THREE.DoubleSide}));
-  ring.rotation.x=-Math.PI/2;ring.position.y=0.03;g.add(ring);
   const spr=netMakeNameSprite(p.name||'队友',teamCol);spr.position.y=(av.gltf?2.08:2.22);g.add(spr);
   scene.add(g);
-  Object.assign(av,{g:g,body:body,spr:spr,ring:ring,lx:0,lz:0,init:false});
+  Object.assign(av,{g:g,body:body,spr:spr,lx:0,lz:0,init:false});
   Net.avatars[id]=av;
   return av;
 }
