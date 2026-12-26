@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261226-dmdead1';
+const DEMO_VER='build 20261226-5633fb74';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5935,9 +5935,11 @@ function loadGunGLB(k,built,procVis){
           }
         });
         if(frontTop<-1e8)frontTop=0.02;
-        var adf=(WDEF[k].adsFov||57)*Math.PI/180;
-        var dep=Math.abs(FP_ADS_Z[k]+mv0.z)||0.3;
-        var yCam=(10/360)*dep*Math.tan(adf/2);   /* 准星压在准星点下方 ~10px */
+        /* 纵向不留偏差：前准星顶点正好落在屏幕中心（= 弹道方向）。
+           原版把顶点抬到中心上方 10px，fov62/720p 实测 = 0.96°，照着机瞄顶点瞄会打低
+           （10m 低 17cm、20m 低 34cm），而且顶点正好撞上准心上竖线，看起来发糊。
+           2026-12-26 实测顶点投影 (639,350) → (639,360)，横向自己就是 -1px。 */
+        var yCam=0;
         WDEF[k].ads.set(-mv0.x,yCam-frontTop,FP_ADS_Z[k]);
         src.rotation.copy(rot0);src.updateMatrixWorld(true);built.g.updateMatrixWorld(true);
       }
