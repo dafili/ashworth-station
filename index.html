@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261226-5633fb74';
+const DEMO_VER='build 20261226-9c2d555d';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -6849,7 +6849,7 @@ document.addEventListener('mousemove',e=>{
 });
 document.addEventListener('pointerlockchange',()=>{
   pointerLocked=(document.pointerLockElement===canvasEl);
-  if(pointerLocked)fallbackLook=false;
+  if(pointerLocked)fallbackLook=false;else aiming=false;
   /* 丢指针锁时统一走「暂停」(战术暂停：扣次数+倒计时)，不要走 suspend。
      否则按 Esc 时浏览器会先释放指针锁、抢在 keydown 的 pause() 前触发 suspend()，
      形成竞态 —— 同一张地图有时「已挂起」有时「已暂停」，不同地图渲染快慢不同就更乱。
@@ -6871,7 +6871,19 @@ window.addEventListener('mouseup',e=>{
   if(e.button===0)firing=false;
   if(e.button===2)aiming=false;
 });
-window.addEventListener('contextmenu',e=>e.preventDefault());
+/* 右键全归开镜，浏览器菜单必须整页掉死：菜单一弹出来就再也收不到 mouseup，
+   FOV 会卡在开镜档上。捕获阶段在 document 与 canvas 各掉一次（Safari / 移动端长按
+   只从其中一层生效），中键自动滚动一并掉死；丢焦 / 切后台 / 丢指针锁 / pointercancel
+   都主动松开开镜，不让状态卡住。 */
+const killCtx=e=>{e.preventDefault();return false;};
+document.addEventListener('contextmenu',killCtx,true);
+canvasEl.addEventListener('contextmenu',killCtx,true);
+canvasEl.addEventListener('mousedown',e=>{if(e.button===1||e.button===2)e.preventDefault();});
+canvasEl.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault();});
+const dropAim=()=>{aiming=false;};
+window.addEventListener('blur',dropAim);
+window.addEventListener('pointercancel',dropAim);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)dropAim();});
 /* e.key carries the *layout's* letter, so WASD was dead on AZERTY (ZQSD),
    Dvorak and any non-Latin layout. e.code is the physical key position, which
    is what a movement cluster actually means. Fall back to e.key for anything
