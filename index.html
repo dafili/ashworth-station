@@ -83,6 +83,26 @@
   #score .k{font-size:26px;font-weight:700;letter-spacing:.06em}
   #score .l{font-size:11px;font-weight:600;letter-spacing:.22em;color:#9aa1a9;margin-top:2px}
 
+  /* 录屏按钮常驻右上角（分数下面）。#hud 整层 pointer-events:none，这里单独放开，
+     否则按钮点不动。录制中变红点 + 计时。 */
+  #recBtn{position:absolute;top:78px;right:34px;display:flex;align-items:center;gap:7px;
+    pointer-events:auto;cursor:pointer;padding:5px 11px 5px 9px;border-radius:999px;
+    background:rgba(8,12,18,.5);border:1px solid rgba(255,255,255,.18);
+    font-size:11px;font-weight:700;letter-spacing:.16em;color:#c8d0d7;
+    -webkit-user-select:none;user-select:none;transition:background .18s,border-color .18s,color .18s}
+  #recBtn i{width:8px;height:8px;border-radius:50%;background:#e8543f;flex:0 0 auto}
+  #recBtn:hover{background:rgba(20,26,34,.82);border-color:rgba(255,255,255,.34);color:#fff}
+  #recBtn.on{background:rgba(232,84,63,.18);border-color:rgba(232,84,63,.6);color:#ffd8d1}
+  #recBtn.on i{animation:recPulse 1.15s ease-out infinite}
+  @keyframes recPulse{0%{box-shadow:0 0 0 0 rgba(232,84,63,.65)}
+    70%{box-shadow:0 0 0 8px rgba(232,84,63,0)}100%{box-shadow:0 0 0 0 rgba(232,84,63,0)}}
+  #recToast{position:absolute;left:50%;bottom:15%;transform:translate(-50%,10px);
+    padding:8px 16px;border-radius:9px;background:rgba(8,12,18,.86);
+    border:1px solid rgba(255,255,255,.2);font-size:13px;font-weight:600;
+    letter-spacing:.05em;color:#e8eef3;opacity:0;transition:opacity .2s,transform .2s;
+    pointer-events:none;white-space:nowrap}
+  #recToast.on{opacity:1;transform:translate(-50%,0)}
+
   #ch{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px}
   #ch i{position:absolute;background:#f4f6f8;opacity:.92;box-shadow:0 0 3px rgba(0,0,0,.9)}
   #ch .v{width:2px;height:8px;left:16px}
@@ -187,6 +207,8 @@
     font-size:18px;display:none;align-items:center;justify-content:center}
   body.touch #pauseBtn{display:flex}
   body.touch #score{right:84px;top:max(14px,env(safe-area-inset-top))}
+  body.touch #recBtn{top:max(12px,env(safe-area-inset-top));right:auto;
+    left:calc(14px + env(safe-area-inset-left))}
   /* 触屏：弹药块挪到右下角上方（原先 bottom:238 在 390 高横屏会顶进右上角，压住
      pauseBtn/score/waveTop）；底边贴住开火钮上沿，字号收一档，槽位缩到一行。 */
   body.touch #ammoWrap{right:calc(20px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom))}
@@ -405,6 +427,8 @@
 <div id="hud">
   <div id="waveTop"><div class="t" id="wtTitle">第 1 波</div><div class="s" id="wtSub">剩 5</div></div>
   <div id="score"><div class="k" id="scK">0</div><div class="l">击杀</div></div>
+  <div id="recBtn" title="F9 开始/停止录制"><i></i><span id="recTime">录制</span></div>
+  <div id="recToast"></div>
   <div id="hspop">爆头 +150</div>
   <div id="ch"><i class="v up"></i><i class="v dn"></i><i class="h lf"></i><i class="h rt"></i></div>
   <div id="hm"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
@@ -1269,7 +1293,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261226-9c2d555d';
+const DEMO_VER='build 20261226-51a1c2bb';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -2114,7 +2138,7 @@ function preloadCharacterModels(){
    concrete reverb; spatial() does distance gain + panning so sounds sit in
    the station instead of in your head. */
 const SFX=(function(){
-  let ctx=null,master=null,wet=null,noise=null,rumble=null,rumbleGain=null,started=false;
+  let ctx=null,master=null,wet=null,noise=null,rumble=null,rumbleGain=null,started=false,recBus=null;
 
   function makeNoise(sec){
     const len=Math.floor(ctx.sampleRate*sec),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);
@@ -2225,6 +2249,15 @@ const SFX=(function(){
 
   const api={
     init,resume,setRumble,
+    /* 录屏要从这个口子拿音轨：master 之后分一路到 MediaStreamDestination，
+       录下来和玩家听到的是同一个混音（静音时也照录，音量跟 mute 走）。 */
+    captureStream(){
+      if(!ctx||!master)return null;
+      try{
+        if(!recBus){recBus=ctx.createMediaStreamDestination();master.connect(recBus);}
+        return recBus.stream;
+      }catch(e){return null;}
+    },
     suspend(){if(ctx){const p=ctx.suspend();if(p&&p.catch)p.catch(()=>{});}},
     setMuted(value){if(master)master.gain.value=value?0:0.9;},
     get ok(){return !!ctx;},
@@ -2547,6 +2580,10 @@ if(QPREF==='medium')basePR=Math.min(basePR,1.0);
 else if(QPREF==='low')basePR=Math.min(basePR,0.75);
 curPR=basePR;
 renderer.setPixelRatio(curPR);
+/* 录制中锁死画布尺寸：canvas.captureStream 的轨尺寸一旦变化，MP4 码流就断（实测
+   ffmpeg 报 mb_type ... too large、最后一段 mdat 被吞）。自适应降档和窗口 resize
+   都必须让路，否则录出来的文件后半段是坏帧。 */
+let REC_LOCK=false;
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.04;
@@ -2571,6 +2608,7 @@ scene.add(camera);
 }
 
 window.addEventListener('resize',()=>{
+  if(REC_LOCK)return;
   camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth,window.innerHeight);
 });
@@ -6909,6 +6947,118 @@ window.addEventListener('blur',suspend);
 window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
 
+/* ================================================================ RECORDER
+   录屏 = canvas.captureStream() + MediaRecorder，不引第三方库：
+     · 优先 H.264/MP4（Chrome/Edge 126+ 原生支持；实测 Chromium 161 输出真 MP4：
+       ftyp isom + avc1 轨 + mvhd 时长 3.00s，微信/剪辑软件直接能开）；
+     · 不支持就逐级落到 video/mp4 → webm/VP9 → webm/VP8 → webm；
+     · 音轨从 SFX.captureStream() 拿（master 总线的分路），录的就是你听到的。
+   F9 开始/停止，右上角按钮同效（手机没有 F9）；单次封顶 5 分钟，免把内存吃爆。 */
+const REC_MAX_MS=5*60*1000;
+const recState={on:false,mr:null,chunks:[],t0:0,tick:0,limit:0,flashT:0,mime:'',auto:false};
+const recBtn=document.getElementById('recBtn');
+const recTime=document.getElementById('recTime');
+const recToastEl=document.getElementById('recToast');
+function recToast(msg,ms){
+  if(!recToastEl)return;
+  recToastEl.textContent=msg;
+  recToastEl.classList.add('on');
+  clearTimeout(recState.flashT);
+  recState.flashT=setTimeout(()=>recToastEl.classList.remove('on'),ms||2400);
+}
+function recPickMime(){
+  if(!window.MediaRecorder||!canvasEl.captureStream)return '';
+  const mx=Math.max(canvasEl.width,canvasEl.height);
+  const lv=mx>1920?'avc1.640033':mx>1440?'avc1.64002a':'avc1.640028';
+  const cands=['video/mp4;codecs='+lv,'video/mp4;codecs=avc1.640028','video/mp4',
+               'video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  for(const c of cands){try{if(MediaRecorder.isTypeSupported(c))return c;}catch(e){}}
+  return '';
+}
+function recClock(){
+  const s=Math.floor((performance.now()-recState.t0)/1000);
+  if(recTime)recTime.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function recStart(){
+  if(recState.on)return;
+  const mime=recPickMime();
+  if(!mime){recToast('这个浏览器不支持录屏，换 Edge / Chrome');return;}
+  /* 音轨要在这一次用户手势里把 AudioContext 建起来：从没点过画布就按 F9 的玩家
+     否则会拿到空音轨（captureStream 返回 null，录出来只有画面）。 */
+  try{if(gameState==='playing'){SFX.init();SFX.resume();}}catch(e){}
+  let stream;
+  try{stream=canvasEl.captureStream(60);}
+  catch(e){recToast('抓不到画面，录不了');return;}
+  try{
+    const a=SFX.captureStream&&SFX.captureStream();
+    if(a)a.getAudioTracks().forEach(t=>{try{stream.addTrack(t);}catch(e){}});
+  }catch(e){}
+  const px=canvasEl.width*canvasEl.height;
+  const bps=Math.min(24e6,Math.max(6e6,Math.round(px*60*0.12)));
+  let mr;
+  try{mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bps});}
+  catch(e){
+    try{mr=new MediaRecorder(stream,{mimeType:mime});}
+    catch(e2){recToast('启动录制失败：'+(e2.name||'未知'));return;}
+  }
+  REC_LOCK=true;
+  recState.on=true;recState.auto=false;recState.chunks=[];
+  recState.mime=mr.mimeType||mime;recState.t0=performance.now();recState.mr=mr;
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)recState.chunks.push(e.data);};
+  mr.onstop=()=>recFinish();
+  mr.onerror=e=>{recToast('录制中断：'+((e.error&&e.error.name)||'未知'));recStop(true);};
+  try{mr.start(1000);}
+  catch(e){recState.on=false;recState.mr=null;REC_LOCK=false;recToast('启动录制失败');return;}
+  if(recBtn)recBtn.classList.add('on');
+  if(recTime)recTime.textContent='00:00';
+  recState.tick=setInterval(recClock,250);
+  recState.limit=setTimeout(()=>{if(recState.on)recStop(true);},REC_MAX_MS);
+  recToast('录制中 · 按 F9 结束');
+}
+function recStop(auto){
+  if(!recState.on)return;
+  recState.on=false;recState.auto=!!auto;
+  clearInterval(recState.tick);clearTimeout(recState.limit);
+  if(recBtn)recBtn.classList.remove('on');
+  if(recTime)recTime.textContent='处理中';
+  const mr=recState.mr;
+  try{
+    if(mr&&mr.state!=='inactive')mr.stop();
+    else recFinish();
+  }catch(e){recFinish();}
+}
+function recFinish(){
+  const chunks=recState.chunks;recState.chunks=[];recState.mr=null;
+  /* 收工解锁：录制期间被跳过的窗口尺寸/像素比变化在这里一次补上 */
+  if(REC_LOCK){
+    REC_LOCK=false;
+    try{
+      camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth,window.innerHeight);
+    }catch(e){}
+  }
+  if(recTime)recTime.textContent='录制';
+  if(!chunks.length){recToast('没录到内容');return;}
+  const type=recState.mime||'video/mp4';
+  const ext=type.indexOf('mp4')>=0?'mp4':'webm';
+  const blob=new Blob(chunks,{type});
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const name='siege-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+
+             p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.'+ext;
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=name;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),120000);
+  window.__lastRec={name,size:blob.size,type};
+  recToast((recState.auto?'已到 5 分钟上限，':'')+'已保存 '+name+' · '+(blob.size/1048576).toFixed(1)+' MB',3600);
+}
+function recToggle(){recState.on?recStop(false):recStart();}
+if(recBtn)recBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();recToggle();});
+window.addEventListener('keydown',e=>{
+  if(e.code==='F9'){e.preventDefault();e.stopPropagation();recToggle();}
+},true);
+
 /* =========================================================== TOUCH INPUT */
 /* Primary-pointer test, not a capability test. `ontouchstart`/maxTouchPoints are
    both true on a Windows touch laptop, which used to hand those players the
@@ -7325,8 +7475,10 @@ function frame(now){
   fpsAcc+=Math.max(0,frameDt);fpsN++;
   if(fpsAcc>2){
     const fps=fpsN/fpsAcc;fpsAcc=0;fpsN=0;
-    if(fps<44&&curPR>0.7){curPR=Math.max(0.7,curPR-0.25);renderer.setPixelRatio(curPR);}
-    else if(fps>58&&curPR<basePR){curPR=Math.min(basePR,curPR+0.25);renderer.setPixelRatio(curPR);}
+    if(!REC_LOCK){
+      if(fps<44&&curPR>0.7){curPR=Math.max(0.7,curPR-0.25);renderer.setPixelRatio(curPR);}
+      else if(fps>58&&curPR<basePR){curPR=Math.min(basePR,curPR+0.25);renderer.setPixelRatio(curPR);}
+    }
   }
   if(bannerT>0){bannerT-=dt;if(bannerT<=0)elBanner.classList.remove('on');}
   if(hmT>0){hmT-=dt;if(hmT<=0)elHM.style.opacity=0;}
