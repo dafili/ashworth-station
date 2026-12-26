@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261225-3ecae202';
+const DEMO_VER='build 20261226-ff7d5ee7';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5861,8 +5861,14 @@ BRIDGE.applyWeaponOverrides(WDEF);
 
 const gunRoot=new THREE.Group();camera.add(gunRoot);
 const weapons={};
-/* --- 写实枪模：异步加载 weapons/<k>.glb 替换程序化方块视觉；
-   muzzle/eject/pump 逻辑与 WDEF 持枪位一律不动，加载失败自动退回程序化枪 --- */
+/* 腰射摆位实测微调（主相机 74° 太广，原工程按窄 FOV 摆的 hip.pos 直接照抄会顶到镜头）：
+   [右, 上, 后]，单位米；x 沿用 hip.pos，y/z 以截图为准 */
+const FP_HIP_TUNE={pistol:[0.05,-0.09,-0.22],smg:[0.072,-0.19,-0.22],shotgun:[0.068,-0.16,-0.18]};
+const FP_ADS_Z={pistol:-0.20,smg:-0.19,shotgun:-0.21};
+const FP_VIEW_SCALE=0.68;   /* 枪+手整体缩到 0.68，等效窄 FOV viewmodel，避免双手糊满屏幕 */
+/* --- 写实枪模：异步加载 weapons/<k>.glb 替换程序化方块视觉。
+   模型自带双手、rest pose 即握持姿势；按 extras.fp 的 K 缩放、hip 摆位，
+   muzzle/eject/pump 从 GLB 节点回读，加载失败自动退回程序化枪 --- */
 function loadGunGLB(k,built,procVis){
   import('./vendor/jsm/loaders/GLTFLoader.js').then(function(mod){
     new mod.GLTFLoader().load('./weapons/'+k+'.glb',function(gltf){
@@ -5877,15 +5883,77 @@ function loadGunGLB(k,built,procVis){
         }
       });
       procVis.forEach(function(c){c.visible=false;});
+      /* 解析 extras.fp：K 缩放、hip 摆位、bore 参考 */
+      var fpData=null;
+      src.traverse(function(o){if(!fpData&&o.userData&&o.userData.fp){try{fpData=JSON.parse(o.userData.fp);}catch(e){}}});
+      var K=(fpData&&fpData.K)?fpData.K:2;
+      src.scale.setScalar(FP_VIEW_SCALE/K);           /* K 空间落地成米，再乘 viewmodel 缩放 */
+      if(fpData&&fpData.hip&&fpData.hip.rot){          /* hip.rot 是度，转弧度后按模型本地轴施加 */
+        var r=fpData.hip.rot;
+        src.rotation.set(r[0]*Math.PI/180,r[1]*Math.PI/180,r[2]*Math.PI/180);
+        built.hipRot=[r[0]*Math.PI/180,r[1]*Math.PI/180,r[2]*Math.PI/180];
+      }
+      built.src=src;
       built.g.add(src);
-      if(k==='shotgun'){
-        let pn=null;
-        src.traverse(function(o){if(o!==src&&/pump/i.test(o.name))pn=pn||o;});
-        if(pn){pn.userData.baseZ=pn.position.z;built.pump=pn;}
+      built.g.updateMatrixWorld(true);
+      /* hip.pos 轴序是 (右, 前, 上)，换算到相机空间 (右, 上, 后)；y/z 用实测表覆盖 */
+      if(fpData&&fpData.hip&&fpData.hip.pos){var h=fpData.hip.pos;var hipV=new THREE.Vector3(h[0],h[2],-h[1]);
+        var tune=FP_HIP_TUNE[k];
+        if(tune){hipV.set(tune[0],tune[1],tune[2]);}
+        WDEF[k].pos.copy(hipV);}
+      /* 从 GLB 节点回读 muzzle / eject / pump（本地空间） */
+      var mz=null,ex=null,pump=null;
+      src.traverse(function(o){var nm=o.name||'';
+        if(!mz&&/^muzzle/i.test(nm))mz=o;
+        if(!ex&&/eject/i.test(nm))ex=o;
+        if(!pump&&/pump/i.test(nm))pump=o;});
+      var local=function(o){if(!o)return null;var v=new THREE.Vector3();o.getWorldPosition(v);return built.g.worldToLocal(v.clone());};
+      var mv=local(mz),ev=local(ex);
+      if(mv)built.muzzle.copy(mv);
+      if(ev)built.eject.copy(ev);
+      if(k==='shotgun'&&pump){pump.userData.baseZ=pump.position.z;built.pump=pump;}
+      /* ADS 摆位：横向把枪膛对准屏幕中线；纵向把「枪口附近那一段的最高点」（就是准星）
+         压到准星点下沿几个像素——之前用整枪 bbox 顶，SMG/霰弹的枪托、拉机柄在相机
+         后面，量出来的“顶”根本不是准星，开镜会显得枪在瞄地板。
+         hip.rot 的偏航/滚转在开镜时必须收成 0，所以下面一律按 0 旋转量。 */
+      if(mv){
+        var rot0=src.rotation.clone();
+        src.rotation.set(0,0,0);src.updateMatrixWorld(true);built.g.updateMatrixWorld(true);
+        var mv0=local(mz)||mv;
+        var inv=new THREE.Matrix4().copy(built.g.matrixWorld).invert();
+        var vtmp=new THREE.Vector3(), frontTop=-1e9, lim=0.07;
+        src.traverse(function(o){
+          if(!o.isMesh||!o.visible)return;
+          var p=o,arms=false;
+          while(p&&p!==src){if(/^FPArms/.test(p.name||'')){arms=true;break;}p=p.parent;}
+          if(arms)return;
+          var pa=o.geometry&&o.geometry.attributes&&o.geometry.attributes.position;
+          if(!pa)return;
+          for(var i=0;i<pa.count;i++){
+            vtmp.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+            if(Math.abs(vtmp.z-mv0.z)<=lim&&vtmp.y>frontTop)frontTop=vtmp.y;
+          }
+        });
+        if(frontTop<-1e8)frontTop=0.02;
+        var adf=(WDEF[k].adsFov||57)*Math.PI/180;
+        var dep=Math.abs(FP_ADS_Z[k]+mv0.z)||0.3;
+        var yCam=(10/360)*dep*Math.tan(adf/2);   /* 准星压在准星点下方 ~10px */
+        WDEF[k].ads.set(-mv0.x,yCam-frontTop,FP_ADS_Z[k]);
+        src.rotation.copy(rot0);src.updateMatrixWorld(true);built.g.updateMatrixWorld(true);
+      }
+      /* 火光/曳光平面跟着新枪口走 */
+      var w=weapons[k];
+      if(w&&w.flash&&mv){
+        w.flash[0].position.copy(mv);
+        w.flash[1].position.copy(mv);
+        w.flash[2].position.copy(mv);w.flash[2].position.z+=0.05;
       }
       window['__GUN_'+k.toUpperCase()+'_READY']=true;
       window.__GUNS_READY=(window.__GUNS_READY||0)+1;
-    },undefined,function(err){console.warn('[gun] '+k+' glb load failed, keep procedural',err);});
+      /* 模型晚于进站到达时，把当前这把枪直接亮出来（旧流程会先亮方块枪再被替换） */
+      try{ if(curWeapon===k)weapons[k].holder.visible=true; }catch(e){}
+    },undefined,function(err){built.glbFail=true;window.__GUNS_FAILED=(window.__GUNS_FAILED||0)+1;
+      console.warn('[gun] '+k+' glb load failed, keep procedural',err);});
   }).catch(function(e){console.warn('[gun] loader import failed',e);});
 }
 ['pistol','smg','shotgun'].forEach(k=>{
@@ -5895,12 +5963,12 @@ function loadGunGLB(k,built,procVis){
   holder.visible=false;gunRoot.add(holder);
   const flashMat=new THREE.MeshBasicMaterial({map:TEX.flash,transparent:true,
     blending:THREE.AdditiveBlending,depthWrite:false,opacity:0,side:THREE.DoubleSide});
-  const f1=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.42),flashMat);
+  const f1=new THREE.Mesh(new THREE.PlaneGeometry(0.42*FP_VIEW_SCALE,0.42*FP_VIEW_SCALE),flashMat);
   f1.position.copy(built.muzzle);built.g.add(f1);
-  const f2=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.42),flashMat);
+  const f2=new THREE.Mesh(new THREE.PlaneGeometry(0.42*FP_VIEW_SCALE,0.42*FP_VIEW_SCALE),flashMat);
   f2.position.copy(built.muzzle);f2.rotation.z=Math.PI/2;built.g.add(f2);
-  const f3=new THREE.Mesh(new THREE.PlaneGeometry(0.30,0.30),flashMat);
-  f3.position.copy(built.muzzle).z+=0.05;f3.rotation.y=Math.PI/2;built.g.add(f3);
+  const f3=new THREE.Mesh(new THREE.PlaneGeometry(0.30*FP_VIEW_SCALE,0.30*FP_VIEW_SCALE),flashMat);
+  f3.position.copy(built.muzzle).z+=0.05*FP_VIEW_SCALE;f3.rotation.y=Math.PI/2;built.g.add(f3);
   weapons[k]={def:WDEF[k],holder,model:built.g,built,flashMat,flash:[f1,f2,f3],
     ammo:WDEF[k].mag,reserve:WDEF[k].reserve,reloading:0,cool:0,pumping:0,bloom:0};
   loadGunGLB(k,built,procVis);
@@ -6288,7 +6356,7 @@ function switchWeapon(k){
   weapons[curWeapon].reloading=0;
   curWeapon=k;
   const w=weapons[k];
-  w.holder.visible=true;w.raise=1;w.cool=0.25;
+  w.holder.visible=(!!w.built.src||!!w.built.glbFail);w.raise=1;w.cool=0.25;
   SFX.reload('in');
   hudAmmo();
 }
@@ -6304,7 +6372,7 @@ function updateWeapon(dt){
       if(w.built.pump){
         const bz=w.built.pump.userData.baseZ,base=bz===undefined?-0.36:bz;
         const t=1-Math.abs(w.pumping/0.42-0.5)*2;
-        w.built.pump.position.z=base+t*0.15;
+        w.built.pump.position.z=base+t*0.28;
         if(w.pumping<=0&&w.built.pump)w.built.pump.position.z=base;
       }
     }
@@ -6341,6 +6409,11 @@ function updateWeapon(dt){
       swayX*2.2 + rl*0.35,
       swayY*1.4 + rl*0.25
     );
+    /* 开镜时把模型自带的 hip 滚转/偏航收掉（hips.rot 是为腰射摆的），否则准星压不住机瞄 */
+    if(w.built&&w.built.src&&w.built.hipRot){
+      const hr=w.built.hipRot,f=aiming?0:1;
+      w.built.src.rotation.set(hr[0]*f,hr[1]*f,hr[2]*f);
+    }
     /* top/left on positioned elements invalidate layout, and bloom settles to
        zero seconds after the last shot — so this wrote four identical values
        every frame forever. Round to whole pixels (sub-pixel crosshair offsets
@@ -7160,7 +7233,8 @@ function startGame(){
     w.pumping=w.bloom=w.kickZ=w.kickR=w.raise=w.flashTimer=w.reloadMax=0;w.flashMat.opacity=0;
     if(w.built.pump)w.built.pump.position.z=(w.built.pump.userData.baseZ===undefined?-0.36:w.built.pump.userData.baseZ);
     w.holder.position.copy(w.def.pos);w.holder.rotation.set(0,0,0);
-    w.holder.visible=(k==='pistol');
+    /* 写实枪模没到位就别亮方块枪（null 视觉好过一个换枪过程）；加载失败才有方块枪兜底 */
+    w.holder.visible=(k==='pistol')&&(!!w.built.src||!!w.built.glbFail);
   }
   curWeapon='pistol';
   trainState.mode='away';trainState.z=-120;trainState.doorOpen=0;train.visible=false;
@@ -8961,15 +9035,25 @@ function netLeaveRoom(){
     };
     window.__coopStart();
   } else {
-    startGame(); requestLook(true);
-    if(S.close)S.close();
+    /* 等写实枪模到位再进站：以前方块枪先亮、模型加载完再被替换，像中途换了把枪 */
+    var _lt=document.getElementById('loadText'), _t0=Date.now();
+    (function waitGunModels(){
+      var ok=window.__GUNS_READY||0, bad=window.__GUNS_FAILED||0;
+      if(ok+bad>=3||Date.now()-_t0>20000){
+        startGame(); requestLook(true);
+        if(S.close)S.close();
+        return;
+      }
+      if(_lt)_lt.textContent='载入枪械 '+ok+'/3…';
+      setTimeout(waitGunModels,150);
+    })();
   }
 })();
 
 
 /* ---------- 调试探针：默认关，URL 带 ?probe=1 才挂（不参与玩法逻辑） ---------- */
 if(new URLSearchParams(location.search).get('probe')==='1'){
-    window.__awmp={Net:Net,NETRP:NETRP,DM:DM,avatars:function(){return Net.avatars;},player:player,camera:camera,scene:scene,renderer:renderer,THREE:THREE,
+    window.__awmp={Net:Net,NETRP:NETRP,DM:DM,avatars:function(){return Net.avatars;},player:player,camera:camera,scene:scene,renderer:renderer,THREE:THREE,weapons:weapons,
     netEnsureAvatar:function(id){return netEnsureAvatar(id);},setState:function(s){gameState=s;},getState:function(){return gameState;},netApplySnap:netApplySnap,
     dmDamage:dmDamage,dmKill:dmKill,dmHostStart:dmHostStart,dmEnd:dmEnd,netSpawnSelf:netSpawnSelf,netUpdateAvatars:netUpdateAvatars,dmSpawnPoint:dmSpawnPoint,dmSpawnPoints:dmSpawnPoints,dmFree:dmFree,dmHasLOS:dmHasLOS,dmTagSeen:dmTagSeen,coopSpawnPoint:coopSpawnPoint,map:function(){return MAP;},hitTargets:function(){return hitTargets;},fire:fire};
   window.__avFire=function(id){var a=Net.avatars[id];if(a&&a.gun){a.forceFire=true;a.flashT=0.085;a.recoilT=0.13;if(a.flashMat)a.flashMat.opacity=1;return 'ok';}return 'no';};
