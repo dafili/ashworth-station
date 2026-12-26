@@ -1269,7 +1269,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261226-ff7d5ee7';
+const DEMO_VER='build 20261226-dmdead1';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -6230,6 +6230,7 @@ function muzzleWorld(w){
 function fire(){
   const w=weapons[curWeapon], d=w.def;
   if(gameState!=='playing')return;
+  if(DM.on&&DM.dead)return;   /* 死斗阵亡期间开不了枪（鼠标左键 / 触屏开火都走这里） */
   if(w.reloading>0||w.cool>0||w.pumping>0)return;
   if(w.ammo<=0){SFX.dry();w.cool=0.28;if(w.reserve>0)startReload();return;}
 
@@ -6339,6 +6340,7 @@ function fire(){
 }
 function startReload(){
   const w=weapons[curWeapon];
+  if(DM.on&&DM.dead)return;
   if(w.reloading>0||w.ammo>=w.def.mag||w.reserve<=0)return;
   w.reloading=w.reloadMax=(w.def.reload)*(badge[2]?0.8:1);w.reloadStage=0;
   SFX.reload('out');
@@ -6351,7 +6353,7 @@ function finishReload(w){
   hudAmmo();
 }
 function switchWeapon(k){
-  if(k===curWeapon||gameState!=='playing')return;
+  if(k===curWeapon||gameState!=='playing'||(DM.on&&DM.dead))return;
   weapons[curWeapon].holder.visible=false;
   weapons[curWeapon].reloading=0;
   curWeapon=k;
