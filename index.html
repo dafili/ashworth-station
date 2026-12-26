@@ -5950,7 +5950,10 @@ function loadGunGLB(k,built,procVis){
       }
       window['__GUN_'+k.toUpperCase()+'_READY']=true;
       window.__GUNS_READY=(window.__GUNS_READY||0)+1;
-    },undefined,function(err){console.warn('[gun] '+k+' glb load failed, keep procedural',err);});
+      /* 模型晚于进站到达时，把当前这把枪直接亮出来（旧流程会先亮方块枪再被替换） */
+      try{ if(curWeapon===k)weapons[k].holder.visible=true; }catch(e){}
+    },undefined,function(err){built.glbFail=true;window.__GUNS_FAILED=(window.__GUNS_FAILED||0)+1;
+      console.warn('[gun] '+k+' glb load failed, keep procedural',err);});
   }).catch(function(e){console.warn('[gun] loader import failed',e);});
 }
 ['pistol','smg','shotgun'].forEach(k=>{
@@ -6353,7 +6356,7 @@ function switchWeapon(k){
   weapons[curWeapon].reloading=0;
   curWeapon=k;
   const w=weapons[k];
-  w.holder.visible=true;w.raise=1;w.cool=0.25;
+  w.holder.visible=(!!w.built.src||!!w.built.glbFail);w.raise=1;w.cool=0.25;
   SFX.reload('in');
   hudAmmo();
 }
@@ -7230,7 +7233,8 @@ function startGame(){
     w.pumping=w.bloom=w.kickZ=w.kickR=w.raise=w.flashTimer=w.reloadMax=0;w.flashMat.opacity=0;
     if(w.built.pump)w.built.pump.position.z=(w.built.pump.userData.baseZ===undefined?-0.36:w.built.pump.userData.baseZ);
     w.holder.position.copy(w.def.pos);w.holder.rotation.set(0,0,0);
-    w.holder.visible=(k==='pistol');
+    /* 写实枪模没到位就别亮方块枪（null 视觉好过一个换枪过程）；加载失败才有方块枪兜底 */
+    w.holder.visible=(k==='pistol')&&(!!w.built.src||!!w.built.glbFail);
   }
   curWeapon='pistol';
   trainState.mode='away';trainState.z=-120;trainState.doorOpen=0;train.visible=false;
@@ -9031,8 +9035,18 @@ function netLeaveRoom(){
     };
     window.__coopStart();
   } else {
-    startGame(); requestLook(true);
-    if(S.close)S.close();
+    /* 等写实枪模到位再进站：以前方块枪先亮、模型加载完再被替换，像中途换了把枪 */
+    var _lt=document.getElementById('loadText'), _t0=Date.now();
+    (function waitGunModels(){
+      var ok=window.__GUNS_READY||0, bad=window.__GUNS_FAILED||0;
+      if(ok+bad>=3||Date.now()-_t0>20000){
+        startGame(); requestLook(true);
+        if(S.close)S.close();
+        return;
+      }
+      if(_lt)_lt.textContent='载入枪械 '+ok+'/3…';
+      setTimeout(waitGunModels,150);
+    })();
   }
 })();
 
