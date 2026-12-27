@@ -1121,6 +1121,18 @@ function playData() {
         minX: p.minX, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ, h: p.h,
         ...(p.tex ? { tex: p.tex } : {})
       })),
+      /* 本地拖进来的图（local:名）只活在编辑器的 localStorage 里，
+         试玩页读不到同一个 Map ⇒ 只把真用到的几张 dataURL 随 play 带过去。 */
+      ...(() => {
+        const used = {};
+        let n = 0;
+        for (const p of parts) {
+          if (!p.tex || !p.tex.startsWith('local:') || used[p.tex]) continue;
+          const d = localTex.get(p.tex);
+          if (d && n < 8) { used[p.tex] = d; n++; }
+        }
+        return n ? { texData: used } : {};
+      })(),
       spawnZones: [
         { name: 'north-road', rect: { minX: -6, maxX: 6, minZ: bounds.minZ, maxZ: bounds.minZ + 1.4 }, weight: 2 },
         { name: 'south-road', rect: { minX: -6, maxX: 6, minZ: bounds.maxZ - 1.4, maxZ: bounds.maxZ }, weight: 2 },

@@ -451,7 +451,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-f06f3a43</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-92205d5a</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1331,7 +1331,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261227-f06f3a43';
+const DEMO_VER='build 20261227-92205d5a';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5360,6 +5360,27 @@ if(OPEN_LOT){
   });
 
   /* 障碍：MAP.obstacles 已负责碰撞，这里只补外观 */
+  /* 贴图：编辑器（tools/mapcraft.html）给障碍挂的 tex 要原样吃下来 —— 库里的走 ./tex/<名>.jpg，
+     本地拖进来的图跟着 play.texData（dataURL）一起进草稿。约 2 m 一个平铺周期，按面的实际尺寸重复。 */
+  const TEXDATA=(_draft&&_draft.play&&_draft.play.texData)
+    ||(MAP_MOD&&MAP_MOD.data&&MAP_MOD.data.play&&MAP_MOD.data.play.texData)
+    ||(PICKED&&PICKED.play&&PICKED.play.texData)||{};
+  const mapTexCache=new Map();
+  function mapTexMat(name,w,d,h){
+    const ru=Math.max(1,Math.round(Math.max(w,d)/2));
+    const rv=Math.max(1,Math.round(Math.max(h,0.5)/2));
+    const key=name+'|'+ru+'x'+rv;
+    if(mapTexCache.has(key)) return mapTexCache.get(key);
+    const src=(name.indexOf('local:')===0)?TEXDATA[name]:('./tex/'+name+'.jpg');
+    if(!src) return null;
+    const t=new THREE.TextureLoader().load(src);
+    t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(ru,rv);
+    if('colorSpace' in t) t.colorSpace=THREE.SRGBColorSpace;
+    t.anisotropy=4;
+    const m=new THREE.MeshStandardMaterial({map:t,color:0xcfd3d6,roughness:.86,metalness:.06});
+    mapTexCache.set(key,m);
+    return m;
+  }
   const contMat=[0x8a2b22,0x1d4f6e,0x6e6a2a];
   const carMat=[0x2f3a48,0x5a2a26,0x36453a];
   const stoneMat=new THREE.MeshStandardMaterial({color:0x9a9c95,roughness:.94,metalness:.02});
@@ -5370,6 +5391,14 @@ if(OPEN_LOT){
       const w=o.maxX-o.minX, d=o.maxZ-o.minZ;
       const bx=(o.minX+o.maxX)/2, bz=(o.minZ+o.maxZ)/2;
       const kind=o.kind||'container';
+      /* 挂了贴图就只出这一块贴图盒子 —— 跟编辑器预览一致，不再叠竖棱/横带/压顶这些装饰 */
+      const texM=o.tex?mapTexMat(o.tex,w,d,o.h||2.6):null;
+      if(texM){
+        const h=o.h||2.6;
+        const tm=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),texM);
+        tm.position.set(bx,h/2,bz); world.add(addHit(tm));
+        continue;
+      }
       if(kind==='wall'){
         const h=o.h||2.6;
         const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stoneMat);
