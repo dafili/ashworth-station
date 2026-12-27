@@ -14,7 +14,7 @@
 #
 #   上传清单 = FILES(4 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
 #              vendor/mqtt.js + zombies/** + characters/** + weapons/** +
-#              tools/mapviz_app.html（地图编辑器，要跟 index.html 同源才能试玩草稿）；
+#              tools/mapviz.html（地图编辑器生成物，数据已内嵌；要跟 index.html 同源才能试玩草稿）；
 #              多一个少一个都会在「清单外线上文件」里点名。
 #
 # 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
@@ -118,9 +118,10 @@ for f in "${VENDOR_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")
 done
-# 地图编辑器：挂到 /tools/ 下。页面自包含（数据内嵌），只引用 ../index.html?draft=1，
-# 必须和 index.html 同源，否则「试玩」传不了 localStorage 草稿。
-TOOLS_FILES=(tools/mapviz_app.html)
+# 地图编辑器：挂到 /tools/ 下。传的是生成物 mapviz.html（build_mapviz.py 把 mapaudit.json
+# 注入模板 mapviz_app.html 得到），单文件自包含；只引用 ../index.html?draft=1，必须和
+# index.html 同源，否则「试玩」传不了 localStorage 草稿。模板本身没有数据，别传。
+TOOLS_FILES=(tools/mapviz.html)
 for f in "${TOOLS_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")
