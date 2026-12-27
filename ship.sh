@@ -123,7 +123,9 @@ done
 # 注入模板 mapviz.tpl.html 得到），单文件自包含；只引用 ../index.html?draft=1，必须和
 # index.html 同源，否则「试玩」传不了 localStorage 草稿。模板本身没有数据，别传；
 # mapviz_app.html 是给老书签的跳转壳（纯 HTML，几行）。
-TOOLS_FILES=(tools/mapviz.html tools/mapviz_app.html)
+# mapcraft.html = 新编辑器（单文件，import ../vendor/three.module.min.js、贴图读 ../tex/*.jpg，
+# 两者线上都有）：导出 play JSON 直接喂 tools/map_intake.py 就能变成正式图。
+TOOLS_FILES=(tools/mapviz.html tools/mapviz_app.html tools/mapcraft.html)
 for f in "${TOOLS_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")

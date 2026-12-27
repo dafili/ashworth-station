@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapcraft · 草图式地图搭建</title>
+<style>
+  :root{
+    --bg:#070b13; --panel:rgba(12,18,28,.94); --line:#22303f; --ink:#d7dee6;
+    --dim:#8494a4; --gold:#c9a961; --red:#ff5f56; --ok:#5fd08a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:13px/1.5 ui-sans-serif,system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+  #cv{position:fixed;inset:0;display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+    backdrop-filter:blur(6px)}
+  #top{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center;padding:8px 10px}
+  #top .ttl{font-weight:600;letter-spacing:.06em;color:var(--gold);margin-right:6px}
+  #tools{position:fixed;left:14px;top:70px;display:flex;flex-direction:column;gap:6px;padding:8px}
+  #tools button{width:96px;text-align:left;padding:7px 9px;background:none;border:1px solid var(--line);
+    border-radius:4px;color:var(--dim);cursor:pointer;font:inherit;transition:.12s}
+  #tools button:hover{border-color:#3b4d60;color:var(--ink)}
+  #tools button.on{border-color:var(--gold);color:var(--gold);background:rgba(201,169,97,.12)}
+  #tools .k{float:right;color:#5d6b7a;font:11px ui-monospace,Menlo,monospace}
+  #insp{position:fixed;right:14px;top:14px;width:250px;padding:12px}
+  #insp h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;color:var(--dim);font-weight:600;text-transform:uppercase}
+  .f{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+  .f label{width:52px;color:var(--dim);font-size:12px}
+  .f input,.f select{flex:1;min-width:0;background:#070a0e;border:1px solid var(--line);border-radius:3px;
+    color:var(--ink);padding:5px 6px;font:12px ui-monospace,Menlo,monospace}
+  .f input:focus,.f select:focus{outline:none;border-color:var(--gold)}
+  .btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .btns button{flex:1 1 auto;padding:7px 9px;border:1px solid var(--line);background:none;border-radius:4px;
+    color:var(--dim);cursor:pointer;font:inherit}
+  .btns button:hover{color:var(--ink);border-color:#3b4d60}
+  .btns button.primary{border-color:var(--gold);color:var(--gold);background:rgba(201,169,97,.12)}
+  .btns button.del{border-color:rgba(255,95,86,.4);color:var(--red)}
+  #vcb{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;align-items:center;
+    gap:10px;padding:9px 14px;font:12px ui-monospace,Menlo,monospace}
+  #vcb .lbl{color:var(--dim)}
+  #vcb input{width:74px;background:#070a0e;border:1px solid var(--line);border-radius:3px;color:var(--ink);
+    padding:5px 6px;font:12px ui-monospace,Menlo,monospace;text-align:right}
+  #vcb input:focus{outline:none;border-color:var(--gold)}
+  #vcb .sep{color:#3f4d5c}
+  #hint{position:fixed;left:14px;bottom:20px;max-width:min(46vw,520px);padding:9px 12px;color:var(--dim);
+    font-size:12px;line-height:1.55}
+  #hint b{color:var(--ink);font-weight:600}
+  #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 14px;border-radius:5px;
+    background:rgba(201,169,97,.16);border:1px solid var(--gold);color:var(--gold);font-size:12px;
+    opacity:0;transition:.2s;pointer-events:none}
+  #toast.show{opacity:1}
+  #out{position:fixed;inset:auto 14px 90px auto;width:min(620px,60vw);height:38vh;padding:10px;
+    background:#05080d;border:1px solid var(--line);border-radius:6px;color:#9fb0c0;
+    font:11px/1.5 ui-monospace,Menlo,monospace;white-space:pre;overflow:auto;display:none}
+  #out.show{display:block}
+  .dim{color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="top" class="card">
+  <span class="ttl">MAPCRAFT</span>
+  <span class="dim" id="dimInfo">—</span>
+</div>
+
+<div id="tools" class="card">
+  <button type="button" data-tool="select" class="on">选择<span class="k">1</span></button>
+  <button type="button" data-tool="room">房间<span class="k">2</span></button>
+  <button type="button" data-tool="push">推拉<span class="k">3</span></button>
+  <button type="button" data-tool="box">方块<span class="k">4</span></button>
+  <button type="button" data-tool="spawn">出生点<span class="k">5</span></button>
+  <button type="button" data-tool="lamp">灯光<span class="k">6</span></button>
+</div>
+
+<div id="insp" class="card">
+  <h3>当前对象</h3>
+  <div id="inspBody"><div class="dim" style="font-size:12px">没选中东西。用「房间」在空地上拖一个矩形出来。</div></div>
+  <h3 style="margin-top:14px">新对象默认</h3>
+  <div class="f"><label>高</label><input id="defH" type="number" step="0.1" min="0.2" value="3.0"></div>
+  <div class="f"><label>墙厚</label><input id="defT" type="number" step="0.05" min="0.1" value="0.3"></div>
+  <h3 style="margin-top:14px">环境</h3>
+  <div class="f"><label>太阳</label><input id="envSun" type="range" min="0" max="3" step="0.05" value="1.15"></div>
+  <div class="f"><label>天光</label><input id="envHemi" type="range" min="0" max="2" step="0.05" value="0.9"></div>
+  <div class="f"><label>环境光</label><input id="envAmb" type="range" min="0" max="1" step="0.02" value="0.18"></div>
+  <div class="f"><label>雾</label><input id="envFog" type="range" min="0" max="0.05" step="0.002" value="0.012"></div>
+  <div class="f"><label>灯型</label>
+    <select id="envLampKind">${''}</select></div>
+  <div class="btns">
+    <button type="button" id="btnUndo">撤销</button>
+    <button type="button" id="btnRedo">重做</button>
+  </div>
+  <div class="btns">
+    <button type="button" id="btnExport" class="primary">导出 play</button>
+    <button type="button" id="btnSave">保存本机</button>
+  </div>
+  <div class="btns">
+    <button type="button" id="btnClear" class="del">清空</button>
+  </div>
+</div>
+
+<div id="vcb" class="card">
+  <span class="lbl" id="vcbLabel">尺寸</span>
+  <input id="vcbX" type="number" step="0.05" title="宽 X">
+  <span class="sep">×</span>
+  <input id="vcbZ" type="number" step="0.05" title="深 Z">
+  <span class="sep">×</span>
+  <input id="vcbH" type="number" step="0.05" title="高 H">
+  <span class="lbl">m</span>
+</div>
+
+<div id="hint" class="card">
+  <b>左键</b>用工具 · <b>右键拖</b>转视角 · <b>中键拖</b>平移 · <b>滚轮</b>缩放<br>
+  拖拽时按住 <b>Alt</b> 关闭吸附 · <b>Del</b> 删选中 · <b>Ctrl+Z</b> 撤销
+</div>
+
+<pre id="out"></pre>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from '../vendor/three.module.min.js';
+
+/* ============ 常量 ============ */
+const GRID = 0.25;            // 吸附网格（米）
+const KINDS = ['wall', 'container', 'crate', 'car', 'pillar'];
+
+/* ============ 状态 ============ */
+let parts = [];               // {id,minX,maxX,minZ,maxZ,h,kind,tex}
+let lights = [];              // {id,x,z,h,color,intensity,range} → play.lights
+let selId = null;
+let tool = 'select';
+let seq = 1;
+let lightSeq = 1;
+let defTex = '';              // 新建方块默认贴图（拖进来的本地图会成为它）
+let lampKind = 'lamp';        // 当前放置的灯型
+const hist = [];              // 撤销栈（快照）
+let redo = [];
+let spawn = { x: 0, z: 0 };
+const bounds = { minX: -18, maxX: 18, minZ: -15, maxZ: 15 };
+const localTex = new Map();   // 'local:名' -> dataURL（拖进画布的本地图）
+
+const S = { drag: null, camDrag: null, pick: null };
+
+/* ============ three 基础 ============ */
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b13);
+scene.fog = new THREE.Fog(0x070b13, 60, 140);
+
+const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+const orbit = { target: new THREE.Vector3(0, 1, 0), theta: Math.PI * 0.25, phi: Math.PI * 0.34, radius: 30 };
+
+const hemi = new THREE.HemisphereLight(0x8fa6c4, 0x14181e, 0.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe8c4, 1.15);
+sun.position.set(18, 34, 12);
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0x6f8fbf, 0.35);
+fill.position.set(-20, 14, -18);
+scene.add(fill);
+
+/* 地面：可见网格 + 拾取平面 */
+const grid = new THREE.GridHelper(60, 60 / 0.5, 0x2b3a4a, 0x18222d);
+grid.position.y = 0.001;
+scene.add(grid);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
+  new THREE.MeshStandardMaterial({ color: 0x0b1119, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+
+/* 边界框（playerBounds） */
+const bboxGeo = new THREE.BufferGeometry().setFromPoints([
+  new THREE.Vector3(bounds.minX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ),
+  new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ),
+  new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ),
+  new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.minZ),
+]);
+const bbox = new THREE.LineSegments(bboxGeo, new THREE.LineBasicMaterial({ color: 0x3a5a7a }));
+scene.add(bbox);
+
+const world = new THREE.Group();
+scene.add(world);
+
+/* ============ 材质 ============ */
+const MATS = {
+  wall: new THREE.MeshStandardMaterial({ color: 0x8f9188, roughness: 0.93, metalness: 0.02 }),
+  container: new THREE.MeshStandardMaterial({ color: 0x6e6a2a, roughness: 0.62, metalness: 0.3 }),
+  crate: new THREE.MeshStandardMaterial({ color: 0x8a663a, roughness: 0.86, metalness: 0.04 }),
+  car: new THREE.MeshStandardMaterial({ color: 0x2f3a48, roughness: 0.42, metalness: 0.55 }),
+  pillar: new THREE.MeshStandardMaterial({ color: 0x9a9c95, roughness: 0.94, metalness: 0.02 }),
+};
+const matSel = new THREE.MeshStandardMaterial({ color: 0xc9a961, roughness: 0.6, emissive: 0x4a3a12 });
+
+/* ============ 贴图库（引擎 tex/ 里的真 PBR 图） ============ */
+const TEXLIB = [
+  { id: '', name: '按类型（默认）' },
+  { id: 'container_side', name: '集装箱波纹板' },
+  { id: 'rusty_corrugated_iron', name: '锈蚀波纹铁' },
+  { id: 'dark_wooden_planks', name: '深色木板' },
+  { id: 'asphalt_04', name: '沥青' },
+];
+const texLoader = new THREE.TextureLoader();
+const texMatCache = new Map();
+/* 同一张贴图按面尺寸重复：大约 2 m 一个平铺周期，靠 repeat 缓存材质 */
+function texMat(p) {
+  const { w, d, h } = sizeOf(p);
+  const ru = Math.max(1, Math.round(Math.max(w, d) / 2));
+  const rv = Math.max(1, Math.round(Math.max(h, 0.5) / 2));
+  const key = p.tex + '|' + ru + 'x' + rv;
+  if (texMatCache.has(key)) return texMatCache.get(key);
+  const src = p.tex.startsWith('local:') ? localTex.get(p.tex) : ('../tex/' + p.tex + '.jpg');
+  if (!src) return MATS[p.kind] || MATS.wall;      // 本地图不在（换了电脑）就退回纯色
+  const t = texLoader.load(src);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(ru, rv);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, color: 0xcfd3d6, roughness: 0.86, metalness: 0.06 });
+  texMatCache.set(key, m);
+  return m;
+}
+
+/* ============ 环境（导出到 play.env） ============ */
+const env = {
+  sun: 1.15, sunColor: '#ffe8c4',
+  hemi: 0.9, hemiSky: '#44587e', hemiGround: '#14181e',
+  ambient: 0.18, ambientColor: '#3a4a66',
+  fogColor: '#070b13', fogDensity: 0.012
+};
+const ambient = new THREE.AmbientLight(0x3a4a66, 0.18);
+scene.add(ambient);
+function applyEnv() {
+  sun.intensity = +env.sun; sun.color.set(env.sunColor);
+  fill.intensity = +(env.sun * 0.3).toFixed(3);
+  hemi.intensity = +env.hemi; hemi.color.set(env.hemiSky); hemi.groundColor.set(env.hemiGround);
+  ambient.intensity = +env.ambient; ambient.color.set(env.ambientColor);
+  scene.background = new THREE.Color(env.fogColor);
+  scene.fog = new THREE.FogExp2(new THREE.Color(env.fogColor).getHex(), +env.fogDensity);
+}
+
+/* ============ 光源（模块化灯位，导出 play.lights） ============ */
+const lampGroup = new THREE.Group();
+scene.add(lampGroup);
+const lampMeshes = new Map();      // id -> group
+const lampLights = new Map();      // id -> PointLight（编辑器里最多点 8 盏，省性能）
+const LAMP_KINDS = { lamp: '路灯', flood: '泛光', sodium: '钠灯', cold: '冷白' };
+const LAMP_PRESETS = {
+  lamp:   { color: '#ffd9a0', intensity: 45, range: 26, h: 4.5 },
+  flood:  { color: '#fff3d6', intensity: 80, range: 40, h: 6.0 },
+  sodium: { color: '#ffb454', intensity: 55, range: 30, h: 4.0 },
+  cold:   { color: '#cfe6ff', intensity: 50, range: 28, h: 4.5 }
+};
+function lampById(id) { return lights.find(l => l.id === id); }
+function addLamp(x, z, kind) {
+  const pre = LAMP_PRESETS[kind] || LAMP_PRESETS.lamp;
+  const L = { id: 'l' + (lightSeq++), kind: kind || 'lamp', x: +x.toFixed(2), z: +z.toFixed(2),
+              h: pre.h, color: pre.color, intensity: pre.intensity, range: pre.range };
+  lights.push(L);
+  return L;
+}
+function drawLamps() {
+  for (const [, g] of lampMeshes) { lampGroup.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  lampMeshes.clear(); lampLights.clear();
+  let lit = 0;
+  for (const L of lights) {
+    const g = new THREE.Group();
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, L.h, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2b3138, roughness: 0.7, metalness: 0.5 }));
+    post.position.y = L.h / 2; g.add(post);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.2, 0.46),
+      new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.6 }));
+    head.position.y = L.h; g.add(head);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(L.color) }));
+    bulb.position.y = L.h - 0.17; g.add(bulb);
+    /* 地面光圈，方便看射程；只有选中的灯才画 */
+    if (L.id === selId) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(L.range * 0.92, L.range, 40),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(L.color), transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; g.add(ring);
+    }
+    g.position.set(L.x, 0, L.z);
+    g.userData.lampId = L.id;
+    lampGroup.add(g); lampMeshes.set(L.id, g);
+    if (lit < 8) {                     // 只给前 8 盏上真光源，预览够用
+      const pl = new THREE.PointLight(new THREE.Color(L.color), L.intensity / 12, L.range, 1.6);
+      pl.position.set(L.x, L.h - 0.2, L.z);
+      lampGroup.add(pl); lampLights.set(L.id, pl); lit++;
+    }
+    if (L.id === selId) { post.material = matSel; head.material = matSel; }
+  }
+}
+
+/* ============ 几何：一个 part → 一个 mesh ============ */
+const meshes = new Map();   // id -> mesh
+let selHelper = null;       // 选中描边（不换材质，贴图才看得见）
+
+function sizeOf(p) {
+  return { w: p.maxX - p.minX, d: p.maxZ - p.minZ, h: p.h };
+}
+function makeMesh(p) {
+  const { w, d, h } = sizeOf(p);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.02), Math.max(h, 0.02), Math.max(d, 0.02)),
+    MATS[p.kind] || MATS.wall);
+  if (p.tex) m.material = texMat(p);
+  m.position.set((p.minX + p.maxX) / 2, h / 2, (p.minZ + p.maxZ) / 2);
+  m.userData.id = p.id;
+  return m;
+}
+function rebuild() {
+  for (const [, m] of meshes) { world.remove(m); m.geometry.dispose(); }
+  meshes.clear();
+  for (const p of parts) {
+    const m = makeMesh(p);
+    meshes.set(p.id, m);
+    world.add(m);
+  }
+  refreshSelVisual();
+  drawLamps();
+  updateHud();
+}
+function updateHud() {
+  document.getElementById('dimInfo').textContent = `${parts.length} 个盒子 · 网格 ${GRID} m`;
+}
+function refreshSelVisual() {
+  for (const [id, m] of meshes) {
+    const p = partById(id);
+    m.material = p.tex ? texMat(p) : (MATS[p.kind] || MATS.wall);
+  }
+  if (selHelper) { scene.remove(selHelper); selHelper.geometry.dispose(); selHelper.material.dispose(); selHelper = null; }
+  const sel = selId ? meshes.get(selId) : null;
+  if (sel) { selHelper = new THREE.BoxHelper(sel, 0xc9a961); scene.add(selHelper); }
+}
+
+function partById(id) { return parts.find(p => p.id === id); }
+
+/* ============ 相机 ============ */
+function applyCamera() {
+  const { target, theta, phi, radius } = orbit;
+  const sp = Math.sin(phi), cp = Math.cos(phi);
+  camera.position.set(
+    target.x + radius * sp * Math.sin(theta),
+    target.y + radius * cp,
+    target.z + radius * sp * Math.cos(theta)
+  );
+  camera.lookAt(target);
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+/* ============ 屏幕 ↔ 世界 ============ */
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const planeY = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+function setNDC(ev) {
+  const r = cv.getBoundingClientRect();
+  ndc.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+}
+function groundPoint(ev) {
+  setNDC(ev);
+  ray.setFromCamera(ndc, camera);
+  const out = new THREE.Vector3();
+  return ray.ray.intersectPlane(planeY, out) ? out : null;
+}
+function pickMesh(ev) {
+  setNDC(ev);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([...meshes.values()], false);
+  return hits.length ? hits[0] : null;
+}
+function pickLamp(ev) {
+  setNDC(ev);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects([...lampMeshes.values()], true);
+  for (const h of hits) {
+    let o = h.object;
+    while (o && !o.userData.lampId) o = o.parent;
+    if (o) return o.userData.lampId;
+  }
+  return null;
+}
+
+/* ============ 吸附 ============ */
+function snap(v, on) {
+  if (!on) return Math.round(v * 1000) / 1000;
+  return Math.round(v / GRID) * GRID;
+}
+const altHeld = ev => ev.altKey;
+
+/* ============ 历史 ============ */
+function snapshot() {
+  hist.push(JSON.stringify({ parts, lights, spawn, seq }));
+  if (hist.length > 80) hist.shift();
+  redo = [];
+}
+function undo() {
+  if (!hist.length) return toast('没有可撤销的操作');
+  redo.push(JSON.stringify({ parts, lights, spawn, seq }));
+  const s = JSON.parse(hist.pop());
+  parts = s.parts; lights = s.lights || []; spawn = s.spawn; seq = s.seq; selId = null;
+  rebuild(); renderInsp(); syncVCB(); toast('已撤销');
+}
+function redoStep() {
+  if (!redo.length) return toast('没有可重做的操作');
+  hist.push(JSON.stringify({ parts, lights, spawn, seq }));
+  const s = JSON.parse(redo.pop());
+  parts = s.parts; lights = s.lights || []; spawn = s.spawn; seq = s.seq; selId = null;
+  rebuild(); renderInsp(); syncVCB(); toast('已重做');
+}
+
+/* ============ 建对象 ============ */
+function addPart(minX, maxX, minZ, maxZ, h, kind) {
+  const p = {
+    id: 'p' + (seq++),
+    minX: +minX.toFixed(3), maxX: +maxX.toFixed(3),
+    minZ: +minZ.toFixed(3), maxZ: +maxZ.toFixed(3),
+    h: +h.toFixed(3), kind: kind || 'wall'
+  };
+  if (p.maxX - p.minX < 0.05 || p.maxZ - p.minZ < 0.05) return null;
+  parts.push(p);
+  return p;
+}
+
+/* 矩形 → 四面墙（草图大师的「矩形房间」）；参数按轴成对：(aX,bX,aZ,bZ) */
+function roomFromRect(aX, bX, aZ, bZ, h, t, door) {
+  const minX = Math.min(aX, bX), maxX = Math.max(aX, bX);
+  const minZ = Math.min(aZ, bZ), maxZ = Math.max(aZ, bZ);
+  const made = [];
+  const add = (...a) => { const p = addPart(...a); if (p) made.push(p); };
+  /* 门洞：南墙正中断开，宽 = 房间宽 22%，夹在 1.2–2.2 m 之间（够一个人过，也够僵尸挤进来） */
+  const doorW = door ? Math.min(2.2, Math.max(1.2, (maxX - minX) * 0.22)) : 0;
+  const midX = (minX + maxX) / 2;
+  const d0 = midX - doorW / 2, d1 = midX + doorW / 2;
+  if (!doorW || d0 - minX < 0.25 || maxX - d1 < 0.25) {
+    add(minX, maxX, minZ, minZ + t, h, 'wall');         // 南（整面）
+  } else {
+    add(minX, d0, minZ, minZ + t, h, 'wall');           // 南·门西侧
+    add(d1, maxX, minZ, minZ + t, h, 'wall');           // 南·门东侧
+  }
+  add(minX, maxX, maxZ - t, maxZ, h, 'wall');           // 北
+  add(minX, minX + t, minZ + t, maxZ - t, h, 'wall');   // 西
+  add(maxX - t, maxX, minZ + t, maxZ - t, h, 'wall');   // 东
+  return made;
+}
+
+/* ============ 交互 ============ */
+let dragPreview = null;
+function clearPreview() {
+  if (dragPreview) { world.remove(dragPreview); dragPreview.geometry.dispose(); dragPreview = null; }
+}
+function showRectPreview(x0, z0, x1, z1, h) {
+  clearPreview();
+  const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
+  if (w < 0.05 || d < 0.05) return;
+  dragPreview = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshBasicMaterial({ color: 0xc9a961, transparent: true, opacity: 0.22, depthWrite: false }));
+  dragPreview.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+  world.add(dragPreview);
+}
+
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId);
+  if (ev.button === 2 || ev.button === 1) {           // 相机
+    S.camDrag = { mode: ev.button === 2 ? 'orbit' : 'pan', x: ev.clientX, y: ev.clientY };
+    return;
+  }
+  if (ev.button !== 0) return;
+  const gp = groundPoint(ev);
+
+  if (tool === 'room' || tool === 'box') {
+    if (!gp) return;
+    /* 快照拖完确认真的建出对象再打，空点击不进历史 */
+    S.drag = { kind: 'rect', x0: snap(gp.x, !altHeld(ev)), z0: snap(gp.z, !altHeld(ev)) };
+    return;
+  }
+  if (tool === 'push') {
+    const hit = pickMesh(ev);
+    if (!hit) return;
+    const id = hit.object.userData.id;
+    const p = partById(id);
+    snapshot();
+    const n = hit.face.normal.clone();
+    S.drag = {
+      kind: 'push', id, axis: Math.abs(n.y) > 0.5 ? 'y' : (Math.abs(n.x) > Math.abs(n.z) ? 'x' : 'z'),
+      startY: ev.clientY, startX: ev.clientX,
+      h0: p.h, minX0: p.minX, maxX0: p.maxX, minZ0: p.minZ, maxZ0: p.maxZ,
+      sign: 0, moved: false
+    };
+    const p2 = partById(id);
+    if (S.drag.axis === 'x') S.drag.sign = (n.x > 0) ? 1 : -1;
+    if (S.drag.axis === 'z') S.drag.sign = (n.z > 0) ? 1 : -1;
+    selId = id;
+    renderInsp(); syncVCB();
+    return;
+  }
+  if (tool === 'lamp') {
+    if (!gp) return;
+    snapshot();
+    const L = addLamp(snap(gp.x, !altHeld(ev)), snap(gp.z, !altHeld(ev)), lampKind);
+    selId = L.id; drawLamps(); renderInsp();
+    toast(`${LAMP_KINDS[L.kind]} → (${L.x}, ${L.z})`);
+    return;
+  }
+  if (tool === 'spawn') {
+    if (!gp) return;
+    snapshot();
+    spawn = { x: snap(gp.x, !altHeld(ev)), z: snap(gp.z, !altHeld(ev)) };
+    drawSpawn(); toast(`出生点 → (${spawn.x}, ${spawn.z})`);
+    return;
+  }
+  /* select */
+  const lampId = pickLamp(ev);
+  if (lampId) { selId = lampId; rebuild(); renderInsp(); return; }
+  const hit = pickMesh(ev);
+  if (hit) {
+    selId = hit.object.userData.id;
+    const p = partById(selId);
+    const gp2 = groundPoint(ev);
+    snapshot();
+    S.drag = { kind: 'move', id: selId, x0: gp2 ? gp2.x : 0, z0: gp2 ? gp2.z : 0,
+               minX0: p.minX, maxX0: p.maxX, minZ0: p.minZ, maxZ0: p.maxZ, moved: false };
+  } else {
+    selId = null;
+  }
+  rebuild(); renderInsp(); syncVCB();
+});
+
+cv.addEventListener('pointermove', ev => {
+  const camd = S.camDrag;
+  if (camd) {
+    const dx = ev.clientX - camd.x, dy = ev.clientY - camd.y;
+    camd.x = ev.clientX; camd.y = ev.clientY;
+    if (camd.mode === 'orbit') {
+      orbit.theta -= dx * 0.006;
+      orbit.phi = Math.max(0.08, Math.min(Math.PI / 2 - 0.02, orbit.phi - dy * 0.006));
+    } else {
+      const f = orbit.radius * 0.0016;
+      const right = new THREE.Vector3(Math.cos(orbit.theta), 0, -Math.sin(orbit.theta));
+      const fwd = new THREE.Vector3(Math.sin(orbit.theta), 0, Math.cos(orbit.theta));
+      orbit.target.addScaledVector(right, -dx * f).addScaledVector(fwd, -dy * f);
+    }
+    return;
+  }
+  const d = S.drag;
+  if (!d) return;
+  const snapOn = !altHeld(ev);
+
+  if (d.kind === 'rect') {
+    const gp = groundPoint(ev);
+    if (!gp) return;
+    d.x1 = snap(gp.x, snapOn); d.z1 = snap(gp.z, snapOn);
+    showRectPreview(d.x0, d.z0, d.x1, d.z1, +document.getElementById('defH').value || 3);
+    return;
+  }
+  if (d.kind === 'move') {
+    const gp = groundPoint(ev);
+    if (!gp) return;
+    let dx = snap(gp.x - d.x0, snapOn), dz = snap(gp.z - d.z0, snapOn);
+    if (dx || dz) d.moved = true;
+    const p = partById(d.id);
+    p.minX = +(d.minX0 + dx).toFixed(3); p.maxX = +(d.maxX0 + dx).toFixed(3);
+    p.minZ = +(d.minZ0 + dz).toFixed(3); p.maxZ = +(d.maxZ0 + dz).toFixed(3);
+    rebuild(); syncVCB();
+    return;
+  }
+  if (d.kind === 'push') {
+    const p = partById(d.id);
+    const k = orbit.radius * 0.0032;      // 每像素多少米，跟随缩放
+    d.moved = true;
+    if (d.axis === 'y') {
+      const nh = Math.max(0.2, Math.min(14, d.h0 - (ev.clientY - d.startY) * k));
+      p.h = +nh.toFixed(3);
+    } else if (d.axis === 'x') {
+      const nv = (ev.clientX - d.startX) * k * d.sign;
+      if (d.sign > 0) p.maxX = +(Math.max(p.minX + 0.1, d.maxX0 + nv)).toFixed(3);
+      else p.minX = +(Math.min(p.maxX - 0.1, d.minX0 - nv)).toFixed(3);
+    } else {
+      const nv = (ev.clientX - d.startX) * k * d.sign;
+      if (d.sign > 0) p.maxZ = +(Math.max(p.minZ + 0.1, d.maxZ0 + nv)).toFixed(3);
+      else p.minZ = +(Math.min(p.maxZ - 0.1, d.minZ0 - nv)).toFixed(3);
+    }
+    rebuild(); syncVCB();
+  }
+});
+
+cv.addEventListener('pointerup', ev => {
+  if (S.camDrag) { S.camDrag = null; }
+  const d = S.drag;
+  S.drag = null;
+  clearPreview();
+  if (!d) return;
+
+  if (d.kind === 'rect' && d.x1 !== undefined) {
+    const h = +document.getElementById('defH').value || 3;
+    const t = +document.getElementById('defT').value || 0.3;
+    const minX = Math.min(d.x0, d.x1), maxX = Math.max(d.x0, d.x1);
+    const minZ = Math.min(d.z0, d.z1), maxZ = Math.max(d.z0, d.z1);
+    if (maxX - minX < 0.3 || maxZ - minZ < 0.3) { toast('拖大一点（至少 0.3 m）'); }
+    else if (tool === 'room') {
+      snapshot();
+      const door = !!(ev && ev.shiftKey);
+      const made = roomFromRect(minX, maxX, minZ, maxZ, h, t, door);
+      rebuild(); renderInsp();
+      toast(`房间：${made.length} 面墙${door ? '（南墙留门洞）' : ''}，${(maxX - minX).toFixed(2)} × ${(maxZ - minZ).toFixed(2)} m`);
+    } else {
+      snapshot();
+      const p = addPart(minX, maxX, minZ, maxZ, h, 'container');
+      rebuild(); selId = p ? p.id : null; renderInsp(); syncVCB();
+    }
+    return;
+  }
+  if (d.kind === 'push' || d.kind === 'move') {
+    /* 没真拖动（只是点了一下）就把刚打的快照退掉，不留脏历史 */
+    if (!d.moved) hist.pop();
+    /* 收手时按网格吸附一把 */
+    const p = partById(d.id);
+    if (p && !altHeld(ev)) {
+      if (d.kind === 'push' && d.axis === 'y') p.h = +Math.max(0.05, snap(p.h, true)).toFixed(3);
+    }
+    rebuild(); renderInsp(); syncVCB();
+  }
+});
+
+/* 右键菜单要吃掉，否则右键拖会弹菜单 */
+cv.addEventListener('contextmenu', ev => ev.preventDefault());
+cv.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  orbit.radius = Math.max(4, Math.min(90, orbit.radius * (1 + Math.sign(ev.deltaY) * 0.1)));
+}, { passive: false });
+
+/* ============ 尺寸栏（SketchUp 的 Measurements） ============ */
+const vcbX = document.getElementById('vcbX');
+const vcbZ = document.getElementById('vcbZ');
+const vcbH = document.getElementById('vcbH');
+const vcbLabel = document.getElementById('vcbLabel');
+
+function syncVCB() {
+  const p = selId ? partById(selId) : null;
+  if (!p) {
+    vcbLabel.textContent = '尺寸';
+    vcbX.value = ''; vcbZ.value = ''; vcbH.value = '';
+    vcbX.disabled = vcbZ.disabled = vcbH.disabled = true;
+    return;
+  }
+  vcbX.disabled = vcbZ.disabled = vcbH.disabled = false;
+  vcbLabel.textContent = p.kind === 'wall' ? '墙' : p.kind;
+  vcbX.value = (p.maxX - p.minX).toFixed(2);
+  vcbZ.value = (p.maxZ - p.minZ).toFixed(2);
+  vcbH.value = p.h.toFixed(2);
+}
+function applyVCB() {
+  const p = selId ? partById(selId) : null;
+  if (!p) return;
+  const w = parseFloat(vcbX.value), d = parseFloat(vcbZ.value), h = parseFloat(vcbH.value);
+  snapshot();
+  const cx = (p.minX + p.maxX) / 2, cz = (p.minZ + p.maxZ) / 2;
+  if (w > 0.05) { p.minX = +(cx - w / 2).toFixed(3); p.maxX = +(cx + w / 2).toFixed(3); }
+  if (d > 0.05) { p.minZ = +(cz - d / 2).toFixed(3); p.maxZ = +(cz + d / 2).toFixed(3); }
+  if (h > 0.05) p.h = +h.toFixed(3);
+  rebuild(); renderInsp(); syncVCB();
+  toast('尺寸已应用');
+}
+[vcbX, vcbZ, vcbH].forEach(el => {
+  el.addEventListener('change', applyVCB);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { el.blur(); applyVCB(); } });
+});
+
+/* ============ 环境 / 灯型控件 ============ */
+(function bindEnv() {
+  const sel = document.getElementById('envLampKind');
+  sel.innerHTML = Object.entries(LAMP_KINDS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  sel.onchange = e => { lampKind = e.target.value; toast('放灯就用' + LAMP_KINDS[lampKind]); };
+  const bind = (id, fn) => {
+    const el = document.getElementById(id);
+    el.oninput = () => { fn(parseFloat(el.value)); applyEnv(); };
+  };
+  bind('envSun', v => { env.sun = v; });
+  bind('envHemi', v => { env.hemi = v; });
+  bind('envAmb', v => { env.ambient = v; });
+  bind('envFog', v => { env.fogDensity = v; });
+})();
+
+/* ============ 拖本地贴图进来 ============ */
+function receiveTexFiles(files) {
+  const list = [...files].filter(f => /^image\//.test(f.type));
+  if (!list.length) return toast('只认图片文件（png/jpg/webp）');
+  let n = 0, first = null;
+  list.slice(0, 6).forEach(f => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const key = 'local:' + f.name.replace(/\.[^.]+$/, '').replace(/[^\w\u4e00-\u9fa5-]+/g, '_');
+      localTex.set(key, fr.result);
+      if (!first) first = key;
+      n++;
+      if (n === Math.min(list.length, 6)) {
+        defTex = first;
+        const p = selId ? partById(selId) : null;
+        if (p) { snapshot(); p.tex = first; }
+        rebuild(); renderInsp();
+        toast(p ? `已贴到选中对象（${n} 张导入）` : `${n} 张图已导入，再拖方块会自动带上`);
+      }
+    };
+    fr.readAsDataURL(f);
+  });
+}
+cv.addEventListener('dragover', e => { e.preventDefault(); toast('松手就贴进来'); });
+cv.addEventListener('drop', e => {
+  e.preventDefault();
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) receiveTexFiles(e.dataTransfer.files);
+});
+
+/* ============ 属性面板 ============ */
+function renderInsp() {
+  const box = document.getElementById('inspBody');
+  const lamp = selId ? lampById(selId) : null;
+  if (lamp) { renderLampInsp(box, lamp); return; }
+  const p = selId ? partById(selId) : null;
+  if (!p) {
+    box.innerHTML = '<div class="dim" style="font-size:12px">没选中东西。用「房间」在空地上拖一个矩形出来。</div>';
+    return;
+  }
+  const w = p.maxX - p.minX, d = p.maxZ - p.minZ;
+  box.innerHTML = `
+    <div class="f"><label>类型</label>
+      <select id="oKind">${KINDS.map(k => `<option value="${k}"${k === p.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+    <div class="f"><label>位置X</label><input id="oX" type="number" step="0.25" value="${((p.minX + p.maxX) / 2).toFixed(2)}"></div>
+    <div class="f"><label>位置Z</label><input id="oZ" type="number" step="0.25" value="${((p.minZ + p.maxZ) / 2).toFixed(2)}"></div>
+    <div class="f"><label>宽</label><input id="oW" type="number" step="0.05" value="${w.toFixed(2)}"></div>
+    <div class="f"><label>深</label><input id="oD" type="number" step="0.05" value="${d.toFixed(2)}"></div>
+    <div class="f"><label>高</label><input id="oH" type="number" step="0.05" value="${p.h.toFixed(2)}"></div>
+    <div class="f"><label>贴图</label>
+      <select id="oTex">${texOptions(p.tex)}</select></div>
+    <div class="btns"><button type="button" id="btnDup">复制一个</button><button type="button" id="btnDel" class="del">删掉</button></div>
+  `;
+  document.getElementById('oKind').onchange = e => { snapshot(); p.kind = e.target.value; rebuild(); };
+  const num = (id, fn) => { const el = document.getElementById(id); el.onchange = () => { snapshot(); fn(parseFloat(el.value)); rebuild(); syncVCB(); }; };
+  num('oX', v => { const w2 = (p.maxX - p.minX) / 2; p.minX = +(v - w2).toFixed(3); p.maxX = +(v + w2).toFixed(3); });
+  num('oZ', v => { const d2 = (p.maxZ - p.minZ) / 2; p.minZ = +(v - d2).toFixed(3); p.maxZ = +(v + d2).toFixed(3); });
+  num('oW', v => { if (v > 0.05) { const cx = (p.minX + p.maxX) / 2; p.minX = +(cx - v / 2).toFixed(3); p.maxX = +(cx + v / 2).toFixed(3); } });
+  num('oD', v => { if (v > 0.05) { const cz = (p.minZ + p.maxZ) / 2; p.minZ = +(cz - v / 2).toFixed(3); p.maxZ = +(cz + v / 2).toFixed(3); } });
+  num('oH', v => { if (v > 0.05) p.h = +v.toFixed(3); });
+  document.getElementById('btnDel').onclick = delSel;
+  document.getElementById('btnDup').onclick = dupSel;
+  document.getElementById('oTex').onchange = e => {
+    snapshot();
+    p.tex = e.target.value;
+    rebuild(); renderInsp();
+    toast(p.tex ? '贴图已换上' : '回到按类型上色');
+  };
+}
+
+/* 贴图下拉项：引擎内建贴图 + 拖进来的本地图 */
+function texOptions(cur) {
+  const local = [...localTex.keys()].map(k => ({ id: k, name: '本地：' + k.slice(6) }));
+  const all = TEXLIB.concat(local);
+  if (cur && !all.some(o => o.id === cur)) all.push({ id: cur, name: '（缺失）' + cur });
+  return all.map(o => `<option value="${o.id}"${o.id === cur ? ' selected' : ''}>${o.name}</option>`).join('');
+}
+
+function renderLampInsp(box, L) {
+  box.innerHTML = `
+    <div class="f"><label>灯型</label>
+      <select id="lKind">${Object.entries(LAMP_KINDS).map(([k, n]) =>
+        `<option value="${k}"${k === L.kind ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div class="f"><label>位置X</label><input id="lX" type="number" step="0.25" value="${L.x}"></div>
+    <div class="f"><label>位置Z</label><input id="lZ" type="number" step="0.25" value="${L.z}"></div>
+    <div class="f"><label>灯高</label><input id="lH" type="number" step="0.5" min="1" value="${L.h}"></div>
+    <div class="f"><label>颜色</label><input id="lColor" type="color" value="${L.color}"></div>
+    <div class="f"><label>亮度</label><input id="lInt" type="number" step="5" min="0" value="${L.intensity}"></div>
+    <div class="f"><label>射程</label><input id="lRange" type="number" step="2" min="2" value="${L.range}"></div>
+    <div class="btns"><button type="button" id="lDup">复制一盏</button><button type="button" id="lDel" class="del">删掉</button></div>
+  `;
+  const num = (id, fn) => { const el = document.getElementById(id); el.onchange = () => { snapshot(); fn(el.value); rebuild(); renderInsp(); }; };
+  num('lX', v => { L.x = +(+v).toFixed(2); });
+  num('lZ', v => { L.z = +(+v).toFixed(2); });
+  num('lH', v => { L.h = Math.max(1, +v); });
+  num('lColor', v => { L.color = v; });
+  num('lInt', v => { L.intensity = Math.max(0, +v); });
+  num('lRange', v => { L.range = Math.max(2, +v); });
+  document.getElementById('lKind').onchange = e => {
+    snapshot();
+    const pre = LAMP_PRESETS[e.target.value];
+    L.kind = e.target.value;
+    if (pre) { L.color = pre.color; L.intensity = pre.intensity; L.range = pre.range; L.h = pre.h; }
+    rebuild(); renderInsp();
+  };
+  document.getElementById('lDel').onclick = delSel;
+  document.getElementById('lDup').onclick = () => {
+    snapshot();
+    const c = addLamp(L.x + 3, L.z + 3, L.kind);
+    c.h = L.h; c.color = L.color; c.intensity = L.intensity; c.range = L.range;
+    selId = c.id; rebuild(); renderInsp();
+  };
+}
+
+function delSel() {
+  if (!selId) return;
+  snapshot();
+  if (lampById(selId)) {
+    lights = lights.filter(l => l.id !== selId);
+    selId = null; rebuild(); renderInsp(); toast('灯已删除');
+    return;
+  }
+  parts = parts.filter(p => p.id !== selId);
+  selId = null;
+  rebuild(); renderInsp(); syncVCB(); toast('已删除');
+}
+function dupSel() {
+  const p = selId ? partById(selId) : null;
+  if (!p) return;
+  snapshot();
+  const c = addPart(p.minX + 0.5, p.maxX + 0.5, p.minZ + 0.5, p.maxZ + 0.5, p.h, p.kind);
+  if (c) { selId = c.id; rebuild(); renderInsp(); syncVCB(); }
+}
+
+/* ============ 出生点标记 ============ */
+let spawnMark = null;
+function drawSpawn() {
+  if (spawnMark) { scene.remove(spawnMark); spawnMark.geometry.dispose(); }
+  const g = new THREE.ConeGeometry(0.35, 0.9, 16);
+  spawnMark = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd9a441, emissive: 0x6a4b10 }));
+  spawnMark.position.set(spawn.x, 0.45, spawn.z);
+  scene.add(spawnMark);
+}
+
+/* ============ 工具切换 ============ */
+document.querySelectorAll('#tools button').forEach(b => {
+  b.onclick = () => setTool(b.dataset.tool);
+});
+function setTool(t) {
+  tool = t;
+  document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  cv.style.cursor = t === 'select' ? 'default' : 'crosshair';
+  const tips = {
+    select: '点一下选中，再拖着挪。',
+    room: '在地面上按住拖一个矩形，松手生成四面墙（厚 0.3 m）。',
+    push: '点中一个盒子拖：拖顶面改高，拖侧面改宽/深。',
+    box: '在地面拖一个实心方块（集装箱）。',
+    spawn: '在地面点一下，把出生点放那。',
+    lamp: '在地面点一下立一盏灯，右边调颜色/亮度/射程。'
+  };
+  document.getElementById('hint').innerHTML =
+    '<b>左键</b>' + tips[t] + ' · <b>右键拖</b>转视角 · <b>中键拖</b>平移 · <b>滚轮</b>缩放<br>' +
+    '拖拽时按住 <b>Alt</b> 关闭吸附 · <b>Del</b> 删选中 · <b>Ctrl+Z</b> 撤销';
+}
+
+/* ============ 导出 ============ */
+function playData() {
+  return {
+    version: 1,
+    id: 'mapcraft-draft',
+    name: 'Mapcraft 草稿',
+    env: {
+      background: env.fogColor,
+      fog: { color: env.fogColor, density: env.fogDensity },
+      ambient: { color: env.ambientColor, intensity: env.ambient },
+      hemi: { sky: env.hemiSky, ground: env.hemiGround, intensity: env.hemi }
+    },
+    play: {
+      playerBounds: { ...bounds },
+      enemyBounds: { ...bounds },
+      playerSpawn: { x: spawn.x, y: 0, z: spawn.z },
+      floor: { bands: [{ to: 1e9, y: 0 }] },
+      lights: lights.map(L => ({
+        x: L.x, z: L.z, h: L.h, color: L.color,
+        intensity: L.intensity, range: L.range
+      })),
+      obstacles: parts.map(p => ({
+        type: 'box', kind: p.kind,
+        minX: p.minX, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ, h: p.h,
+        ...(p.tex ? { tex: p.tex } : {})
+      })),
+      spawnZones: [
+        { name: 'north-road', rect: { minX: -6, maxX: 6, minZ: bounds.minZ, maxZ: bounds.minZ + 1.4 }, weight: 2 },
+        { name: 'south-road', rect: { minX: -6, maxX: 6, minZ: bounds.maxZ - 1.4, maxZ: bounds.maxZ }, weight: 2 },
+        { name: 'west-gate', rect: { minX: bounds.minX, maxX: bounds.minX + 1.4, minZ: -5, maxZ: 5 }, weight: 2 },
+        { name: 'east-alley', rect: { minX: bounds.maxX - 1.4, maxX: bounds.maxX, minZ: 4, maxZ: 12 }, weight: 1 }
+      ]
+    }
+  };
+}
+
+document.getElementById('btnExport').onclick = () => {
+  const out = document.getElementById('out');
+  out.textContent = JSON.stringify(playData(), null, 2);
+  out.classList.add('show');
+  toast('play 已生成（下面那块）');
+};
+document.getElementById('btnSave').onclick = () => {
+  localStorage.setItem('mapcraft:draft', JSON.stringify({
+    parts, lights, spawn, env, tex: Object.fromEntries(localTex), savedAt: Date.now()
+  }));
+  toast('已存到本机（mapcraft:draft）');
+};
+document.getElementById('btnClear').onclick = () => {
+  if (!parts.length && !lights.length) return toast('本来就是空的');
+  snapshot();
+  parts = []; lights = []; selId = null;
+  rebuild(); renderInsp(); syncVCB(); toast('清空了（可撤销）');
+};
+document.getElementById('btnUndo').onclick = undo;
+document.getElementById('btnRedo').onclick = redoStep;
+
+/* ============ 键盘 ============ */
+addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoStep() : undo(); return; }
+  const kmap = { 1: 'select', 2: 'room', 3: 'push', 4: 'box', 5: 'spawn', 6: 'lamp' };
+  if (kmap[e.key]) setTool(kmap[e.key]);
+});
+
+/* ============ 提示条 ============ */
+let toastT = 0;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ============ 启动 ============ */
+function loadSaved() {
+  try {
+    const raw = localStorage.getItem('mapcraft:draft');
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (Array.isArray(s.parts)) { parts = s.parts; spawn = s.spawn || spawn; seq = parts.length + 1; }
+    if (Array.isArray(s.lights)) { lights = s.lights; lightSeq = lights.length + 1; }
+    if (s.env) Object.assign(env, s.env), applyEnv();
+    if (s.tex) for (const [k, v] of Object.entries(s.tex)) localTex.set(k, v);
+  } catch (e) {}
+}
+function boot() {
+  resize();
+  loadSaved();
+  rebuild();
+  drawSpawn();
+  applyCamera();
+  renderInsp();
+  syncVCB();
+  setTool('select');
+  document.getElementById('dimInfo').textContent = `${parts.length} 个盒子 · 网格 ${GRID} m`;
+  renderer.setAnimationLoop(() => { applyCamera(); renderer.render(scene, camera); });
+}
+boot();
+
+/* ============ 只读探针（验收用） ============ */
+window.__MAPCRAFT__ = {
+  state: () => ({ tool, selId, parts: parts.map(p => ({ ...p })), lights: lights.map(l => ({ ...l })),
+                  spawn: { ...spawn }, count: parts.length, lightCount: lights.length, env: { ...env } }),
+  setTool,
+  play: () => playData(),
+  /* 调试：直接调内部函数，查 0 面墙的根因 */
+  _dbg: {
+    undo: () => { undo(); return parts.length; },
+    redo: () => { redoStep(); return parts.length; },
+    hist: () => hist.length,
+    room: (a, b, c, d, h, t) => roomFromRect(a, b, c, d, h, t).map(p => ({ ...p })),
+    add: (...a) => addPart(...a),
+    defs: () => ({ h: document.getElementById('defH').value, t: document.getElementById('defT').value,
+                   grid: GRID, planeOk: !!planeY, groundAt: (x, y) => groundPoint({ clientX: x, clientY: y }) })
+  },
+  /* 给自动化测试用的「世界坐标 → 屏幕坐标」 */
+  toScreen: (x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight };
+  }
+};
+</script>
+</body>
+</html>
