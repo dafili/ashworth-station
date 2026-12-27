@@ -119,13 +119,9 @@ for f in "${VENDOR_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")
 done
-# 地图编辑器：挂到 /tools/ 下。传的是生成物 mapviz.html（build_mapviz.py 把 mapaudit.json
-# 注入模板 mapviz.tpl.html 得到），单文件自包含；只引用 ../index.html?draft=1，必须和
-# index.html 同源，否则「试玩」传不了 localStorage 草稿。模板本身没有数据，别传；
-# mapviz_app.html 是给老书签的跳转壳（纯 HTML，几行）。
-# mapcraft.html = 新编辑器（单文件，import ../vendor/three.module.min.js、贴图读 ../tex/*.jpg，
-# 两者线上都有）：导出 play JSON 直接喂 tools/map_intake.py 就能变成正式图。
-TOOLS_FILES=(tools/mapviz.html tools/mapviz_app.html tools/mapcraft.html)
+# 地图工具已停做（2026-12-28 老板拍板：mapviz / mapcraft 都不弄了，启动台广场同批下线）。
+# 文件还留在仓里当历史，但不再上传 —— 行写空数组，下面两段循环自然跳过。
+TOOLS_FILES=()
 for f in "${TOOLS_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")

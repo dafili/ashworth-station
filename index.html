@@ -388,40 +388,6 @@
 #launch .cfg-start:hover{background:#fff}
 #launch .cfg-tip{font-size:11.5px;letter-spacing:.08em;color:#7b828a;line-height:1.7}
 #launch .cfg-tip.bad{color:#ff8272}
-/* ---- step 4：地图广场（官方 + 我的图：开打 / 编辑 / 分享码）---- */
-#launch[data-step="4"] .ls-step[data-step="4"]{display:flex}
-#launch .plaza-tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-self:center}
-#launch .plaza-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:14px;margin-top:18px;padding-bottom:24px}
-#launch .plaza-card{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.14);background:rgba(10,14,20,.66);overflow:hidden}
-#launch .plaza-thumb{position:relative;aspect-ratio:16/9;background:#0a0e14;border-bottom:1px solid rgba(255,255,255,.1)}
-#launch .plaza-thumb img,#launch .plaza-thumb canvas{width:100%;height:100%;display:block;object-fit:cover}
-#launch .plaza-thumb .pc-tag{position:absolute;left:8px;top:8px;padding:3px 7px;font-size:9.5px;letter-spacing:.18em;
-  background:rgba(6,9,12,.72);border:1px solid rgba(255,255,255,.16);color:#c4cad1}
-#launch .plaza-meta{padding:10px 11px 4px}
-#launch .plaza-meta b{display:block;font-size:14px;letter-spacing:.05em;color:#e8e4dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#launch .plaza-meta small{display:block;font-size:10.5px;letter-spacing:.1em;color:#7b828a;margin-top:3px}
-#launch .plaza-act{display:flex;gap:6px;padding:8px 11px 11px;margin-top:auto;flex-wrap:wrap}
-#launch .plaza-act button{flex:1;min-width:62px;padding:8px 6px;border:1px solid rgba(255,255,255,.18);background:transparent;
-  color:#c4cad1;font-family:inherit;font-size:11.5px;letter-spacing:.1em;cursor:pointer}
-#launch .plaza-act button:hover{border-color:#d9a441;color:#ffe6a8}
-#launch .plaza-act button.pri{border-color:#d9a441;color:#ffe6a8}
-#launch .plaza-act button[disabled]{opacity:.5;cursor:default;border-color:rgba(255,255,255,.1)}
-#launch .plaza-act button[disabled]:hover{border-color:rgba(255,255,255,.1);color:inherit}
-#launch .plaza-act button.ok{border-color:rgba(120,200,140,.55);color:#9ad9a8}
-#launch .plaza-act button.wait{border-color:rgba(217,164,65,.45);color:#e8c98a}
-#launch .plaza-act button.no{border-color:rgba(220,120,120,.5);color:#e6a2a2}
-#launch .plaza-empty{grid-column:1/-1;padding:26px;border:1px dashed rgba(255,255,255,.16);color:#8b929a;font-size:12.5px;letter-spacing:.08em;text-align:center;line-height:1.9}
-#launch .plaza-io{margin-top:12px;padding:14px;border:1px solid rgba(217,164,65,.4);background:rgba(10,14,20,.8)}
-#launch .plaza-io[hidden]{display:none}
-#launch .plaza-io textarea{width:100%;min-height:84px;padding:10px;border:1px solid rgba(255,255,255,.18);background:rgba(6,9,12,.92);
-  color:#e8e4dc;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;line-height:1.55;resize:vertical;outline:none}
-#launch .plaza-io .io-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
-#launch .plaza-io .io-row button{padding:9px 16px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#c4cad1;
-  font-family:inherit;font-size:12px;letter-spacing:.12em;cursor:pointer}
-#launch .plaza-io .io-row button.pri{background:#f2f4f7;color:#0b111c;border-color:#f2f4f7;font-weight:800}
-#launch .plaza-io .io-msg{font-size:11.5px;letter-spacing:.06em;color:#7b828a;margin-left:auto}
-#launch .plaza-io .io-msg.bad{color:#ff8272}
-@media (max-width:640px){#launch .plaza-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}#launch .plaza-act button{font-size:11px}}
 /* ---- step 3 ---- */
 #launch .ls-step[data-step="3"]{align-items:center;justify-content:center;text-align:center;gap:14px}
 #launch .spinner{width:34px;height:34px;border:2px solid rgba(255,255,255,.18);border-top-color:#d9a441;border-radius:50%;
@@ -451,7 +417,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261228-11dd1687</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261228-dd47f618</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1361,7 +1327,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261228-11dd1687';
+const DEMO_VER='build 20261228-dd47f618';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1382,7 +1348,7 @@ Object.assign(__I18N_DICT,{"丧尸样式": "Zombie style", "经典尸群": "Clas
 Object.assign(__I18N_DICT,{"雨夜加油站": "Rainy Night Gas Station", "守住加油站": "Hold the gas station", "雨里涌上来了": "They're coming out of the rain", "守好加油站": "Guard the gas station", "加油棚还亮着，喘口气。": "The canopy lights are still on — take a breath.", "操作被中断，雨还在下。": "Session interrupted — the rain keeps falling.", "加油站安全": "Gas station secured", "最后一波退了，棚灯还亮着，加油站还在你手里。": "The last wave is over. The canopy lights are still on, and the station is still yours.", "加油站失守": "Gas station lost", "失去加油站": "Gas station lost", "它们从雨里围上来，比你清剿得还快。": "They close in through the rain faster than you can clear them."});
 Object.assign(__I18N_DICT,{"冰封物流仓库": "Frozen Warehouse", "守住冷库": "Hold the cold store", "冷库里涌上来了": "They're coming out of the cold aisles", "守好冷库": "Guard the cold store", "冷库还守得住，喘口气。": "The cold store still holds — take a breath.", "操作被中断，冷库里还在等你。": "Session interrupted — the cold store is still waiting.", "冷库安全": "Cold store secured", "最后一波退了，灯还亮着，冷库还在你手里。": "The last wave is over. The lamps are still on, and the cold store is still yours.", "冷库失守": "Cold store lost", "失去冷库": "Cold store lost", "它们从货架通道里涌上来，比你清剿得还快。": "They pour up the racking aisles faster than you can clear them.", "冰封物流仓库：高位货架排成十字主通道，托盘垛与冷柜岛当掩体，顶部冷白灯架照出冰面反光——三面来怪的寒夜清场。": "Frozen Warehouse: high-bay racks cut crossing aisles, pallet stacks and freezer islands give cover, and cold-white lamps above glint off the ice — a freezing night fight from three sides."});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制": "WASD move · Mouse aim · LMB fire · R reload · ESC pause · F9 record", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制": "Mobile: drag left half to move · drag right half to look · tap to fire · red dot (top-left) to record", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
-Object.assign(__I18N_DICT,{"地图广场": "Map plaza", "官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。": "8 official maps plus your own builds, one click to play; generate a share code and friends can play it too."});
+Object.assign(__I18N_DICT,{"个人竞技": "Solo"});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
   [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
@@ -1647,34 +1613,15 @@ function chooseSetup(){
         '</footer>'+
       '</section>';
     var S3='<section class="ls-step" data-step="3"><div class="spinner"></div><div class="loading-t" id="loadText">载入战场…</div></section>';
-    var S4='<section class="ls-step" data-step="4">'+
-        '<header class="cfg-head">'+
-          '<button type="button" class="cfg-back" data-act="plaza-back">← '+T('模式','Mode')+'</button>'+
-          '<div><div class="cfg-kick">'+T('地图广场','Map plaza')+'</div><h2 class="cfg-title">'+T('地图广场','Map plaza')+'</h2></div>'+
-          '<div class="plaza-tools">'+
-            '<button type="button" class="cfg-back" data-act="plaza-new">'+T('造一张','New map')+'</button>'+
-            '<button type="button" class="cfg-back" data-act="plaza-import">'+T('导入分享码','Import code')+'</button>'+
-          '</div>'+
-        '</header>'+
-        '<div class="plaza-grid" id="plazaGrid"></div>'+
-        '<div class="plaza-io" id="plazaIO" hidden>'+
-          '<textarea id="plazaIOText" spellcheck="false" placeholder="'+T('把朋友发你的分享码粘到这里（MP1. 开头）','Paste the share code a friend sent you (starts with MP1.)')+'"></textarea>'+
-          '<div class="io-row">'+
-            '<button type="button" class="pri" data-act="plaza-io-do">'+T('导入这张图','Import this map')+'</button>'+
-            '<button type="button" data-act="plaza-io-close">'+T('关闭','Close')+'</button>'+
-            '<span class="io-msg" id="plazaIOMsg">'+T('官方 8 张直接开打；自制图存在这台浏览器，分享码一发就能给别人。','8 official maps play right away; your own builds live in this browser — send a share code and anyone can play them.')+'</span>'+
-          '</div>'+
-        '</div>'+
-      '</section>';
     var keepPre=!!preStep1&&((cfgd&&cfgd.killsToWin)||15)===15;
     try{window.__launchPreBuilt=keepPre?1:0;}catch(e){}
     if(keepPre){
       var wrapEl=root.querySelector('.lwrap');
       if(!wrapEl){ wrapEl=document.createElement('div'); wrapEl.className='lwrap'; root.appendChild(wrapEl); }
       var vsEl=root.querySelector('#verStamp'); if(vsEl)vsEl.textContent=DEMO_VER;
-      wrapEl.insertAdjacentHTML('beforeend',S2+S3+S4);
+      wrapEl.insertAdjacentHTML('beforeend',S2+S3);
     }else{
-      root.innerHTML='<div class="lwrap">'+S1+S2+S3+S4+'</div>';
+      root.innerHTML='<div class="lwrap">'+S1+S2+S3+'</div>';
     }
     if(!root.parentNode)document.body.appendChild(root);
     try{document.body.classList.remove('booting');}catch(e){}
@@ -1808,243 +1755,15 @@ function chooseSetup(){
     }
     paint();
     try{ lsSceneStart(); }catch(e){}
-    try{ if(/[?&]plaza=1/.test(location.search)) openPlaza(); }catch(e){}
 
-    /* ---------- step 4：地图广场（官方 + 我的图：开打 / 编辑 / 分享码 / 导入） ---------- */
+    /* ---------- i18n 小工具（英文界面用） ---------- */
     function T(zh,en){ return LANG==='en'?en:zh; }
-    var MINE_KEY='ashworthMine';
-    var ENV_DEF={background:'#0a0e14',fog:{color:'#0b1016',density:0.018},ambient:{color:'#2a3138',intensity:0.6},
-      hemi:{sky:'#6b7b86',ground:'#161a1c',intensity:0.45}};
-    function plazaMine(){
-      try{ var o=JSON.parse(localStorage.getItem(MINE_KEY)||'{}'); return (o&&o.maps)||{}; }catch(e){ return {}; }
-    }
-    function plazaPutMine(maps){
-      try{ localStorage.setItem(MINE_KEY,JSON.stringify({v:1,maps:maps})); return true; }catch(e){ return false; }
-    }
-    function ioMsg(txt,bad){
-      var m=root.querySelector('#plazaIOMsg'); if(!m)return;
-      m.textContent=txt||''; m.className='io-msg'+(bad?' bad':'');
-    }
-    function b64enc(s){
-      var b=new TextEncoder().encode(s), a='';
-      for(var i=0;i<b.length;i++)a+=String.fromCharCode(b[i]);
-      return btoa(a);
-    }
-    function b64dec(s){
-      var a=atob(s), u=new Uint8Array(a.length);
-      for(var i=0;i<a.length;i++)u[i]=a.charCodeAt(i);
-      return new TextDecoder().decode(u);
-    }
-    function plazaCode(rec){
-      return 'MP1.'+b64enc(JSON.stringify({v:1,id:rec.id,name:rec.name,size:rec.size,env:rec.env||ENV_DEF,play:rec.play}));
-    }
-    function plazaPreview(play,cv){
-      var g=cv.getContext&&cv.getContext('2d'); if(!g)return;
-      var W=cv.width,H=cv.height, obs=(play&&play.obstacles)||[];
-      g.fillStyle='#080b10'; g.fillRect(0,0,W,H);
-      var b=(play&&play.playerBounds)||{minX:-16,maxX:16,minZ:-16,maxZ:16};
-      var pad=8;
-      var sc=Math.min((W-pad*2)/Math.max(0.001,b.maxX-b.minX),(H-pad*2)/Math.max(0.001,b.maxZ-b.minZ));
-      var ox=W/2-((b.minX+b.maxX)/2)*sc, oz=H/2-((b.minZ+b.maxZ)/2)*sc;
-      g.strokeStyle='rgba(232,228,220,.22)'; g.lineWidth=1;
-      g.strokeRect(ox+b.minX*sc,oz+b.minZ*sc,(b.maxX-b.minX)*sc,(b.maxZ-b.minZ)*sc);
-      for(var i=0;i<obs.length;i++){
-        var o=obs[i]; if(!o)continue;
-        g.fillStyle=(o.kind==='wall')?'#59636f':((o.kind==='car')?'#7d5140':'#3b434f');
-        if(o.type==='circle'){
-          g.beginPath(); g.arc(ox+o.x*sc,oz+o.z*sc,Math.max(1.2,(o.r||0.4)*sc),0,Math.PI*2); g.fill();
-        }else{
-          var X=ox+o.minX*sc, Z=oz+o.minZ*sc, w=(o.maxX-o.minX)*sc, h=(o.maxZ-o.minZ)*sc;
-          g.fillRect(X,Z,Math.max(1,w),Math.max(1,h));
-        }
-      }
-      var sp=play&&play.playerSpawn;
-      if(sp&&typeof sp.x==='number'){
-        g.fillStyle='#d9a441'; g.beginPath(); g.arc(ox+sp.x*sc,oz+sp.z*sc,Math.max(2,sc*0.5),0,Math.PI*2); g.fill();
-      }
-    }
-    function plazaCard(o){
-      var el=document.createElement('article'); el.className='plaza-card';
-      var th=document.createElement('div'); th.className='plaza-thumb';
-      if(o.official){
-        var img=document.createElement('img'); img.alt=''; img.src=thumb(o.id);
-        img.onerror=function(){ img.style.display='none'; }; th.appendChild(img);
-      }else{
-        var cv=document.createElement('canvas'); cv.width=456; cv.height=256;
-        th.appendChild(cv); try{ plazaPreview(o.play,cv); }catch(e){}
-      }
-      var tag=document.createElement('span'); tag.className='pc-tag';
-      tag.textContent=(o.official?T('官方','Official'):T('我的','Mine')); th.appendChild(tag);
-      el.appendChild(th);
-      var meta=document.createElement('div'); meta.className='plaza-meta';
-      var nobs=((o.play&&o.play.obstacles)||[]).length;
-      meta.innerHTML='<b>'+esc(o.name)+'</b><small>'+esc(o.official?(o.size+' · '+T('官方图','official map')):(o.size+' · '+nobs+' '+T('个障碍','obstacles')+' · '+T('我的','mine')))+'</small>';
-      el.appendChild(meta);
-      var act=document.createElement('div'); act.className='plaza-act';
-      var sub=o.mine?plazaSubButton(o.id):null;
-      act.innerHTML='<button type="button" class="pri" data-act="plaza-play" data-id="'+esc(o.id)+'" data-mine="'+(o.mine?1:0)+'">'+T('开打','Play')+'</button>'+
-        '<button type="button" data-act="plaza-edit" data-id="'+esc(o.id)+'" data-mine="'+(o.mine?1:0)+'">'+T('编辑','Edit')+'</button>'+
-        (o.mine?'<button type="button" data-act="plaza-share" data-id="'+esc(o.id)+'">'+T('分享码','Share code')+'</button>':'')+
-        (sub?'<button type="button" class="'+sub.cls+'" data-act="plaza-submit" data-id="'+esc(o.id)+'"'+(sub.dis?' disabled':'')+'>'+sub.label+'</button>':'');
-      el.appendChild(act);
-      return el;
-    }
-    function renderPlaza(){
-      var grid=root.querySelector('#plazaGrid'); if(!grid)return;
-      grid.innerHTML='';
-      for(var i=0;i<catalog.length;i++){
-        var d=catalog[i];
-        grid.appendChild(plazaCard({id:d.id,name:d.name||d.id,size:mapSize(d),official:true}));
-      }
-      var mine=plazaMine(), ks=Object.keys(mine);
-      for(var j=0;j<ks.length;j++){
-        var r=mine[ks[j]]; if(!r||!r.play)continue;
-        grid.appendChild(plazaCard({id:r.id||ks[j],name:r.name||ks[j],size:r.size||'',play:r.play,mine:true}));
-      }
-      try{ plazaRefreshSubs(); }catch(e){}
-      if(!ks.length){
-        var e=document.createElement('div'); e.className='plaza-empty';
-        e.textContent=T('还没有你造的图。右上点「造一张」进编辑器，摆完障碍保存，回来这里就能开打；点「分享码」把图发给朋友，他粘一下也能打。',
-          'No maps of your own yet. Hit “New map” up top, drop obstacles in the editor, save, then come back here to play it or send the share code to a friend.');
-        grid.appendChild(e);
-      }
-    }
-    function openPlaza(){ renderPlaza(); setStep(4); }
-    try{ window.__PLAZA__={open:openPlaza,render:renderPlaza,mine:plazaMine,code:plazaCode,subs:plazaSubs,refresh:plazaRefreshSubs,submit:plazaSubmit}; }catch(e){}
-    /* 深链自启：必须放在 MINE_KEY 赋值之后，否则首帧读不到自制图 */
-    try{ if(/[?&]plaza=1/.test(location.search)) openPlaza(); }catch(e){}    function plazaBanner(hide){
-      var io=root.querySelector('#plazaIO'); if(!io)return null;
-      io.hidden=!!hide; return io;
-    }
-    function plazaPlayMap(id,isMine){
-      if(isMine){
-        var rec=plazaMine()[id]; if(!rec||!rec.play){ fail('这张图的数据读不出来'); return; }
-        var env=(rec.env&&rec.env.ambient)?rec.env:ENV_DEF;
-        try{
-          localStorage.setItem('ashworthDraft',JSON.stringify({id:rec.id||id,
-            data:{id:rec.id||id,name:rec.name||id,size:rec.size||'',env:env,play:rec.play}}));
-        }catch(e){ fail('写试玩草稿失败：'+e.message); return; }
-        location.href='./index.html?draft=1';
-        return;
-      }
-      D.map=id; try{ paint(); }catch(e){} setStep(2);
-    }
-    function plazaShareCode(id){
-      var rec=plazaMine()[id]; if(!rec){ fail('找不到这张图'); return; }
-      var io=plazaBanner(false), ta=root.querySelector('#plazaIOText'); if(!io||!ta)return;
-      ta.value=plazaCode(rec); ta.focus(); try{ ta.select(); }catch(e){}
-      try{ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value); }catch(e){}
-      ioMsg(T('分享码已生成并选中，复制发给朋友；他在广场点「导入分享码」粘进来就能打。',
-        'Share code generated and selected — send it over; your friend pastes it under “Import code” and can play.'));
-    }
-    /* ── 上架官方：真提交到站点同源接口，回执存本地，靠 /status 回显审核结果 ── */
-    function plazaSubs(){
-      try{ var o=JSON.parse(localStorage.getItem('ashworthMapSubmit')||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; }
-    }
-    function plazaSubSet(id,rec){
-      var all=plazaSubs(); if(rec)all[id]=rec; else delete all[id];
-      try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all)); }catch(e){}
-      return all;
-    }
-    function plazaSubButton(id){
-      var s=plazaSubs()[id], st=(s&&s.status)||'';
-      if(st==='approved')return {label:T('已上架','Live'),dis:1,cls:'ok'};
-      if(st==='pending')return {label:T('审核中','In review'),dis:1,cls:'wait'};
-      if(st==='rejected')return {label:T('重交一版','Resubmit'),dis:0,cls:'no'};
-      return {label:T('上架官方','Submit to official'),dis:0,cls:''};
-    }
-    function plazaSubmit(id){
-      var rec=plazaMine()[id]; if(!rec||!rec.play){ fail('这张图的数据读不出来'); return; }
-      if(location.protocol==='file:'){ ioMsg('这份页面是本地文件打开的，交不上去；走 https://siege.dafili.cn 再点。',true); return; }
-      var s=plazaSubs()[id];
-      if(s&&s.status==='pending'&&(Date.now()-(s.at||0))<6*3600e3){ ioMsg('这张图已经在审核队列里了，别重复交。'); return; }
-      var btn=root.querySelector('[data-act="plaza-submit"][data-id="'+id+'"]');
-      if(btn){ btn.disabled=true; btn.textContent='…'; }
-      var ctl=('AbortController' in window)?new AbortController():null;
-      var tm=ctl?setTimeout(function(){ ctl.abort(); },9000):null;
-      fetch('/api/map-submit',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-        body:JSON.stringify({code:plazaCode(rec),name:rec.name||rec.id,size:rec.size||''}),
-        signal:ctl?ctl.signal:undefined})
-      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; },function(){ return {s:r.status,j:null}; }); })
-      .then(function(x){
-        if(tm)clearTimeout(tm);
-        if(x.s===200&&x.j&&x.j.ok){
-          plazaSubSet(id,{receipt:x.j.receipt,status:'pending',at:Date.now(),checkedAt:Date.now(),name:rec.name||rec.id});
-          renderPlaza();
-          ioMsg(T('你的地图已经提交，等待官方审核。过了我重截一张缩略图放到「官方」栏，没通过会写在这里。',
-            'Submitted — waiting for official review. If it passes I re-shoot a thumbnail and put it on the official shelf.'));
-        }else{
-          renderPlaza();
-          ioMsg(T('提交没成：','Submit failed: ')+((x.j&&x.j.error)||('HTTP '+x.s))+'。可以先用「分享码」手动发给我。',true);
-        }
-      })
-      .catch(function(e){
-        if(tm)clearTimeout(tm); renderPlaza();
-        ioMsg('提交没成：'+((e&&e.name==='AbortError')?'等了 9 秒没回音':((e&&e.message)||'网络断了'))+'。可以先用「分享码」手动发给我。',true);
-      });
-    }
-    function plazaRefreshSubs(){
-      var subs=plazaSubs(), ks=Object.keys(subs), open=0;
-      for(var i=0;i<ks.length&&open<6;i++){
-        var s=subs[ks[i]]; if(!s||!s.receipt||s.status!=='pending')continue;
-        if(Date.now()-(s.checkedAt||0)<90e3)continue;
-        open++;
-        (function(id,rec){
-          var all0=plazaSubs(); if(all0[id]){ all0[id].checkedAt=Date.now(); try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all0)); }catch(e){} }
-          fetch('/api/map-submit/status?receipt='+encodeURIComponent(rec),{cache:'no-store'})
-            .then(function(r){ return r.json(); })
-            .then(function(j){
-              if(!j||!j.ok)return;
-              var all=plazaSubs(), cur=all[id]||{};
-              if(j.status==='approved'){ cur.status='approved'; cur.mapId=j.mapId||cur.mapId; }
-              else if(j.status==='rejected'){ cur.status='rejected'; cur.note=j.note||''; }
-              else if(j.status==='unknown'){
-                // 回执查不到：别让「审核中」挂一辈子，清了这张卡片让玩家重交
-                delete all[id]; try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all)); }catch(e){}
-                renderPlaza();
-                ioMsg(T('这张图的上架回执查不到了（服务端重置过），要上架得重新交一次。',
-                  'That submission receipt is gone (server reset) — submit it again to get it reviewed.'),true);
-                return;
-              }
-              else cur.status='pending';
-              all[id]=cur; try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all)); }catch(e){}
-              renderPlaza();
-              if(cur.status==='approved')ioMsg(T('你交的图过审了，已经在「官方」栏。','Approved — it is on the official shelf now.'));
-              else if(cur.status==='rejected')ioMsg(T('这版没收：','Rejected: ')+(cur.note||'按意见改一版再交'),true);
-            }).catch(function(){});
-        })(ks[i],s.receipt);
-      }
-    }
-    function plazaImportCode(){
-      var ta=root.querySelector('#plazaIOText'); if(!ta)return;
-      var raw=(ta.value||'').replace(/\s+/g,'');
-      if(!raw){ ioMsg('先粘贴分享码（MP1. 开头）',true); return; }
-      raw=raw.replace(/^MP1\./,'');
-      var obj=null;
-      try{ obj=JSON.parse(b64dec(raw)); }catch(e){ ioMsg('分享码解析失败，确认整段都复制全了',true); return; }
-      if(!obj||!obj.play||!obj.play.playerBounds){ ioMsg('分享码里没有地图数据，让朋友重新导一次',true); return; }
-      var name=String(obj.name||obj.id||'外来图').slice(0,32);
-      var base=String(obj.id||name).toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'shared-map';
-      var mine=plazaMine(), id=base, n=2;
-      function taken(x){
-        if(mine[x])return true;
-        for(var i=0;i<catalog.length;i++)if(catalog[i].id===x)return true;
-        return false;
-      }
-      while(taken(id)){ id=base+'-'+n; n++; }
-      mine[id]={id:id,name:name,size:String(obj.size||''),env:(obj.env&&obj.env.ambient)?obj.env:ENV_DEF,play:obj.play,savedAt:Date.now()};
-      if(!plazaPutMine(mine)){ ioMsg('本地存不下（浏览器禁用了 localStorage）',true); return; }
-      renderPlaza(); ioMsg('已导入「'+name+'」，可直接开打或再编辑。');
-    }
 
     document.addEventListener('keydown',function(e){ if(e.key==='Tab'){ try{ root.classList.add('kb'); }catch(err){} } },true);
     document.addEventListener('pointerdown',function(){ try{ root.classList.remove('kb'); }catch(err){} },true);
     root.addEventListener('click',function(e){
-      var t=e.target.closest?e.target.closest('[data-pick-mode],[data-plaza],[data-act],[data-map],[data-opt]'):null;
+      var t=e.target.closest?e.target.closest('[data-pick-mode],[data-act],[data-map],[data-opt]'):null;
       if(!t||!root.contains(t))return;
-      if(t.hasAttribute('data-plaza')){
-        if(booted){ fail('地图已载入，看广场请刷新页面'); return; }
-        openPlaza(); return; }
       if(t.hasAttribute('data-pick-mode')){
         if(booted){ fail('地图已载入，改模式请刷新页面'); return; }
         D.mode=t.getAttribute('data-pick-mode');
@@ -2063,23 +1782,6 @@ function chooseSetup(){
         if(a==='start'){ doStart(); return; }
         if(a==='leave'){ try{ if(window.__coopLeave)window.__coopLeave(); }catch(err){} return; }
         if(a==='copy'){ nCopyCode(); return; }
-        if(a==='plaza-back'){ plazaBanner(true); setStep(1); return; }
-        if(a==='plaza-new'){ window.open('./tools/mapviz.html?new=1','_blank'); return; }
-        if(a==='plaza-import'){
-          plazaBanner(false);
-          var ta0=root.querySelector('#plazaIOText');
-          if(ta0){ ta0.value=''; ta0.focus(); }
-          ioMsg(T('把朋友发你的分享码粘到上面，点「导入这张图」。','Paste the share code a friend sent, then hit “Import this map”.'));
-          return; }
-        if(a==='plaza-io-close'){ plazaBanner(true); return; }
-        if(a==='plaza-io-do'){ plazaImportCode(); return; }
-        if(a==='plaza-play'){ plazaPlayMap(t.getAttribute('data-id'),t.getAttribute('data-mine')==='1'); return; }
-        if(a==='plaza-edit'){
-          window.open('./tools/mapviz.html?map='+encodeURIComponent(t.getAttribute('data-id'))+
-            (t.getAttribute('data-mine')==='1'?'&edit=1':''),'_blank');
-          return; }
-        if(a==='plaza-share'){ plazaShareCode(t.getAttribute('data-id')); return; }
-        if(a==='plaza-submit'){ plazaSubmit(t.getAttribute('data-id')); return; }
       }
       if(t.hasAttribute('data-opt')){
         var k=t.getAttribute('data-opt'), v=t.getAttribute('data-val');
@@ -2179,49 +1881,15 @@ function chooseSetup(){
   });
 }
 var _mapLoads = {};
-/* 地图草稿试玩（tools/mapviz.html 的「试玩」按钮写入 localStorage.ashworthDraft，
-   这里带 ?draft=1 才读）：只想验碰撞与刷怪，线上正常开局永远走不到这段。 */
-var _draft = null;
-try {
-  if (/[?&]draft=1/.test(location.search)) {
-    var _d = JSON.parse(localStorage.getItem('ashworthDraft') || 'null');
-    _draft = (_d && _d.data) ? _d.data : null;
-  }
-} catch (e) { console.warn('[draft] ' + (e && e.message || e)); }
-/* 草稿模式没有启动台：chooseSetup() 被短路，预渲染的那张 #launch 封面没人接管事件
-   （「部署」是它内部才装监听，点着没反应，游戏其实已经在后面跑）。这里连样式和
-   body.booting 一起摘掉，把画面直接交给 boot()，另挂一个小角标说明是草稿试玩。 */
-if (_draft) {
-  try {
-    document.body.classList.remove('booting');
-    var _launchEl = document.getElementById('launch'), _launchStyle = document.getElementById('launch-style');
-    if (_launchEl && _launchEl.parentNode) _launchEl.parentNode.removeChild(_launchEl);
-    if (_launchStyle && _launchStyle.parentNode) _launchStyle.parentNode.removeChild(_launchStyle);
-    var _badge = document.createElement('div');
-    _badge.id = 'draftBadge';
-    _badge.textContent = '草稿试玩 · ' + String(_draft.id || '?') + ' · 点一下画面锁视角 · 改完回编辑器导出 play';
-    _badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;padding:6px 10px;border-radius:4px;' +
-      'background:rgba(5,6,8,.6);color:#c9a961;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;pointer-events:none';
-    document.body.appendChild(_badge);
-  } catch (e) { console.warn('[draft] 摘启动台失败: ' + (e && e.message || e)); }
-  window.__DRAFT_AUTOSTART__ = true;
-}
-const PICKED = _draft || (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
-/* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data（草稿也要拉，为了拿 build 做视觉） */
+const PICKED = (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
+/* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data */
 var MAP_MOD = null;
-/* 草稿试玩（?draft=1）里只有「官方图的草稿」能在 maps/<id>.js 找到同名模块（借它的 build 做视觉）；
-   自建图的 id 没有模块文件 ⇒ 不注入、也不回落目录首项，否则会白拉一个 404、还把别的图的场景往草稿上盖。
-   自建图视觉一律走 makeMap 之后的程序化空地。 */
-var _draftHasModule = !_draft || (window.__MAP_CATALOG__ || []).some(function (c) { return c && c.id === _draft.id; });
-if (_draftHasModule && (!PICKED.play || _draft)) {
+if (!PICKED.play) {
   try { MAP_MOD = await loadMapModule(PICKED.id); }
   catch (e) {
-    if (_draft) console.warn('[draft] 视觉模块缺失，走程序化空地: ' + (e && e.message || e));
-    else {
-      console.error('[maps] ' + (e && e.message || e));
-      var _firstCat = (window.__MAP_CATALOG__ || [])[0];
-      if (_firstCat && _firstCat.id !== PICKED.id) MAP_MOD = await loadMapModule(_firstCat.id);
-    }
+    console.error('[maps] ' + (e && e.message || e));
+    var _firstCat = (window.__MAP_CATALOG__ || [])[0];
+    if (_firstCat && _firstCat.id !== PICKED.id) MAP_MOD = await loadMapModule(_firstCat.id);
   }
 }
 /* ================= 丧尸样式（同地图拆法：目录同步装载，本体开局按 id 注入）=================
@@ -2271,9 +1939,7 @@ catch (e) {
     catch (e2) { console.error('[zombies] ' + (e2 && e2.message || e2)); }
   }
 }
-const MAP = makeMap(_draft || (MAP_MOD ? MAP_MOD.data : PICKED));
-/* 草稿模式把生效中的碰撞数据放到 window 上，试玩页/自动化能直接读，验「改的真的进去了」 */
-if (_draft) window.__DRAFT_MAP__ = MAP;
+const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
@@ -5398,10 +5064,8 @@ if(OPEN_LOT){
   });
 
   /* 障碍：MAP.obstacles 已负责碰撞，这里只补外观 */
-  /* 贴图：编辑器（tools/mapcraft.html）给障碍挂的 tex 要原样吃下来 —— 库里的走 ./tex/<名>.jpg，
-     本地拖进来的图跟着 play.texData（dataURL）一起进草稿。约 2 m 一个平铺周期，按面的实际尺寸重复。 */
-  const TEXDATA=(_draft&&_draft.play&&_draft.play.texData)
-    ||(MAP_MOD&&MAP_MOD.data&&MAP_MOD.data.play&&MAP_MOD.data.play.texData)
+  /* 贴图：地图数据里障碍挂的 tex 走 ./tex/<名>.jpg，约 2 m 一个平铺周期，按面的实际尺寸重复。 */
+  const TEXDATA=(MAP_MOD&&MAP_MOD.data&&MAP_MOD.data.play&&MAP_MOD.data.play.texData)
     ||(PICKED&&PICKED.play&&PICKED.play.texData)||{};
   const mapTexCache=new Map();
   function mapTexMat(name,w,d,h){
@@ -9737,14 +9401,6 @@ i18nStart();i18nMountSwitch();
 injectCharPicker();applyMapBranding();injectMapSwitch();
 }
 boot();
-/* 草稿试玩：boot() 装完监听就直接开局，不再让人在游戏自己那层菜单上再点一次 Deploy。
-   程序点击拿不到用户手势，鼠标视角锁不住 —— 画面里点一下即可（角标已写）。 */
-if (window.__DRAFT_AUTOSTART__) {
-  setTimeout(function () {
-    var _cta = document.getElementById('cta');
-    if (_cta) { try { _cta.click(); } catch (e) { console.warn('[draft] 自动开局失败: ' + (e && e.message || e)); } }
-  }, 200);
-}
 </script>
 </body>
 </html>
