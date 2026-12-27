@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-27T00:15:45.744Z",
+ "generatedAt": "2026-12-27T00:36:24.337Z",
  "maps": [
   {
    "file": "ashworth-station.js",
@@ -3024,7 +3024,7 @@
       "maxZ": 14.2
      },
      "playerSpawn": {
-      "x": 0,
+      "x": 10,
       "y": 0,
       "z": 8.2
      },
