@@ -17,6 +17,9 @@
     backdrop-filter:blur(6px)}
   #top{position:fixed;left:14px;top:14px;display:flex;gap:8px;align-items:center;padding:8px 10px}
   #top .ttl{font-weight:600;letter-spacing:.06em;color:var(--gold);margin-right:6px}
+  #top select{background:#070a0e;border:1px solid var(--line);border-radius:4px;color:var(--ink);
+    padding:5px 6px;font:12px ui-monospace,Menlo,monospace;max-width:260px}
+  #top select:focus{outline:none;border-color:var(--gold)}
   #tools{position:fixed;left:14px;top:70px;display:flex;flex-direction:column;gap:6px;padding:8px}
   #tools button{width:96px;text-align:left;padding:7px 9px;background:none;border:1px solid var(--line);
     border-radius:4px;color:var(--dim);cursor:pointer;font:inherit;transition:.12s}
@@ -63,6 +66,7 @@
 <div id="top" class="card">
   <span class="ttl">MAPCRAFT</span>
   <span class="dim" id="dimInfo">—</span>
+  <select id="mapPick" title="打开官方图"><option value="">打开官方图…</option></select>
   <button type="button" id="btnView" title="Tab 切换">2D 俯视</button>
 </div>
 
@@ -140,8 +144,14 @@ let lampKind = 'lamp';        // 当前放置的灯型
 const hist = [];              // 撤销栈（快照）
 let redo = [];
 let spawn = { x: 0, z: 0 };
-const bounds = { minX: -18, maxX: 18, minZ: -15, maxZ: 15 };
+const DEFAULT_BOUNDS = { minX: -18, maxX: 18, minZ: -15, maxZ: 15 };
+let bounds = { ...DEFAULT_BOUNDS };
 const localTex = new Map();   // 'local:名' -> dataURL（拖进画布的本地图）
+/* 官方图（maps/<id>.js）：base 存整份原始 data，导出时只覆盖可编辑的字段，
+   其余（circle 障碍 / floor / spawnZones / enemyBounds / visual）原样回写。 */
+let base = null;              // 原始 data；null = 自己画的草稿
+let circles = [];             // 官方图里的 circle 障碍（编辑器不编辑，导出原样写回），带 si = 原数组下标
+const BASE_REG = new Map();   // id -> 原始 data（历史快照只存 id，不重复存整份数据）
 
 const S = { drag: null, camDrag: null, pick: null };
 
@@ -170,26 +180,57 @@ fill.position.set(-20, 14, -18);
 scene.add(fill);
 
 /* 地面：可见网格 + 拾取平面 */
-const grid = new THREE.GridHelper(60, 60 / 0.5, 0x2b3a4a, 0x18222d);
+let grid = new THREE.GridHelper(60, 60 / 0.5, 0x2b3a4a, 0x18222d);
 grid.position.y = 0.001;
+grid.userData.span = 60;
 scene.add(grid);
+/* 官方图尺寸从 28x83 到 46x46 不等，网格跟着 bounds 换大小 */
+function syncGrid() {
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ, 20);
+  const size = Math.ceil((span + 6) / 10) * 10;
+  if ((grid.userData.span || 60) === size) return;
+  scene.remove(grid); grid.geometry.dispose(); grid.material.dispose();
+  grid = new THREE.GridHelper(size, size / 0.5, 0x2b3a4a, 0x18222d);
+  grid.position.y = 0.001;
+  grid.userData.span = size;
+  scene.add(grid);
+}
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400),
   new THREE.MeshStandardMaterial({ color: 0x0b1119, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-/* 边界框（playerBounds） */
-const bboxGeo = new THREE.BufferGeometry().setFromPoints([
-  new THREE.Vector3(bounds.minX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ),
-  new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ),
-  new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ),
-  new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.minZ),
-]);
+/* 边界框（playerBounds）—— bounds 跟官方图走，几何体现算 */
+const bboxGeo = new THREE.BufferGeometry();
 const bbox = new THREE.LineSegments(bboxGeo, new THREE.LineBasicMaterial({ color: 0x3a5a7a }));
 scene.add(bbox);
+function syncBoundsGeo() {
+  bboxGeo.setFromPoints([
+    new THREE.Vector3(bounds.minX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ),
+    new THREE.Vector3(bounds.maxX, 0.02, bounds.minZ), new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ),
+    new THREE.Vector3(bounds.maxX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ),
+    new THREE.Vector3(bounds.minX, 0.02, bounds.maxZ), new THREE.Vector3(bounds.minX, 0.02, bounds.minZ),
+  ]);
+  syncGrid();
+}
+syncBoundsGeo();
 
 const world = new THREE.Group();
 scene.add(world);
+
+/* circle 障碍（官方图才有）：只读展示，导出原样写回 */
+const circleGroup = new THREE.Group();
+scene.add(circleGroup);
+const CIRCLE_MAT = new THREE.MeshStandardMaterial({ color: 0x4b6b86, roughness: 0.92, transparent: true, opacity: 0.5 });
+function drawCircles() {
+  for (const m of circleGroup.children.slice()) { circleGroup.remove(m); m.geometry.dispose(); }
+  for (const c of circles) {
+    const h = +(c.h || 2.6);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(c.r, c.r, h, 18), CIRCLE_MAT);
+    m.position.set(c.x, h / 2, c.z);
+    circleGroup.add(m);
+  }
+}
 
 /* ============ 材质 ============ */
 const MATS = {
@@ -235,6 +276,7 @@ const env = {
   sun: 1.15, sunColor: '#ffe8c4',
   hemi: 0.9, hemiSky: '#44587e', hemiGround: '#14181e',
   ambient: 0.18, ambientColor: '#3a4a66',
+  background: '#070b13',
   fogColor: '#070b13', fogDensity: 0.012
 };
 const ambient = new THREE.AmbientLight(0x3a4a66, 0.18);
@@ -244,7 +286,7 @@ function applyEnv() {
   fill.intensity = +(env.sun * 0.3).toFixed(3);
   hemi.intensity = +env.hemi; hemi.color.set(env.hemiSky); hemi.groundColor.set(env.hemiGround);
   ambient.intensity = +env.ambient; ambient.color.set(env.ambientColor);
-  scene.background = new THREE.Color(env.fogColor);
+  scene.background = new THREE.Color(env.background || env.fogColor);
   scene.fog = new THREE.FogExp2(new THREE.Color(env.fogColor).getHex(), +env.fogDensity);
 }
 
@@ -341,12 +383,14 @@ function rebuild() {
     meshes.set(p.id, m);
     world.add(m);
   }
+  drawCircles();
   refreshSelVisual();
   drawLamps();
   updateHud();
 }
 function updateHud() {
-  document.getElementById('dimInfo').textContent = `${parts.length} 个盒子 · 网格 ${GRID} m`;
+  const extra = (base ? ` · ${base.name || base.id}` : '') + (circles.length ? ` · ${circles.length} 个圆形障碍（只读）` : '');
+  document.getElementById('dimInfo').textContent = `${parts.length} 个盒子${extra} · 网格 ${GRID} m`;
 }
 function refreshSelVisual() {
   for (const [id, m] of meshes) {
@@ -481,24 +525,34 @@ function snap(v, on) {
 const altHeld = ev => ev.altKey;
 
 /* ============ 历史 ============ */
+function captureSnap() {
+  return JSON.stringify({ parts, lights, spawn, seq, bounds, circles, baseId: base ? base.id : null });
+}
+function restoreSnap(s) {
+  parts = s.parts || []; lights = s.lights || []; spawn = s.spawn || { x: 0, z: 0 }; seq = s.seq || 1;
+  circles = s.circles || [];
+  base = s.baseId ? (BASE_REG.get(s.baseId) || null) : null;
+  if (s.bounds) bounds = { ...DEFAULT_BOUNDS, ...s.bounds };
+  selId = null; selIds = [];
+  syncBoundsGeo(); drawSpawn();
+  rebuild(); renderInsp(); syncVCB();
+}
 function snapshot() {
-  hist.push(JSON.stringify({ parts, lights, spawn, seq }));
+  hist.push(captureSnap());
   if (hist.length > 80) hist.shift();
   redo = [];
 }
 function undo() {
   if (!hist.length) return toast('没有可撤销的操作');
-  redo.push(JSON.stringify({ parts, lights, spawn, seq }));
-  const s = JSON.parse(hist.pop());
-  parts = s.parts; lights = s.lights || []; spawn = s.spawn; seq = s.seq; selId = null;
-  rebuild(); renderInsp(); syncVCB(); toast('已撤销');
+  redo.push(captureSnap());
+  restoreSnap(JSON.parse(hist.pop()));
+  toast('已撤销');
 }
 function redoStep() {
   if (!redo.length) return toast('没有可重做的操作');
-  hist.push(JSON.stringify({ parts, lights, spawn, seq }));
-  const s = JSON.parse(redo.pop());
-  parts = s.parts; lights = s.lights || []; spawn = s.spawn; seq = s.seq; selId = null;
-  rebuild(); renderInsp(); syncVCB(); toast('已重做');
+  hist.push(captureSnap());
+  restoreSnap(JSON.parse(redo.pop()));
+  toast('已重做');
 }
 
 /* ============ 建对象 ============ */
@@ -886,6 +940,11 @@ function applyVCB() {
   bind('envAmb', v => { env.ambient = v; });
   bind('envFog', v => { env.fogDensity = v; });
 })();
+/* 环境滑块回写（打开官方图后把当前 env 同步到面板上） */
+function syncEnvUI() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set('envSun', env.sun); set('envHemi', env.hemi); set('envAmb', env.ambient); set('envFog', env.fogDensity);
+}
 
 /* ============ 拖本地贴图进来 ============ */
 function receiveTexFiles(files) {
@@ -932,7 +991,7 @@ function renderInsp() {
   box.innerHTML = `
     ${multiNote}
     <div class="f"><label>类型</label>
-      <select id="oKind">${KINDS.map(k => `<option value="${k}"${k === p.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+      <select id="oKind">${(KINDS.includes(p.kind) ? KINDS : [p.kind].concat(KINDS)).map(k => `<option value="${k}"${k === p.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
     <div class="f"><label>位置X</label><input id="oX" type="number" step="0.25" value="${((p.minX + p.maxX) / 2).toFixed(2)}"></div>
     <div class="f"><label>位置Z</label><input id="oZ" type="number" step="0.25" value="${((p.minZ + p.maxZ) / 2).toFixed(2)}"></div>
     <div class="f"><label>宽</label><input id="oW" type="number" step="0.05" value="${w.toFixed(2)}"></div>
@@ -1098,53 +1157,168 @@ function setTool(t) {
     '<b>选择</b>工具在空地拖 = 框选多个；<b>Ctrl+C/V</b> 复制粘贴 · <b>Ctrl+D</b> 克隆';
 }
 
+/* ============ 官方图（maps/catalog.js + maps/<id>.js） ============ */
+/* 目录与图本体都是经典脚本：目录靠 <select> 下拉，图本体按需注入后再读注册表。
+   载入后：box 障碍 → parts（可编辑）；circle 障碍 → circles（只读，导出原样回写）；
+   floor / spawnZones / enemyBounds / visual / env 等整份留在 base，导出只覆盖可编辑字段。 */
+function loadClassicScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => res();
+    s.onerror = () => rej(new Error('脚本加载失败: ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function loadMapCatalog() {
+  if (!Array.isArray(window.__MAP_CATALOG__)) await loadClassicScript('../maps/catalog.js');
+  return window.__MAP_CATALOG__ || [];
+}
+async function loadMapModule(id) {
+  const mods = window.__MAP_MODULES__ = window.__MAP_MODULES__ || {};
+  if (mods[id] && mods[id].data) return mods[id];
+  await loadClassicScript('../maps/' + encodeURIComponent(id) + '.js');
+  if (!mods[id] || !mods[id].data) throw new Error('地图模块未注册: maps/' + id + '.js');
+  return mods[id];
+}
+function fitToBounds() {
+  const cx = (bounds.minX + bounds.maxX) / 2, cz = (bounds.minZ + bounds.maxZ) / 2;
+  const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
+  orbit.target.set(cx, 1, cz);
+  orbit.radius = Math.max(24, span * 0.95);
+  orbit.theta = Math.PI * 0.25; orbit.phi = Math.PI * 0.34;
+  applyCamera();
+}
+function envFromData(E) {
+  if (!E) return;
+  const fog = E.fog || {}, amb = E.ambient || {}, hem = E.hemi || {};
+  if (E.background) env.background = E.background;
+  if (fog.color || E.background) env.fogColor = fog.color || E.background;
+  if (fog.density != null) env.fogDensity = +fog.density;
+  if (amb.color) env.ambientColor = amb.color;
+  if (amb.intensity != null) env.ambient = +amb.intensity;
+  if (hem.sky) env.hemiSky = hem.sky;
+  if (hem.ground) env.hemiGround = hem.ground;
+  if (hem.intensity != null) env.hemi = +hem.intensity;
+  applyEnv();
+  syncEnvUI();
+}
+function importOfficial(data, modId) {
+  const d = JSON.parse(JSON.stringify(data));
+  if (!d.id) d.id = modId;
+  const play = d.play || {};
+  snapshot();
+  base = d;
+  BASE_REG.set(d.id, d);
+  bounds = { ...DEFAULT_BOUNDS, ...(play.playerBounds || {}) };
+  parts = []; circles = []; lights = []; seq = 1; lightSeq = 1;
+  selId = null; selIds = [];
+  (play.obstacles || []).forEach((o, i) => {
+    if (o.type === 'circle') { circles.push({ ...o, si: i }); return; }
+    const p = { id: 'p' + (seq++), minX: +o.minX, maxX: +o.maxX, minZ: +o.minZ, maxZ: +o.maxZ,
+                h: o.h == null ? 2.6 : +o.h, kind: o.kind || 'wall', y0: +(o.y0 || 0), si: i };
+    if (o.tex) p.tex = o.tex;
+    if (p.maxX - p.minX < 0.01 || p.maxZ - p.minZ < 0.01) return;
+    parts.push(p);
+  });
+  (play.lights || []).forEach(l => {
+    lights.push({ id: 'l' + (lightSeq++), kind: 'lamp', x: +l.x, z: +l.z, h: l.h == null ? 4.5 : +l.h,
+                  color: l.color || '#ffd9a0', intensity: l.intensity == null ? 50 : +l.intensity,
+                  range: l.range == null ? 26 : +l.range });
+  });
+  const sp = play.playerSpawn || { x: 0, z: 0 };
+  spawn = { x: +sp.x || 0, z: +sp.z || 0 };
+  envFromData(d.env);
+  syncBoundsGeo();
+  drawSpawn();
+  fitToBounds();
+  rebuild(); renderInsp(); syncVCB();
+  toast(`打开 ${d.name || d.id}：${parts.length} 个盒子 + ${circles.length} 个圆形障碍`);
+}
+
 /* ============ 导出 ============ */
-function playData() {
-  return {
-    version: 1,
-    id: 'mapcraft-draft',
-    name: 'Mapcraft 草稿',
-    env: {
-      background: env.fogColor,
-      fog: { color: env.fogColor, density: env.fogDensity },
-      ambient: { color: env.ambientColor, intensity: env.ambient },
-      hemi: { sky: env.hemiSky, ground: env.hemiGround, intensity: env.hemi }
-    },
-    play: {
-      playerBounds: { ...bounds },
-      enemyBounds: { ...bounds },
-      playerSpawn: { x: spawn.x, y: 0, z: spawn.z },
-      floor: { bands: [{ to: 1e9, y: 0 }] },
-      lights: lights.map(L => ({
-        x: L.x, z: L.z, h: L.h, color: L.color,
-        intensity: L.intensity, range: L.range
-      })),
-      obstacles: parts.map(p => ({
-        type: 'box', kind: p.kind,
-        minX: p.minX, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ, h: p.h,
-        ...(p.y0 ? { y0: p.y0 } : {}),
-        ...(p.tex ? { tex: p.tex } : {})
-      })),
-      /* 本地拖进来的图（local:名）只活在编辑器的 localStorage 里，
-         试玩页读不到同一个 Map ⇒ 只把真用到的几张 dataURL 随 play 带过去。 */
-      ...(() => {
-        const used = {};
-        let n = 0;
-        for (const p of parts) {
-          if (!p.tex || !p.tex.startsWith('local:') || used[p.tex]) continue;
-          const d = localTex.get(p.tex);
-          if (d && n < 8) { used[p.tex] = d; n++; }
-        }
-        return n ? { texData: used } : {};
-      })(),
-      spawnZones: [
-        { name: 'north-road', rect: { minX: -6, maxX: 6, minZ: bounds.minZ, maxZ: bounds.minZ + 1.4 }, weight: 2 },
-        { name: 'south-road', rect: { minX: -6, maxX: 6, minZ: bounds.maxZ - 1.4, maxZ: bounds.maxZ }, weight: 2 },
-        { name: 'west-gate', rect: { minX: bounds.minX, maxX: bounds.minX + 1.4, minZ: -5, maxZ: 5 }, weight: 2 },
-        { name: 'east-alley', rect: { minX: bounds.maxX - 1.4, maxX: bounds.maxX, minZ: 4, maxZ: 12 }, weight: 1 }
-      ]
-    }
+/* 官方图上的 obstacles 回写：按原数组下标原位替换 box，circle 原样带上；
+   新画的盒子（没 si）接在后面；被删掉的原件不写。 */
+function obstaclesOut() {
+  const srcObs = (base && base.play && base.play.obstacles) || [];
+  const fmt = (p, src) => {
+    const o = { type: 'box' };
+    if (!(src && src.kind === undefined && p.kind === 'wall')) o.kind = p.kind;
+    o.minX = p.minX; o.maxX = p.maxX; o.minZ = p.minZ; o.maxZ = p.maxZ;
+    if (!(src && src.h === undefined && Math.abs(p.h - 2.6) < 1e-9)) o.h = p.h;
+    if (p.y0) o.y0 = p.y0;
+    if (p.tex) o.tex = p.tex;
+    return o;
   };
+  const bySi = new Map(), circBySi = new Map();
+  for (const p of parts) if (p.si != null) bySi.set(p.si, p);
+  for (const c of circles) if (c.si != null) circBySi.set(c.si, c);
+  const out = [];
+  srcObs.forEach((o, i) => {
+    if (o.type === 'circle') {
+      const c = circBySi.get(i);
+      if (c) { const { si, ...rest } = c; out.push(rest); }
+      return;
+    }
+    const p = bySi.get(i);
+    if (p) out.push(fmt(p, o));
+  });
+  for (const c of circles) if (c.si == null) { const { si, ...rest } = c; out.push(rest); }
+  for (const p of parts) if (p.si == null) out.push(fmt(p, null));
+  return out;
+}
+
+function playData() {
+  const b = base;
+  const bp = (b && b.play) || {};
+  const bEnv = (b && b.env) || null;
+  /* env：官方图没有只是编辑器里的太阳，背景/雾/环境光/半球光四组照写 */
+  const envOut = {
+    ...(bEnv || {}),
+    background: env.background || env.fogColor,
+    fog: { ...((bEnv && bEnv.fog) || {}), color: env.fogColor, density: env.fogDensity },
+    ambient: { ...((bEnv && bEnv.ambient) || {}), color: env.ambientColor, intensity: env.ambient },
+    hemi: { ...((bEnv && bEnv.hemi) || {}), sky: env.hemiSky, ground: env.hemiGround, intensity: env.hemi }
+  };
+  const usedTex = {};
+  let texN = 0;
+  for (const p of parts) {
+    if (!p.tex || !p.tex.startsWith('local:') || usedTex[p.tex]) continue;
+    const d = localTex.get(p.tex);
+    if (d && texN < 8) { usedTex[p.tex] = d; texN++; }
+  }
+  const play = {
+    ...bp,
+    playerBounds: { ...bounds },
+    enemyBounds: bp.enemyBounds ? { ...bp.enemyBounds } : { ...bounds },
+    playerSpawn: { x: spawn.x, y: +((bp.playerSpawn || {}).y || 0), z: spawn.z },
+    floor: bp.floor ? JSON.parse(JSON.stringify(bp.floor)) : { bands: [{ to: 1e9, y: 0 }] },
+    lights: lights.map(L => ({
+      x: L.x, z: L.z, h: L.h, color: L.color,
+      intensity: L.intensity, range: L.range
+    })),
+    obstacles: obstaclesOut(),
+    spawnZones: bp.spawnZones ? JSON.parse(JSON.stringify(bp.spawnZones)) : [
+      { name: 'north-road', rect: { minX: -6, maxX: 6, minZ: bounds.minZ, maxZ: bounds.minZ + 1.4 }, weight: 2 },
+      { name: 'south-road', rect: { minX: -6, maxX: 6, minZ: bounds.maxZ - 1.4, maxZ: bounds.maxZ }, weight: 2 },
+      { name: 'west-gate', rect: { minX: bounds.minX, maxX: bounds.minX + 1.4, minZ: -5, maxZ: 5 }, weight: 2 },
+      { name: 'east-alley', rect: { minX: bounds.maxX - 1.4, maxX: bounds.maxX, minZ: 4, maxZ: 12 }, weight: 1 }
+    ],
+    /* 本地拖进来的图（local:名）只活在编辑器的 localStorage 里，
+       试玩页读不到同一个 Map ⇒ 只把真用到的几张 dataURL 随 play 带过去。 */
+    ...(texN ? { texData: usedTex } : {})
+  };
+  /* 官方图本来没 lights 就别写个空数组（引擎里空数组也是真值，会把四角泛光灯顶掉） */
+  if (!lights.length && bp.lights === undefined) delete play.lights;
+  const out = {
+    version: b ? (b.version || 1) : 1,
+    id: b && b.id ? b.id : 'mapcraft-draft',
+    name: b && b.name ? b.name : 'Mapcraft 草稿',
+    env: envOut,
+    play
+  };
+  if (b && b.visual) out.visual = JSON.parse(JSON.stringify(b.visual));
+  return out;
 }
 
 /* 试玩：和老编辑器 mapviz 走同一条路 —— 把整张图塞 localStorage.ashworthDraft，
@@ -1169,14 +1343,18 @@ document.getElementById('btnExport').onclick = () => {
 };
 document.getElementById('btnSave').onclick = () => {
   localStorage.setItem('mapcraft:draft', JSON.stringify({
-    parts, lights, spawn, env, tex: Object.fromEntries(localTex), savedAt: Date.now()
+    parts, lights, spawn, env, tex: Object.fromEntries(localTex), savedAt: Date.now(),
+    /* 官方图身份 + 只读圆形障碍 + 场地边界：不存这几个，刷新后会变成一张无主的草稿 */
+    base, circles, bounds
   }));
   toast('已存到本机（mapcraft:draft）');
 };
 document.getElementById('btnClear').onclick = () => {
-  if (!parts.length && !lights.length) return toast('本来就是空的');
+  if (!parts.length && !lights.length && !circles.length && !base) return toast('本来就是空的');
   snapshot();
-  parts = []; lights = []; selId = null;
+  parts = []; lights = []; circles = []; base = null; bounds = { ...DEFAULT_BOUNDS };
+  selId = null; selIds = [];
+  syncBoundsGeo(); drawSpawn();
   rebuild(); renderInsp(); syncVCB(); toast('清空了（可撤销）');
 };
 document.getElementById('btnUndo').onclick = undo;
@@ -1215,20 +1393,54 @@ function loadSaved() {
     const s = JSON.parse(raw);
     if (Array.isArray(s.parts)) { parts = s.parts; spawn = s.spawn || spawn; seq = parts.length + 1; }
     if (Array.isArray(s.lights)) { lights = s.lights; lightSeq = lights.length + 1; }
+    if (Array.isArray(s.circles)) circles = s.circles;
+    if (s.bounds) bounds = { ...DEFAULT_BOUNDS, ...s.bounds };
+    if (s.base && s.base.id) { base = s.base; BASE_REG.set(base.id, base); }
     if (s.env) Object.assign(env, s.env), applyEnv();
     if (s.tex) for (const [k, v] of Object.entries(s.tex)) localTex.set(k, v);
   } catch (e) {}
 }
+
+/* ============ 官方图下拉 ============ */
+/* 目录异步填：catalog.js 不在时静默留一个空项，不挡自己画图。 */
+async function initMapPicker() {
+  const sel = document.getElementById('mapPick');
+  if (!sel) return;
+  let cat = [];
+  try { cat = await loadMapCatalog(); } catch (e) { return; }
+  if (!cat.length) return;
+  for (const it of cat) {
+    const o = document.createElement('option');
+    o.value = it.id;
+    o.textContent = it.name ? `${it.name}（${it.id}）` : it.id;
+    sel.appendChild(o);
+  }
+  if (base && base.id && [...sel.options].some(o => o.value === base.id)) sel.value = base.id;
+  sel.onchange = async () => {
+    const id = sel.value;
+    if (!id) return;
+    try {
+      const mod = await loadMapModule(id);
+      importOfficial(mod.data, id);
+    } catch (e) {
+      toast('打开失败：' + e.message);
+    }
+    sel.value = '';
+  };
+}
+
 function boot() {
   resize();
   loadSaved();
+  syncBoundsGeo();
   rebuild();
   drawSpawn();
   applyCamera();
   renderInsp();
   syncVCB();
   setTool('select');
-  document.getElementById('dimInfo').textContent = `${parts.length} 个盒子 · 网格 ${GRID} m`;
+  updateHud();
+  initMapPicker();
   renderer.setAnimationLoop(() => { applyCamera(); renderer.render(scene, camera); });
 }
 boot();
@@ -1236,9 +1448,14 @@ boot();
 /* ============ 只读探针（验收用） ============ */
 window.__MAPCRAFT__ = {
   state: () => ({ tool, selId, parts: parts.map(p => ({ ...p })), lights: lights.map(l => ({ ...l })),
-                  spawn: { ...spawn }, count: parts.length, lightCount: lights.length, env: { ...env } }),
+                  spawn: { ...spawn }, count: parts.length, lightCount: lights.length, env: { ...env },
+                  circles: circles.map(c => ({ ...c })), baseId: base ? base.id : null,
+                  baseName: base ? (base.name || '') : null, bounds: { ...bounds } }),
   setTool,
   play: () => playData(),
+  catalog: () => loadMapCatalog(),
+  base: () => (base ? JSON.parse(JSON.stringify(base)) : null),
+  open: async (id) => { const mod = await loadMapModule(id); importOfficial(mod.data, id); return window.__MAPCRAFT__.state(); },
   /* 调试：直接调内部函数，查 0 面墙的根因 */
   _dbg: {
     undo: () => { undo(); return parts.length; },
