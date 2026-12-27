@@ -25,6 +25,16 @@
 `ship.sh` 会随发车把这个生成物传到线上；`tools/mapviz.tpl.html` 是模板（带 `__DATA__` 占位符，**别直接传线上**），
 `tools/mapviz_app.html` 只是给老书签的跳转壳。
 
+## 做一张全新地图
+
+```bash
+./tools/newmap.sh <id> "名字" 36x30 ["选图屏文案"]
+```
+
+写两处：`maps/<id>.js` 骨架（生在 `playerBounds` + 3 个刷怪区 + 出生点，0 障碍）与 `maps/catalog.js` 的一行登记（不登记选图屏里选不到）。
+骨架 `build: null` ⇒ `index.html` 退化成程序化空地（沥青地面 + 车道线 + 波纹钢围栏），碰撞永远只认 `play.obstacles`。
+跑完默认跟一次 `./tools/mapcheck.sh --strict`，新图直接进编辑器左栏；细调后把导出的 `<id>.play.js` 贴回覆盖 `play` 段，再 `ship.sh` 发车。
+
 ## 判据（对齐引擎真实行为）
 
 | 项 | 取值 | 引擎出处 |
