@@ -321,7 +321,7 @@ def audit_map(m, cat):
                 {"x": (r["minX"] + r["maxX"]) / 2, "z": (r["minZ"] + r["maxZ"]) / 2})
         elif dmin < SPAWN_CLEARANCE:
             add("info", "ZONE_CLOSE",
-                f"刷怪区 {name} 近端离出生点 {dmin:.1f} m，返今被引擎的 {SPAWN_CLEARANCE:.0f} m 重试跳过（远端 {dmax:.1f} m）",
+                f"刷怪区 {name} 近端离出生点 {dmin:.1f} m，会被引擎的 {SPAWN_CLEARANCE:.0f} m 重试跳过（远端 {dmax:.1f} m）",
                 {"x": (r["minX"] + r["maxX"]) / 2, "z": (r["minZ"] + r["maxZ"]) / 2})
         spawn_paths.append({"zone": name, "ok": ok, "cells": len(cells), "minDist": round(dmin, 2), "maxDist": round(dmax, 2)})
 
