@@ -214,7 +214,7 @@
       <button type="button" id="dlgCancel">取消</button>
       <button type="button" id="dlgOk" class="primary">创建，开始摆</button>
     </div>
-    <div class="hint">建好的图存在这台设备的浏览器里（换电脑、清缓存会没）。创建后右边选「+盒 / +圆」，在画面上点一下就放一个。</div>
+    <div class="hint">建好的图存在这台设备的浏览器里（换电脑、清缓存会没）。创建后右边选「盒 / 圆」，在画面上点一下就放一个。</div>
   </div>
 </div>
 <script id="data" type="application/json">__DATA__</script>
@@ -1028,7 +1028,7 @@
       if (di >= 0 && OBS()[di].type === 'box'){
         if (!openDoor(di, x, z)) flashMsg('这块太短（< 2.2 m），开不下 1.8 m 的门洞', 'err');
         else { tool = 'select'; syncTools(); }
-      } else flashMsg('门洞要点在墙上（+盒 / +墙 放的那种）', 'err');
+      } else flashMsg('门洞要点在墙上（盒 / 墙 放的那种）', 'err');
       return;
     }
     if (tool === 'lamp'){
@@ -1243,7 +1243,7 @@
       h += '<button type="button" class="del" id="delLamp">删除这盏灯（Delete）</button>';
     } else {
       h += '<div class="hint">点障碍选中并拖动（Shift 拖 = 平移视野）。<br>'
-         + '「+圆 / +盒」点一下落件；「+墙」拉一条；「门洞」点墙上开 1.8 m 洞；「灯」点一盏。<br>'
+         + '「圆 / 盒」点一下落件；「墙」拉一条；「门洞」点墙上开 1.8 m 洞；「灯」点一盏。<br>'
          + 'Delete 删选中物，方向键微调 0.05 m（Shift 0.5 m）。</div>';
     }
 
@@ -1514,7 +1514,7 @@
     rebuildAll(); renderList();
     select(id);
     enterEdit(false);
-    flashMsg('已建「' + rec.name + '」' + w + '×' + d + ' m：右边点「+盒 / +圆」再点画面放障碍', 'ok');
+    flashMsg('已建「' + rec.name + '」' + w + '×' + d + ' m：右边点「盒 / 圆」再点画面放障碍', 'ok');
   }
 
   /* 我的地图：改一下就自动存（防丢），也能手点保存 */
