@@ -37,7 +37,10 @@
 
 ## 玩家投稿 → 上架（闭环）
 
-玩家在 `tools/mapviz.html?edit=1` 里造完图，点底栏「**上架码**」会拿到一行 `MP1.xxx`（整张图的 base64，含 play + env）并自动复制。玩家把这一行发过来（微信，或在仓库开个 `地图上架：<名字>` 的 issue 贴进来），这边一条命令入库：
+玩家在 `tools/mapviz.html?edit=1` 里造完图，点「**保存到本机**」存到浏览器；要上架就去广场「**我的**」卡片点「**上架官方**」——那是真 `POST /api/map-submit`，审核状态直接显示在卡片上。
+
+> 编辑器里原来还有个「上架码」纯复制按钮（给出一行 `MP1.xxx`），2026-12-27 已删（两个入口两套流程容易乱）。
+> 老码还能用：玩家/旧文档里留下的 `MP1.` 码照样能走下面这条命令行入库。
 
 ```bash
 /usr/local/bin/python3 tools/map_intake.py --code-file /tmp/submit.txt   # 文件/stdin 里的 MP1 码

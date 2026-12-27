@@ -29,6 +29,13 @@ echo
 echo "== 3/3 生成可视化"
 "$PY" tools/build_mapviz.py
 
+# 生成物必须能从模板原样再生成一遍：手改 mapviz.html 不碰 tpl 会被这里点名
+# （PR #110 就是这样把「上架码」按钮删成半截的：生成物删了、模板留着，下次重跑又长回来）。
+# 工作树比 HEAD 新（改了模板还没提交）属正常，这里只比 HEAD 自己的自洽性。
+if [[ "${1:-}" != "--serve" && "${1:-}" != "--open" ]]; then
+  "$PY" tools/build_mapviz.py --check HEAD || echo "   ↑ HEAD 里生成物与模板不同步：提交时务必 tpl 和生成物一起提"
+fi
+
 if [[ "${1:-}" == "--open" ]]; then
   echo
   echo "文件：$(pwd)/tools/mapviz.html"
