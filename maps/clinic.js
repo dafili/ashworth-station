@@ -205,7 +205,7 @@
         "type": "box",
         "kind": "stairwell-wall",
         "minX": -5.7,
-        "maxX": -0.2,
+        "maxX": -1.1,
         "minZ": 5.2,
         "maxZ": 5.6
       },
@@ -213,7 +213,7 @@
         "type": "box",
         "kind": "stairwell-wall",
         "minX": -5.7,
-        "maxX": -0.2,
+        "maxX": -1.1,
         "minZ": 15.0,
         "maxZ": 15.4
       },
@@ -228,8 +228,8 @@
       {
         "type": "box",
         "kind": "stairwell-wall",
-        "minX": -0.6,
-        "maxX": -0.2,
+        "minX": -1.5,
+        "maxX": -1.1,
         "minZ": 5.6,
         "maxZ": 15.0
       },
