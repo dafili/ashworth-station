@@ -73,6 +73,7 @@
   <button type="button" data-tool="box">方块<span class="k">4</span></button>
   <button type="button" data-tool="spawn">出生点<span class="k">5</span></button>
   <button type="button" data-tool="lamp">灯光<span class="k">6</span></button>
+  <button type="button" data-tool="hole">墙洞<span class="k">7</span></button>
 </div>
 
 <div id="insp" class="card">
@@ -423,6 +424,34 @@ function pickMesh(ev) {
   const hits = ray.intersectObjects([...meshes.values()], false);
   return hits.length ? hits[0] : null;
 }
+function nearestWall(px, pz, maxDist) {
+  let best = null, bestD = maxDist;
+  for (const p of parts) {
+    const dx = Math.max(p.minX - px, 0, px - p.maxX);
+    const dz = Math.max(p.minZ - pz, 0, pz - p.maxZ);
+    const d = Math.hypot(dx, dz);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
+function pickWallSoft(ev, pad) {
+  /* 墙很薄，斜视角直接命中小面片很难，改成射「胖盒子」：往 x/z 外扩 pad 米再求交 */
+  setNDC(ev);
+  ray.setFromCamera(ndc, camera);
+  const box = new THREE.Box3(), hit = new THREE.Vector3();
+  let best = null, bestD = Infinity;
+  for (const p of parts) {
+    box.min.set(p.minX - pad, 0, p.minZ - pad);
+    box.max.set(p.maxX + pad, p.h, p.maxZ + pad);
+    const t = ray.ray.intersectBox(box, hit);
+    if (!t) continue;
+    const v = t.clone().sub(ray.ray.origin);
+    if (v.dot(ray.ray.direction) <= 0) continue;   // 交点在相机背后，丢掉
+    const d = v.length();
+    if (d < bestD) { bestD = d; best = { id: p.id, point: t.clone() }; }
+  }
+  return best;
+}
 function pickLamp(ev) {
   setNDC(ev);
   ray.setFromCamera(ndc, camera);
@@ -548,6 +577,27 @@ cv.addEventListener('pointerdown', ev => {
     renderInsp(); syncVCB();
     return;
   }
+  if (tool === 'hole') {
+    /* 薄墙斜着看就一两个像素，先用胖盒子软命中（外扩 0.4 m）；
+       墙顶上方那几个像素打不进盒子（射线永远碰不到墙面），就再按地面点 1.2 m 内收一面墙 */
+    const soft = pickWallSoft(ev, 0.4);
+    const gp0 = groundPoint(ev);
+    let p = soft ? partById(soft.id) : null;
+    if (!p && gp0) p = nearestWall(gp0.x, gp0.z, 1.2);
+    if (!p) { toast('附近没墙：点在墙上，或在墙边地面拖一下'); return; }
+    /* 长边就是墙的走向，洞沿它切 */
+    const axis = (p.maxX - p.minX) >= (p.maxZ - p.minZ) ? 'x' : 'z';
+    const segMin = axis === 'x' ? p.minX : p.minZ;
+    const segMax = axis === 'x' ? p.maxX : p.maxZ;
+    /* 起点夹进墙段内：胖盒子交点在墙外 0.4 m 也不会把洞画到墙外。
+       沿墙坐标优先用地面交点（跟 pointermove 同一套算法，不然起手会跳一段） */
+    const raw = gp0 ? (axis === 'x' ? gp0.x : gp0.z)
+                    : (soft ? (axis === 'x' ? soft.point.x : soft.point.z) : segMin);
+    const a0 = Math.max(segMin, Math.min(segMax, snap(raw, !altHeld(ev))));
+    S.drag = { kind: 'hole', id: p.id, axis, a0, a1: a0, moved: false };
+    selId = p.id; renderInsp(); syncVCB();
+    return;
+  }
   if (tool === 'lamp') {
     if (!gp) return;
     snapshot();
@@ -607,6 +657,23 @@ cv.addEventListener('pointermove', ev => {
     showRectPreview(d.x0, d.z0, d.x1, d.z1, +document.getElementById('defH').value || 3);
     return;
   }
+  if (d.kind === 'hole') {
+    const gp = groundPoint(ev);
+    if (!gp) return;
+    d.a1 = snap(d.axis === 'x' ? gp.x : gp.z, snapOn);
+    d.moved = true;
+    const p = partById(d.id);
+    if (!p) return;
+    /* 预览也夹在墙的两端内，拖过头也不会画到墙外去 */
+    const segMin = d.axis === 'x' ? p.minX : p.minZ;
+    const segMax = d.axis === 'x' ? p.maxX : p.maxZ;
+    const lo = Math.max(segMin, Math.min(d.a0, d.a1));
+    const hi = Math.min(segMax, Math.max(d.a0, d.a1));
+    if (hi - lo < 0.02) { clearPreview(); return; }
+    if (d.axis === 'x') showRectPreview(lo, p.minZ, hi, p.maxZ, p.h);
+    else showRectPreview(p.minX, lo, p.maxX, hi, p.h);
+    return;
+  }
   if (d.kind === 'move') {
     const gp = groundPoint(ev);
     if (!gp) return;
@@ -662,6 +729,34 @@ cv.addEventListener('pointerup', ev => {
       const p = addPart(minX, maxX, minZ, maxZ, h, 'container');
       rebuild(); selId = p ? p.id : null; renderInsp(); syncVCB();
     }
+    return;
+  }
+  if (d.kind === 'hole') {
+    const p = partById(d.id);
+    if (!p) return;
+    const lo = Math.min(d.a0, d.a1), hi = Math.max(d.a0, d.a1);
+    const segMin = d.axis === 'x' ? p.minX : p.minZ;
+    const segMax = d.axis === 'x' ? p.maxX : p.maxZ;
+    const cutA = Math.max(segMin, lo), cutB = Math.min(segMax, hi);
+    if (cutB - cutA < 0.3) { toast('沿墙拖一段才算开洞（至少 0.3 m）'); return; }
+    snapshot();
+    const keep = { h: p.h, kind: p.kind, tex: p.tex };
+    const mk = (a, b) => {
+      const q = d.axis === 'x'
+        ? addPart(a, b, p.minZ, p.maxZ, keep.h, keep.kind)
+        : addPart(p.minX, p.maxX, a, b, keep.h, keep.kind);
+      if (q && keep.tex) q.tex = keep.tex;
+      return q;
+    };
+    /* 墙彻底断开：碰撞只看矩形有无，所以洞口上方不能留墙，否则就是空气墙 */
+    const left = cutA - segMin >= 0.05 ? mk(segMin, cutA) : null;
+    const right = segMax - cutB >= 0.05 ? mk(cutB, segMax) : null;
+    parts = parts.filter(x => x.id !== p.id);
+    selId = null;
+    rebuild(); renderInsp(); syncVCB();
+    const w = +(cutB - cutA).toFixed(2);
+    const note = w < 0.8 ? '（玩家 0.76 m 宽，这个洞过不去）' : '';
+    toast(`门洞 ${w} m：${left ? '留左段' : '左端挖通'}${right ? ' + 右段' : '，右端挖通'}${note}`);
     return;
   }
   if (d.kind === 'push' || d.kind === 'move') {
@@ -892,7 +987,8 @@ function setTool(t) {
     push: '点中一个盒子拖：拖顶面改高，拖侧面改宽/深。',
     box: '在地面拖一个实心方块（集装箱）。',
     spawn: '在地面点一下，把出生点放那。',
-    lamp: '在地面点一下立一盏灯，右边调颜色/亮度/射程。'
+    lamp: '在地面点一下立一盏灯，右边调颜色/亮度/射程。',
+    hole: '点住一面墙，沿墙拖出一段就是门洞（四面墙都行，宽度至少 0.3 m）。'
   };
   document.getElementById('hint').innerHTML =
     '<b>左键</b>' + tips[t] + ' · <b>右键拖</b>转视角 · <b>中键拖</b>平移 · <b>滚轮</b>缩放<br>' +
@@ -977,7 +1073,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
   if (e.key === 'Tab') { e.preventDefault(); setView2d(!view2d); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoStep() : undo(); return; }
-  const kmap = { 1: 'select', 2: 'room', 3: 'push', 4: 'box', 5: 'spawn', 6: 'lamp' };
+  const kmap = { 1: 'select', 2: 'room', 3: 'push', 4: 'box', 5: 'spawn', 6: 'lamp', 7: 'hole' };
   if (kmap[e.key]) setTool(kmap[e.key]);
 });
 
