@@ -86,11 +86,43 @@
   #edit .row2 button:disabled{opacity:.35;cursor:default}
   #msg{margin-top:7px;font:11px ui-monospace,Menlo,monospace;color:var(--dim);min-height:15px;line-height:1.5}
   #msg.err{color:var(--err)}#msg.ok{color:var(--heat)}
+
+  /* ---- 新建地图 / 我的地图 / 弹窗 ---- */
+  #newMap{display:block;width:calc(100% - 20px);margin:2px 10px 10px;padding:9px 10px;background:rgba(201,169,97,.12);
+    border:1px solid rgba(201,169,97,.45);color:var(--gold);font:inherit;font-size:12.5px;border-radius:3px;cursor:pointer}
+  #newMap:hover{background:rgba(201,169,97,.2);color:#e8dcc0}
+  .sect{font-size:10.5px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;padding:10px 14px 4px;
+    border-top:1px solid var(--line);margin-top:6px}
+  .sect:first-child{border-top:0;margin-top:0}
+  #dlg{position:fixed;inset:0;background:rgba(4,6,9,.78);display:flex;align-items:center;justify-content:center;z-index:99}
+  #dlg[hidden]{display:none}
+  #dlg .card{width:min(92vw,430px);background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
+  #dlg h3{margin:0 0 14px;font-size:14px;font-weight:500;color:var(--ink)}
+  #dlg label{display:block;font-size:11.5px;color:var(--dim);margin:0 0 12px}
+  #dlg input[type=text],#dlg input[type=number]{width:100%;margin-top:5px;background:#0b0f14;border:1px solid var(--line);
+    color:var(--ink);font:inherit;padding:9px 10px;border-radius:3px}
+  #dlg .sizes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+  #dlg .chip{flex:1 1 28%;padding:9px 4px;background:none;border:1px solid var(--line);color:var(--dim);
+    font:inherit;border-radius:3px;cursor:pointer}
+  #dlg .chip.on{background:var(--gold);border-color:var(--gold);color:#0a0d12}
+  #dlg .wh{display:flex;gap:8px}
+  #dlg .wh label{flex:1;margin-bottom:0}
+  #dlg .acts{display:flex;gap:8px;margin-top:16px}
+  #dlg .acts button{flex:1;min-height:42px;background:none;border:1px solid var(--line);color:var(--dim);
+    font:inherit;border-radius:3px;cursor:pointer}
+  #dlg .acts button.primary{background:var(--gold);border-color:var(--gold);color:#0a0d12;font-weight:500}
+  #dlg .hint{color:var(--dim);font-size:11.5px;line-height:1.65;margin-top:12px}
+  @media (max-width: 900px){
+    #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
+    #list{border-right:0;border-bottom:1px solid var(--line);max-height:32vh}
+    #edit .tools button,#edit .row2 button,#bar button{min-height:40px}
+    .mapitem{padding:12px 14px}
+  }
 </style>
 </head>
 <body>
 <div id="app">
-  <aside id="list"><h1>地图</h1><div id="items"></div></aside>
+  <aside id="list"><h1>地图</h1><button type="button" id="newMap">+ 新建地图</button><div id="items"></div></aside>
   <section id="stage">
     <div id="bar">
       <b id="title">—</b><span id="sub"></span>
@@ -131,11 +163,29 @@
       <div id="insp"></div>
       <div class="row2"><button type="button" id="undo" disabled>撤销</button><button type="button" id="redo" disabled>重做</button></div>
       <div class="row2"><button type="button" id="export" class="primary">导出 play</button><button type="button" id="playtest" class="primary">试玩</button></div>
+      <div class="row2" id="mineRow" hidden><button type="button" id="saveMine" class="primary">保存到本机</button><button type="button" id="delMap" class="del">删掉这张</button></div>
       <div class="row2"><button type="button" id="resetEdit">还原原图</button><button type="button" id="dropDraft">清本地草稿</button></div>
       <div id="msg"></div>
     </div>
     <div id="issues"><h2>问题</h2><div id="issBody"></div></div>
   </aside>
+</div>
+<div id="dlg" hidden>
+  <div class="card">
+    <h3>新建一张地图</h3>
+    <label>名字<input id="dlgName" type="text" maxlength="24" placeholder="比如：雨夜停车场"></label>
+    <label style="margin-bottom:6px">场地大小（米）</label>
+    <div class="sizes" id="dlgSizes"></div>
+    <div class="wh">
+      <label>宽<input id="dlgW" type="number" min="16" max="80" step="1" value="32"></label>
+      <label>深<input id="dlgD" type="number" min="16" max="80" step="1" value="32"></label>
+    </div>
+    <div class="acts">
+      <button type="button" id="dlgCancel">取消</button>
+      <button type="button" id="dlgOk" class="primary">创建，开始摆</button>
+    </div>
+    <div class="hint">建好的图存在这台设备的浏览器里（换电脑、清缓存会没）。创建后右边选「+盒 / +圆」，在画面上点一下就放一个。</div>
+  </div>
 </div>
 <script id="data" type="application/json">__DATA__</script>
 <script>
@@ -161,30 +211,95 @@
   var dragObs = null, dragSpawn = false, panning = null;
   var LS_KEY = 'ashworthEdit:';
 
-  /* ---------- 左边地图列表 ---------- */
+  /* ---------- 地图列表：官方 8 张 + 浏览器里自己造的 ---------- */
   var items = document.getElementById('items');
-  DATA.maps.forEach(function(m){
+  var MINE_KEY = 'ashworthMine';
+  var OFFICIAL = DATA.maps.slice();
+  var MINE = loadMineStore();
+  var ALL = [];
+
+  function loadMineStore(){
+    try {
+      var o = JSON.parse(localStorage.getItem(MINE_KEY) || '{}');
+      return (o && o.maps) ? o.maps : {};
+    } catch(e){ return {}; }
+  }
+  function saveMineStore(){
+    try { localStorage.setItem(MINE_KEY, JSON.stringify({v:1, maps: MINE})); return true; }
+    catch(e){ flashMsg('这台设备的浏览器存不下（无痕模式？）：' + e.message, 'err'); return false; }
+  }
+  function rleFromCode(code, nx, nz){
+    var rows = [];
+    for (var iz = 0; iz < nz; iz++){
+      var row = [], val = code[iz*nx], len = 1;
+      for (var ix = 1; ix < nx; ix++){
+        var v = code[iz*nx+ix];
+        if (v === val) len++;
+        else { row.push([val, len]); val = v; len = 1; }
+      }
+      row.push([val, len]);
+      rows.push(row);
+    }
+    return rows;
+  }
+  function mineEntry(rec){
+    var play = rec.play || {};
+    var a = analyze(play);
+    var s = a.stats;
+    s.walkablePct = s.cells ? Math.round(1000 * s.walkable / s.cells) / 10 : 0;
+    return {
+      id: rec.id, name: rec.name || rec.id, version: 1, hasBuild: false, mine: true,
+      data: {version: 1, id: rec.id, name: rec.name || rec.id, env: rec.env, play: play},
+      stats: s, issues: a.issues,
+      grid: {res: RES, x0: a.x0, z0: a.z0, nx: a.nx, nz: a.nz, rle: rleFromCode(a.code, a.nx, a.nz)},
+      obstacles: (play.obstacles || []).length, spawn: play.playerSpawn,
+      bounds: play.playerBounds, enemyBounds: play.enemyBounds, zones: (play.spawnZones || []).length
+    };
+  }
+  function rebuildAll(){
+    ALL = OFFICIAL.slice();
+    Object.keys(MINE).forEach(function(k){ ALL.push(mineEntry(MINE[k])); });
+  }
+  rebuildAll();
+
+  function itemBtn(m){
     var e = m.issues.filter(function(i){return i.level==='err';}).length;
     var w = m.issues.filter(function(i){return i.level==='warn';}).length;
     var cls = e ? 'b-err' : (w ? 'b-warn' : 'b-ok');
     var txt = e ? (e+' err') : (w ? (w+' warn') : 'ok');
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'mapitem'; b.dataset.id = m.id;
-    b.innerHTML = '<span class="badge '+cls+'">'+txt+'</span><b>'+m.id+'</b><small>'
-      + m.stats.obstacles + ' 障碍 · ' + m.stats.area + ' m²</small>';
+    if (cur && cur.id === m.id) b.classList.add('on');
+    b.innerHTML = '<span class="badge '+cls+'">'+txt+'</span><b>'+ (m.name || m.id) +'</b><small>'
+      + m.stats.obstacles + ' 障碍 · ' + m.stats.area + ' m²' + (m.mine ? ' · 我的' : '') + '</small>';
     b.onclick = function(){ select(m.id); };
-    items.appendChild(b);
-  });
+    return b;
+  }
+  function renderList(){
+    items.innerHTML = '';
+    var s1 = document.createElement('div');
+    s1.className = 'sect'; s1.textContent = '官方地图 ' + OFFICIAL.length;
+    items.appendChild(s1);
+    OFFICIAL.forEach(function(m){ items.appendChild(itemBtn(m)); });
+    var mine = ALL.filter(function(m){ return m.mine; });
+    var s2 = document.createElement('div');
+    s2.className = 'sect'; s2.textContent = mine.length ? ('我的地图 ' + mine.length) : '我的地图 · 还没建';
+    items.appendChild(s2);
+    mine.forEach(function(m){ items.appendChild(itemBtn(m)); });
+  }
+  renderList();
 
   function clone(o){ return JSON.parse(JSON.stringify(o)); }
 
   function select(id){
     var keepEdit = EDIT;
-    cur = DATA.maps.filter(function(m){return m.id===id;})[0];
+    cur = ALL.filter(function(m){return m.id===id;})[0];
+    if (!cur) return;
+    document.getElementById('mineRow').hidden = !cur.mine;
     Array.prototype.forEach.call(items.children, function(el){
       el.classList.toggle('on', el.dataset.id === id);
     });
-    document.getElementById('title').textContent = cur.id;
+    document.getElementById('title').textContent = cur.name || cur.id;
     document.getElementById('sub').textContent =
       (cur.hasBuild ? '自定义 build · ' : '纯数据 · ') + 'v' + cur.version + ' · 玩家半径 ' + RP + ' m';
     sel = -1; undoStack = []; redoStack = []; dirty = false;
@@ -849,7 +964,11 @@
     document.getElementById('undo').disabled = !undoStack.length;
     document.getElementById('redo').disabled = !redoStack.length;
   }
-  function markDirty(){ dirty = true; subText('草稿未导出'); }
+  function markDirty(){
+    dirty = true;
+    if (cur && cur.mine){ subText('已自动存到这台设备'); schedulePersist(); }
+    else subText('草稿未导出');
+  }
   function reAnalyze(){
     if (!EDIT || !work) return;
     live = analyze(work);
@@ -863,7 +982,7 @@
     document.getElementById('editBtn').classList.add('on');
     if (!keep || !work){
       var saved = null;
-      try { saved = localStorage.getItem(LS_KEY + cur.id); } catch(e){}
+      if (!cur.mine) { try { saved = localStorage.getItem(LS_KEY + cur.id); } catch(e){} }
       if (saved){
         try {
           work = JSON.parse(saved).play;
@@ -1055,6 +1174,130 @@
     flashMsg('本地草稿已清（当前编辑内容还在，导出前记得存）', 'ok');
   };
 
+  /* ---------- 新建地图（浏览器里，不需要服务器） ---------- */
+  var ENV_DEFAULT = {background:'#0a0e14', fog:{color:'#0b1016', density:0.018},
+    ambient:{color:'#2a3138', intensity:0.6}, hemi:{sky:'#6b7b86', ground:'#161a1c', intensity:0.45}};
+  var SIZES = [[24,24],[32,32],[36,30],[40,40],[46,46]];
+  var dlg = document.getElementById('dlg');
+
+  (function(){
+    var box = document.getElementById('dlgSizes');
+    SIZES.forEach(function(s){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip';
+      b.textContent = s[0] + ' × ' + s[1];
+      b.onclick = function(){
+        document.getElementById('dlgW').value = s[0];
+        document.getElementById('dlgD').value = s[1];
+        syncChips();
+      };
+      box.appendChild(b);
+    });
+    box.children[1].classList.add('on');
+    document.getElementById('dlgW').oninput = syncChips;
+    document.getElementById('dlgD').oninput = syncChips;
+  })();
+  function syncChips(){
+    var w = parseFloat(document.getElementById('dlgW').value);
+    var d = parseFloat(document.getElementById('dlgD').value);
+    Array.prototype.forEach.call(document.getElementById('dlgSizes').children, function(el, i){
+      el.classList.toggle('on', SIZES[i][0] === w && SIZES[i][1] === d);
+    });
+  }
+  function openNewMap(){
+    dlg.hidden = false;
+    var n = document.getElementById('dlgName');
+    n.value = ''; n.focus();
+  }
+  function closeNewMap(){ dlg.hidden = true; }
+  document.getElementById('newMap').onclick = openNewMap;
+  document.getElementById('dlgCancel').onclick = closeNewMap;
+  document.getElementById('dlgOk').onclick = function(){
+    var name = document.getElementById('dlgName').value.trim();
+    var w = parseFloat(document.getElementById('dlgW').value);
+    var d = parseFloat(document.getElementById('dlgD').value);
+    if (!isFinite(w) || !isFinite(d)) return;
+    w = Math.min(80, Math.max(16, Math.round(w)));
+    d = Math.min(80, Math.max(16, Math.round(d)));
+    closeNewMap();
+    createMap(name || '我的地图', w, d);
+  };
+  dlg.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter') document.getElementById('dlgOk').click();
+    if (ev.key === 'Escape') closeNewMap();
+  });
+
+  function blankPlay(w, d){
+    var hx = w/2, hz = d/2, r2 = function(v){ return Math.round(v*100)/100; };
+    return {
+      playerBounds: {minX:-hx, maxX:hx, minZ:-hz, maxZ:hz},
+      enemyBounds: {minX:-hx, maxX:hx, minZ:-hz, maxZ:hz},
+      playerSpawn: {x:0, y:0, z: r2(-hz + 3)},
+      floor: {bands: [{to: 1000000000, y: 0}]},
+      obstacles: [],
+      spawnZones: [
+        {name:'north', weight:2, rect:{minX:-1.6, maxX:1.6, minZ: r2(hz-1.8), maxZ: r2(hz-0.2)}},
+        {name:'west', weight:1, rect:{minX: r2(-hx+0.2), maxX: r2(-hx+1.8), minZ:-1.6, maxZ:1.6}},
+        {name:'east', weight:1, rect:{minX: r2(hx-1.8), maxX: r2(hx-0.2), minZ:-1.6, maxZ:1.6}}
+      ]
+    };
+  }
+  function slug(name){
+    var s = String(name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,20);
+    return s || 'map';
+  }
+  function uniqueId(base){
+    var id = base, n = 1;
+    while (ALL.some(function(m){ return m.id === id; })) id = base + '-' + (++n);
+    return id;
+  }
+  function createMap(name, w, d){
+    var id = uniqueId(slug(name));
+    var rec = {id: id, name: name || id, size: w + 'x' + d, env: clone(ENV_DEFAULT),
+      play: blankPlay(w, d), savedAt: Date.now()};
+    MINE[id] = rec;
+    if (!saveMineStore()){ delete MINE[id]; return; }
+    rebuildAll(); renderList();
+    select(id);
+    enterEdit(false);
+    flashMsg('已建「' + rec.name + '」' + w + '×' + d + ' m：右边点「+盒 / +圆」再点画面放障碍', 'ok');
+  }
+
+  /* 我的地图：改一下就自动存（防丢），也能手点保存 */
+  var persistTimer = null;
+  function persistMine(){
+    if (!cur || !cur.mine || !work) return;
+    var rec = MINE[cur.id];
+    if (!rec) return;
+    rec.play = clone(work); rec.savedAt = Date.now();
+    if (!saveMineStore()) return;
+    var entry = mineEntry(rec);
+    for (var i = 0; i < ALL.length; i++) if (ALL[i].id === cur.id) ALL[i] = entry;
+    cur = entry;
+    var btn = items.querySelector('.mapitem[data-id="' + cur.id + '"]');
+    if (btn) items.replaceChild(itemBtn(entry), btn);
+    renderStats(); renderIssues();
+  }
+  function schedulePersist(){
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(function(){ persistTimer = null; persistMine(); }, 500);
+  }
+  document.getElementById('saveMine').onclick = function(){
+    if (!cur || !cur.mine) return;
+    persistMine();
+    flashMsg('已存到这台设备的浏览器（' + new Date().toLocaleTimeString() + '）', 'ok');
+  };
+  document.getElementById('delMap').onclick = function(){
+    if (!cur || !cur.mine) return;
+    if (!confirm('删掉「' + (cur.name || cur.id) + '」？只在这台浏览器里删，找不回来。')) return;
+    delete MINE[cur.id];
+    saveMineStore();
+    if (EDIT) exitEdit();
+    rebuildAll(); renderList();
+    if (ALL.length) select(ALL[0].id);
+    flashMsg('已删掉这张图', 'ok');
+  };
+
   /* ---------- 序列化 / 导出 ---------- */
   function num(v){
     if (typeof v !== 'number' || !isFinite(v)) return '0';
@@ -1112,6 +1355,21 @@
 
   document.getElementById('export').onclick = function(){
     if (!work) return;
+    if (cur.mine){
+      /* 自己造的图：导出整张 .js（直接能丢进仓库 maps/），同时落一次本地存档 */
+      var full = {version:1, id: cur.id, name: cur.name || cur.id, env: cur.data.env, play: work};
+      var text = '/* maps/' + cur.id + '.js — ' + (cur.name || cur.id)
+        + '（在 siege.dafili.cn/tools/mapviz.html 里造的图，' + new Date().toISOString() + ' 导出）\n'
+        + '   build: null ⇒ index.html 退化成程序化空地；想要正式上线就放进仓库 maps/ 再跑 tools/mapcheck.sh。 */\n'
+        + '(function () {\n  "use strict";\n'
+        + '  var M = (window.__MAP_MODULES__ = window.__MAP_MODULES__ || {});\n'
+        + '  M["' + cur.id + '"] = {\n    id: "' + cur.id + '",\n    version: 1,\n'
+        + '    data: ' + JSON.stringify(full) + ',\n    build: null\n  };\n})();\n';
+      download(cur.id + '.js', text);
+      persistMine();
+      flashMsg('已导出整张图 ' + cur.id + '.js', 'ok');
+      return;
+    }
     var head = '/* ' + cur.id + '.js 的 play 段（由 tools/mapviz.html 导出 ' + new Date().toISOString()
       + '）\n   贴回 maps/' + cur.id + '.js 的 data.play 里，build() 一个字不动。 */\n';
     var text = head + serializePlay(work) + '\n';
@@ -1192,12 +1450,16 @@
     exportText: function(){ return (EDIT && work) ? serializePlay(work) : null; },
     selectMap: function(id){ select(id); },
     enterEdit: function(){ enterEdit(false); },
-    exitEdit: function(){ exitEdit(); }
+    exitEdit: function(){ exitEdit(); },
+    mine: function(){ return {ids: Object.keys(MINE), cur: cur && cur.id, count: ALL.length}; },
+    createMap: function(name, w, d){ createMap(name, w, d); },
+    newMapDialog: function(open){ if (open === false) closeNewMap(); else openNewMap(); }
   };
 
   function boot(){
-    if (DATA.maps.length) select(DATA.maps[0].id);
+    if (ALL.length) select(ALL[0].id);
     if (/[?&]edit=1/.test(location.search)) enterEdit(false);
+    if (/[?&]new=1/.test(location.search)) openNewMap();
   }
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();
