@@ -93,10 +93,11 @@
     <button type="button" id="btnRedo">重做</button>
   </div>
   <div class="btns">
-    <button type="button" id="btnExport" class="primary">导出 play</button>
-    <button type="button" id="btnSave">保存本机</button>
+    <button type="button" id="btnPlay" class="primary">试玩</button>
+    <button type="button" id="btnExport">导出 play</button>
   </div>
   <div class="btns">
+    <button type="button" id="btnSave">保存本机</button>
     <button type="button" id="btnClear" class="del">清空</button>
   </div>
 </div>
@@ -919,6 +920,20 @@ function playData() {
     }
   };
 }
+
+/* 试玩：和老编辑器 mapviz 走同一条路 —— 把整张图塞 localStorage.ashworthDraft，
+   开 ../index.html?draft=1，引擎那儿草稿直通开局（不落盘、不进选图屏）。 */
+document.getElementById('btnPlay').onclick = () => {
+  if (!parts.length) return toast('先画点东西再试玩');
+  const data = playData();
+  try {
+    localStorage.setItem('ashworthDraft', JSON.stringify({ id: data.id, data }));
+  } catch (e) {
+    return toast('写 localStorage 失败：' + e.message + '（要用 http 打开，不能双击文件）');
+  }
+  const w = window.open('../index.html?draft=1', '_blank');
+  toast(w ? '已开试玩标签' : '弹窗被拦，手动开 ../index.html?draft=1');
+};
 
 document.getElementById('btnExport').onclick = () => {
   const out = document.getElementById('out');
