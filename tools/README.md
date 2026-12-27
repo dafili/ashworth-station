@@ -25,6 +25,10 @@
 `ship.sh` 会随发车把这个生成物传到线上；`tools/mapviz.tpl.html` 是模板（带 `__DATA__` 占位符，**别直接传线上**），
 `tools/mapviz_app.html` 只是给老书签的跳转壳。
 
+两个编辑器互链，不用记地址：体检台顶栏「**草图搭建 ↗**」→ `tools/mapcraft.html`（3D 房间/推拉那套，`import ../vendor/three.module.min.js`）；
+mapcraft 顶栏「**地图库 →**」回体检台。两边「试玩」走同一条路（塞 `localStorage.ashworthDraft` → `../index.html?draft=1`），
+mapcraft 导出的 play JSON 跟 mapviz 草稿同形，直接喂 `tools/map_intake.py` 上架。新建默认场地 36×30 m，跟 `newmap.sh` 默认一致。
+
 ## 做一张全新地图
 
 ```bash
