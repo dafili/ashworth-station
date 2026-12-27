@@ -27,7 +27,17 @@
   #tools button.on{border-color:var(--gold);color:var(--gold);background:rgba(201,169,97,.12)}
   #tools .k{float:right;color:#5d6b7a;font:11px ui-monospace,Menlo,monospace}
   #insp{position:fixed;right:14px;top:14px;width:250px;padding:12px}
-  #insp h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;color:var(--dim);font-weight:600;text-transform:uppercase}
+  #insp h3,#audit h3{margin:0 0 8px;font-size:12px;letter-spacing:.1em;color:var(--dim);font-weight:600;text-transform:uppercase}
+  #audit{position:fixed;left:14px;top:384px;width:264px;max-height:300px;overflow:auto;padding:12px}
+  #audit .stat{font:11px ui-monospace,Menlo,monospace;color:var(--dim);margin-bottom:8px;line-height:1.6}
+  #audit .iss{border-left:2px solid var(--line);padding:5px 0 5px 8px;margin-bottom:6px;cursor:pointer}
+  #audit .iss:hover{background:rgba(255,255,255,.03)}
+  #audit .iss code{font:10px ui-monospace,Menlo,monospace;color:#7f8fa0;letter-spacing:.04em}
+  #audit .iss p{margin:2px 0 0;font-size:11.5px;line-height:1.5;color:#b7c3cf}
+  #audit .iss.err{border-left-color:var(--red)} #audit .iss.err code{color:var(--red)}
+  #audit .iss.warn{border-left-color:var(--gold)} #audit .iss.warn code{color:var(--gold)}
+  #audit .iss.info{border-left-color:#3f5568}
+  #audit .none{font-size:12px;color:var(--ok)}
   .f{display:flex;align-items:center;gap:8px;margin-bottom:7px}
   .f label{width:52px;color:var(--dim);font-size:12px}
   .f input,.f select{flex:1;min-width:0;background:#070a0e;border:1px solid var(--line);border-radius:3px;
@@ -105,6 +115,11 @@
     <button type="button" id="btnSave">保存本机</button>
     <button type="button" id="btnClear" class="del">清空</button>
   </div>
+</div>
+
+<div id="audit" class="card">
+  <h3>体检</h3>
+  <div id="auditBody"><div class="stat">改一下自动重算。</div></div>
 </div>
 
 <div id="vcb" class="card">
@@ -387,6 +402,7 @@ function rebuild() {
   refreshSelVisual();
   drawLamps();
   updateHud();
+  scheduleAudit();
 }
 function updateHud() {
   const extra = (base ? ` · ${base.name || base.id}` : '') + (circles.length ? ` · ${circles.length} 个圆形障碍（只读）` : '');
@@ -1321,6 +1337,277 @@ function playData() {
   return out;
 }
 
+/* ============ 体检：跟 tools/map_audit.py 同一套判据（浏览器内实时复算） ============
+   栅格 0.25 m；净距 >= 0.38 判玩家可走，>= 0.5 判僵尸能站；死区阈值 0.5 m²；
+   刷怪区离出生点 < 7 m 叫贴脸（引擎 spawnOne 会重试 10 次找 >= 7 m 的点）。 */
+const AUD = { res: 0.25, rPlayer: 0.38, rEnemy: 0.5, spc: 7.0, minDeadArea: 0.5, nearZone: 6.0 };
+const r2 = v => Math.round(v * 100) / 100;
+function boxDist(px, pz, o) {
+  const dx = Math.max(o.minX - px, 0, px - o.maxX);
+  const dz = Math.max(o.minZ - pz, 0, pz - o.maxZ);
+  if (dx === 0 && dz === 0) return -Math.min(px - o.minX, o.maxX - px, pz - o.minZ, o.maxZ - pz);
+  return Math.hypot(dx, dz);
+}
+function clearOf(px, pz, obs) {
+  let best = 1e9;
+  for (let i = 0; i < obs.length; i++) {
+    const o = obs[i];
+    const d = o.type === 'circle' ? Math.hypot(px - o.x, pz - o.z) - o.r : boxDist(px, pz, o);
+    if (d < best) { best = d; if (best <= -5) break; }
+  }
+  return obs.length ? best : 1e9;
+}
+function obArea(o) {
+  if (o.type === 'circle') return Math.PI * o.r * o.r;
+  return Math.max(0, o.maxX - o.minX) * Math.max(0, o.maxZ - o.minZ);
+}
+function heavyOverlap(a, b, ratio = 0.5) {
+  if (a.type === 'box' && b.type === 'box') {
+    const w = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
+    const h = Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ);
+    if (w <= 0 || h <= 0) return [false, 0];
+    const inter = w * h, small = Math.min(obArea(a), obArea(b)), big = Math.max(obArea(a), obArea(b));
+    const r = small > 0 ? inter / small : 0;
+    if (big > 0 && small / big < 0.25) return [false, r];
+    return [r >= ratio, r];
+  }
+  if (a.type === 'circle' && b.type === 'circle') {
+    const d = Math.hypot(a.x - b.x, a.z - b.z), ra = a.r, rb = b.r;
+    if (d >= ra + rb || d <= Math.abs(ra - rb)) return [false, 0];
+    const dd = Math.max(d, 1e-9);
+    const a1 = ra * ra * Math.acos(Math.max(-1, Math.min(1, (dd * dd + ra * ra - rb * rb) / (2 * dd * ra))));
+    const a2 = rb * rb * Math.acos(Math.max(-1, Math.min(1, (dd * dd + rb * rb - ra * ra) / (2 * dd * rb))));
+    const a3 = 0.5 * Math.sqrt(Math.max(0, (-dd + ra + rb) * (dd + ra - rb) * (dd - ra + rb) * (dd + ra + rb)));
+    const m = Math.min(obArea(a), obArea(b));
+    const inter = a1 + a2 - a3;
+    return [m > 0 ? inter / m >= ratio : false, m > 0 ? inter / m : 0];
+  }
+  const c = a.type === 'circle' ? a : b, o = a.type === 'circle' ? b : a;
+  const inside = o.minX <= c.x && c.x <= o.maxX && o.minZ <= c.z && c.z <= o.maxZ;
+  return [inside, inside ? 1 : 0];
+}
+function floodMask(mask, sx, sz, nx, nz) {
+  const out = new Uint8Array(nx * nz), start = sz * nx + sx;
+  if (!mask[start]) return out;
+  const stack = [start];
+  out[start] = 1;
+  while (stack.length) {
+    const idx = stack.pop(), cx = idx % nx, cz = (idx - cx) / nx;
+    if (cx + 1 < nx && mask[idx + 1] && !out[idx + 1]) { out[idx + 1] = 1; stack.push(idx + 1); }
+    if (cx - 1 >= 0 && mask[idx - 1] && !out[idx - 1]) { out[idx - 1] = 1; stack.push(idx - 1); }
+    if (cz + 1 < nz && mask[idx + nx] && !out[idx + nx]) { out[idx + nx] = 1; stack.push(idx + nx); }
+    if (cz - 1 >= 0 && mask[idx - nx] && !out[idx - nx]) { out[idx - nx] = 1; stack.push(idx - nx); }
+  }
+  return out;
+}
+function analyzePlay(play) {
+  const obs = (play.obstacles || []).filter(Boolean);
+  const pbv = play.playerBounds || { minX: -1e9, maxX: 1e9, minZ: -1e9, maxZ: 1e9 };
+  const ebv = play.enemyBounds || pbv;
+  const sp = play.playerSpawn || { x: 0, z: 0 };
+  const zones = play.spawnZones || [];
+  const issues = [];
+  const add = (level, code, msg, where) => issues.push({ level, code, msg, where: where || null });
+
+  obs.forEach((o, i) => {
+    if (o.type === 'circle') {
+      if (!('x' in o) || !('z' in o) || !('r' in o)) add('err', 'BAD_OBSTACLE', `第 ${i} 个 circle 缺 x/z/r`);
+    } else if (o.type === 'box') {
+      if (!('minX' in o) || !('maxX' in o) || !('minZ' in o) || !('maxZ' in o)) add('err', 'BAD_OBSTACLE', `第 ${i} 个 box 缺 min/max`);
+    } else add('err', 'BAD_OBSTACLE', `第 ${i} 个障碍 type=${o.type} 不认识`);
+  });
+
+  if (!(pbv.minX <= sp.x && sp.x <= pbv.maxX && pbv.minZ <= sp.z && sp.z <= pbv.maxZ))
+    add('err', 'SPAWN_OUT', `玩家出生点 (${r2(sp.x)}, ${r2(sp.z)}) 在 playerBounds 外`);
+  const cp = clearOf(sp.x, sp.z, obs);
+  if (cp < AUD.rPlayer)
+    add('err', 'SPAWN_IN_OBSTACLE', `玩家出生点距障碍净距 ${r2(cp)} m < 玩家半径 ${AUD.rPlayer} m，开局会被推出`, { x: sp.x, z: sp.z });
+
+  const x0 = Math.min(pbv.minX, ebv.minX), x1 = Math.max(pbv.maxX, ebv.maxX);
+  const z0 = Math.min(pbv.minZ, ebv.minZ), z1 = Math.max(pbv.maxZ, ebv.maxZ);
+  const nx = Math.floor((x1 - x0) / AUD.res) + 1, nz = Math.floor((z1 - z0) / AUD.res) + 1;
+  const emptyStats = { cells: 0, walkable: 0, reachable: 0, reachPct: 0, deadArea: 0, deadZones: 0,
+    obstacles: obs.length, area: r2((pbv.maxX - pbv.minX) * (pbv.maxZ - pbv.minZ)) };
+  if (nx > 4000 || nz > 4000 || nx * nz > 4.2e6) {
+    add('err', 'GRID_TOO_BIG', `边界太大（${nx}×${nz} 格），实时体检跳过；先缩小 playerBounds`);
+    return { stats: emptyStats, issues };
+  }
+  const xs = new Float64Array(nx), zs = new Float64Array(nz);
+  for (let ix = 0; ix < nx; ix++) xs[ix] = x0 + ix * AUD.res;
+  for (let iz = 0; iz < nz; iz++) zs[iz] = z0 + iz * AUD.res;
+  const walk = new Uint8Array(nx * nz), ewalk = new Uint8Array(nx * nz);
+  for (let iz = 0; iz < nz; iz++) {
+    const pz = zs[iz], inZ = pz >= pbv.minZ && pz <= pbv.maxZ, inEZ = pz >= ebv.minZ && pz <= ebv.maxZ;
+    for (let ix = 0; ix < nx; ix++) {
+      const px = xs[ix], d = clearOf(px, pz, obs), k = iz * nx + ix;
+      const inX = px >= pbv.minX && px <= pbv.maxX, inEX = px >= ebv.minX && px <= ebv.maxX;
+      walk[k] = (d >= AUD.rPlayer && inX && inZ) ? 1 : 0;
+      ewalk[k] = (d >= AUD.rEnemy && inEX && inEZ) ? 1 : 0;
+    }
+  }
+  const sx = Math.max(0, Math.min(nx - 1, Math.round((sp.x - x0) / AUD.res)));
+  const sz = Math.max(0, Math.min(nz - 1, Math.round((sp.z - z0) / AUD.res)));
+  const reach = floodMask(walk, sx, sz, nx, nz);
+  const eReach = floodMask(ewalk, sx, sz, nx, nz);
+  let nWalk = 0, nReach = 0;
+  for (let k = 0; k < walk.length; k++) { if (walk[k]) nWalk++; if (reach[k]) nReach++; }
+
+  /* 死区：可走但不可达的连通块 */
+  const dead = [], seen = new Uint8Array(nx * nz);
+  let deadArea = 0;
+  for (let i = 0; i < walk.length; i++) {
+    if (!walk[i] || reach[i] || seen[i]) continue;
+    const stack = [i], cells = [];
+    let sumX = 0, sumZ = 0;
+    seen[i] = 1;
+    while (stack.length) {
+      const c = stack.pop();
+      cells.push(c);
+      const cx = c % nx, cz = (c - cx) / nx;
+      sumX += xs[cx]; sumZ += zs[cz];
+      if (cx + 1 < nx && walk[c + 1] && !reach[c + 1] && !seen[c + 1]) { seen[c + 1] = 1; stack.push(c + 1); }
+      if (cx - 1 >= 0 && walk[c - 1] && !reach[c - 1] && !seen[c - 1]) { seen[c - 1] = 1; stack.push(c - 1); }
+      if (cz + 1 < nz && walk[c + nx] && !reach[c + nx] && !seen[c + nx]) { seen[c + nx] = 1; stack.push(c + nx); }
+      if (cz - 1 >= 0 && walk[c - nx] && !reach[c - nx] && !seen[c - nx]) { seen[c - nx] = 1; stack.push(c - nx); }
+    }
+    const area = cells.length * AUD.res * AUD.res;
+    if (area >= AUD.minDeadArea) {
+      dead.push({ area: r2(area), cx: r2(sumX / cells.length), cz: r2(sumZ / cells.length) });
+      deadArea += area;
+    }
+  }
+  dead.sort((a, b) => b.area - a.area);
+
+  if (nWalk) {
+    const pct = 100 * nReach / nWalk;
+    if (pct < 95) add('warn', 'UNREACHABLE', `可走格里有 ${r2(100 - pct)}% 从出生点走不到（${r2(deadArea)} m²，${dead.length} 块）`);
+    dead.slice(0, 6).forEach(d => {
+      const inZone = zones.some(z => {
+        const r = z.rect || {};
+        return r.minX !== undefined && r.minX <= d.cx && d.cx <= r.maxX && r.minZ <= d.cz && d.cz <= r.maxZ;
+      });
+      const lvl = (d.area >= AUD.nearZone || inZone) ? 'warn' : 'info';
+      add(lvl, 'DEAD_ZONE', `死区 ${d.area} m² @(${d.cx}, ${d.cz}) 玩家走不进去`
+        + (inZone ? '（落在刷怪区里，僵尸也站不进去）' : '（多半是墙体错位的小凹槽）'), { x: d.cx, z: d.cz });
+    });
+  }
+
+  /* 刷怪区：僵尸能不能站、能不能走到玩家 */
+  zones.forEach(z => {
+    const r = z.rect || {}, name = z.name || '?';
+    if (!(r.minX !== undefined && r.maxX !== undefined && r.minZ !== undefined && r.maxZ !== undefined)) {
+      add('err', 'BAD_ZONE', `刷怪区 ${name} 的 rect 缺 min/max`);
+      return;
+    }
+    const mx = (r.minX + r.maxX) / 2, mz = (r.minZ + r.maxZ) / 2;
+    const outB = Math.max(ebv.minX - r.minX, r.maxX - ebv.maxX, ebv.minZ - r.minZ, r.maxZ - ebv.maxZ, 0);
+    if (outB > 0.5) add('warn', 'ZONE_OUT', `刷怪区 ${name} 超出 enemyBounds ${r2(outB)} m（怪会被夹回边界）`, { x: mx, z: mz });
+    const cells = [];
+    const ix0 = Math.max(0, Math.floor((r.minX - x0) / AUD.res)), ix1 = Math.min(nx - 1, Math.ceil((r.maxX - x0) / AUD.res));
+    const iz0 = Math.max(0, Math.floor((r.minZ - z0) / AUD.res)), iz1 = Math.min(nz - 1, Math.ceil((r.maxZ - z0) / AUD.res));
+    for (let iz = iz0; iz <= iz1; iz++) {
+      for (let ix = ix0; ix <= ix1; ix++) {
+        if (xs[ix] < r.minX || xs[ix] > r.maxX || zs[iz] < r.minZ || zs[iz] > r.maxZ) continue;
+        const kk = iz * nx + ix;
+        if (ewalk[kk]) cells.push(kk);
+      }
+    }
+    if (!cells.length) {
+      add('err', 'ZONE_BLOCKED', `刷怪区 ${name} 里没有一个能站僵尸的格子（全被障碍吃掉）`, { x: mx, z: mz });
+      return;
+    }
+    if (!cells.some(kk => eReach[kk])) {
+      add('err', 'ZONE_CUT_OFF', `刷怪区 ${name} 的僵尸走不到玩家出生点（被障碍彻底隔断）`, { x: mx, z: mz });
+    }
+    let dmin = Infinity, dmax = 0;
+    cells.forEach(kk => {
+      const cx = kk % nx, cz = (kk - cx) / nx;
+      const dd = Math.hypot(xs[cx] - sp.x, zs[cz] - sp.z);
+      if (dd < dmin) dmin = dd;
+      if (dd > dmax) dmax = dd;
+    });
+    if (dmax < AUD.spc)
+      add('warn', 'ZONE_TOO_CLOSE', `刷怪区 ${name} 整区都在引擎保护圈内（最远 ${r2(dmax)} m < SPAWN_CLEARANCE ${AUD.spc} m），重试 10 次也没用，必定贴脸刷`, { x: mx, z: mz });
+    else if (dmin < AUD.spc)
+      add('info', 'ZONE_CLOSE', `刷怪区 ${name} 近端离出生点 ${r2(dmin)} m，会被引擎的 ${AUD.spc} m 重试跳过（远端 ${r2(dmax)} m）`, { x: mx, z: mz });
+  });
+
+  /* 障碍近乎摆了两遍 */
+  for (let i = 0; i < obs.length; i++) {
+    for (let j = i + 1; j < obs.length; j++) {
+      const hv = heavyOverlap(obs[i], obs[j]);
+      if (!hv[0]) continue;
+      const A = obs[i], B = obs[j];
+      const ax = A.x !== undefined ? A.x : (A.minX + A.maxX) / 2, az = A.z !== undefined ? A.z : (A.minZ + A.maxZ) / 2;
+      const bx = B.x !== undefined ? B.x : (B.minX + B.maxX) / 2, bz = B.z !== undefined ? B.z : (B.minZ + B.maxZ) / 2;
+      add('warn', 'OBSTACLE_DUP', `障碍 #${i}(${A.kind || A.type}) 与 #${j}(${B.kind || B.type}) 重叠 ${Math.round(hv[1] * 100)}%，像是摆了两遍`, { x: r2((ax + bx) / 2), z: r2((az + bz) / 2) });
+    }
+  }
+
+  /* 障碍完全在 playerBounds 外 */
+  obs.forEach((o, i) => {
+    const inside = o.type === 'circle'
+      ? (pbv.minX <= o.x && o.x <= pbv.maxX && pbv.minZ <= o.z && o.z <= pbv.maxZ)
+      : !(o.maxX < pbv.minX || o.minX > pbv.maxX || o.maxZ < pbv.minZ || o.minZ > pbv.maxZ);
+    if (!inside) {
+      const wx = o.type === 'circle' ? o.x : (o.minX + o.maxX) / 2;
+      const wz = o.type === 'circle' ? o.z : (o.minZ + o.maxZ) / 2;
+      add('warn', 'OBSTACLE_OUTSIDE', `障碍 #${i}(${o.kind || o.type}) 完全在 playerBounds 外，玩家碰不到`, { x: r2(wx), z: r2(wz) });
+    }
+  });
+
+  return {
+    stats: {
+      cells: nx * nz, walkable: nWalk, reachable: nReach,
+      reachPct: nWalk ? Math.round(1000 * nReach / nWalk) / 10 : 0,
+      deadArea: r2(deadArea), deadZones: dead.length, obstacles: obs.length,
+      area: r2((pbv.maxX - pbv.minX) * (pbv.maxZ - pbv.minZ))
+    },
+    issues
+  };
+}
+
+/* 面板：改一下重算（拖拽中不抢帧，停手 300 ms 后再算） */
+let auditTimer = 0, auditLast = null;
+function scheduleAudit() { clearTimeout(auditTimer); auditTimer = setTimeout(runAudit, 300); }
+function runAudit() {
+  const a = analyzePlay(playData().play);
+  auditLast = a;
+  const body = document.getElementById('auditBody');
+  const s = a.stats;
+  const nErr = a.issues.filter(i => i.level === 'err').length;
+  const nWarn = a.issues.filter(i => i.level === 'warn').length;
+  body.textContent = '';
+  const st = document.createElement('div');
+  st.className = 'stat';
+  st.textContent = s.cells
+    ? `可达 ${s.reachPct}% · 死区 ${s.deadArea} m²（${s.deadZones} 块）· 障碍 ${s.obstacles} · 场地 ${s.area} m² · ${nErr} err / ${nWarn} warn`
+    : `${nErr} err / ${nWarn} warn`;
+  body.appendChild(st);
+  if (!a.issues.length) {
+    const d = document.createElement('div');
+    d.className = 'none';
+    d.textContent = '没有发现问题。';
+    body.appendChild(d);
+    return a;
+  }
+  a.issues.forEach(i => {
+    const d = document.createElement('div');
+    d.className = 'iss ' + i.level;
+    const c = document.createElement('code');
+    c.textContent = i.code;
+    const p = document.createElement('p');
+    p.textContent = i.msg;
+    d.appendChild(c); d.appendChild(p);
+    if (i.where) {
+      d.title = '点一下跳过去';
+      d.onclick = () => { orbit.target.set(i.where.x, 1, i.where.z); applyCamera(); };
+    }
+    body.appendChild(d);
+  });
+  return a;
+}
+
 /* 试玩：和老编辑器 mapviz 走同一条路 —— 把整张图塞 localStorage.ashworthDraft，
    开 ../index.html?draft=1，引擎那儿草稿直通开局（不落盘、不进选图屏）。 */
 document.getElementById('btnPlay').onclick = () => {
@@ -1453,6 +1740,9 @@ window.__MAPCRAFT__ = {
                   baseName: base ? (base.name || '') : null, bounds: { ...bounds } }),
   setTool,
   play: () => playData(),
+  audit: () => runAudit(),
+  auditNow: () => analyzePlay(playData().play),
+  analyze: (play) => analyzePlay(play || playData().play),
   catalog: () => loadMapCatalog(),
   base: () => (base ? JSON.parse(JSON.stringify(base)) : null),
   open: async (id) => { const mod = await loadMapModule(id); importOfficial(mod.data, id); return window.__MAPCRAFT__.state(); },
