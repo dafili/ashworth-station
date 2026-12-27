@@ -98,10 +98,6 @@
   .row2 button:disabled{opacity:.35;cursor:default}
   #msg{margin-top:7px;font:11px ui-monospace,Menlo,monospace;color:var(--dim);min-height:15px;line-height:1.5}
   #msg:empty{display:none}
-  #codeBox{display:block;width:100%;box-sizing:border-box;margin-top:6px;height:76px;resize:vertical;
-    background:#0a0e14;border:1px solid var(--line);border-radius:2px;color:var(--dim);
-    font:10px ui-monospace,Menlo,monospace;line-height:1.45;padding:5px 6px}
-  #codeBox[hidden]{display:none}
   #insp details.dgrp{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px}
   #insp details.dgrp[open]>summary{margin-bottom:4px}
   #msg.err{color:var(--err)}#msg.ok{color:var(--heat)}
@@ -192,8 +188,6 @@
     <div id="actbar" hidden>
       <div class="row2"><button type="button" id="undo" disabled>撤销</button><button type="button" id="redo" disabled>重做</button></div>
       <div class="row2"><button type="button" id="export" class="primary">导出 play</button><button type="button" id="playtest" class="primary">试玩</button></div>
-      <div class="row2"><button type="button" id="submitCode" class="primary">上架码（交给我上架）</button></div>
-      <textarea id="codeBox" hidden spellcheck="false" readonly></textarea>
       <div class="row2" id="mineRow" hidden><button type="button" id="saveMine" class="primary">保存到本机</button><button type="button" id="delMap" class="del">删掉这张</button></div>
       <div class="row2"><button type="button" id="resetEdit">还原原图</button><button type="button" id="dropDraft">清本地草稿</button></div>
       <div id="msg"></div>
@@ -1670,40 +1664,8 @@
     else flashMsg('已开试玩标签（草稿 ' + cur.id + '）', 'ok');
   };
 
-  /* 上架码：把当前这张图打包成一行 MP1 码交给 0 号上架。
-     那边一条命令（tools/map_intake.py）解包 → 审图 → 补刷怪区/env → 落 maps/ + catalog + shots/。 */
-  function b64url(s){
-    var b = btoa(unescape(encodeURIComponent(s)));
-    return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  function submitPackage(){
-    var data = cur.data || {};
-    return {v: 1, id: cur.id, name: cur.name || cur.id, size: cur.size || '',
-            env: data.env || null, play: clone(work)};
-  }
-  function submitCodeText(){
-    return (EDIT && work) ? 'MP1.' + b64url(JSON.stringify(submitPackage())) : null;
-  }
-  var codeBox = document.getElementById('codeBox');
-  function copyPlain(text, cb){
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(false); });
-    } else cb(false);
-  }
-  document.getElementById('submitCode').onclick = function(){
-    if (!work) return;
-    var obs = (work.obstacles || []).length;
-    if (!obs){ flashMsg('一个障碍都没有的图不收：先摆点掩体（路面挡一挡）再交', 'err'); return; }
-    var code = submitCodeText();
-    codeBox.hidden = false;
-    codeBox.value = code;
-    try { codeBox.focus(); codeBox.select(); } catch(e){}
-    copyPlain(code, function(ok){
-      flashMsg((ok ? '上架码已复制' : '剪贴板被拦，长按下面框里的码手动复制')
-        + ' · ' + code.length + ' 字符 → 发给我（微信直接发，或在 GitHub 开个 issue 贴进来），'
-        + '我一条命令上架', ok ? 'ok' : 'err');
-    });
-  };
+  /* 上架入口统一收回广场（2026-12-27 老板定：编辑器里「上架码」纯复制按钮删掉，避免两个入口两种流程）。
+     编辑器只管造图存本机；要上架去广场「我的」卡片点「上架官方」——那是真 POST /api/map-submit。 */
 
   /* 键盘 */
   window.addEventListener('keydown', function(ev){
@@ -1758,7 +1720,6 @@
       };
     },
     exportText: function(){ return (EDIT && work) ? serializePlay(work) : null; },
-    submitCode: function(){ return submitCodeText(); },
     selectMap: function(id){ select(id); },
     enterEdit: function(){ enterEdit(false); },
     exitEdit: function(){ exitEdit(); },
