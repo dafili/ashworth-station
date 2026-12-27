@@ -82,7 +82,7 @@ backup entirely), uploads, re-reads the remote \`sha256\` and fetches every ship
 public site three times to prove the bytes match. \`--no-deploy\` stops after the merge,
 \`--dry-run\` prints the plan and touches nothing.
 
-The upload list is the pages (\`index.html\`, \`admin.html\`, \`2d.html\`, \`single.html\`), the loose
+The upload list is the pages (\`index.html\`, \`admin.html\`, \`2d.html\`), the loose
 assets (\`manifest.webmanifest\`, \`icon-192.png\`, \`icon-512.png\`, \`apple-touch-icon.png\`,
 \`og-image.jpg\`), \`maps/*.js\`, \`shots/*\`, \`vendor/mqtt.js\` and \`zombies/**\`. Anything on the box
 that is not on the list gets printed as \`清单外线上文件\` after the upload, so a file that only lives
