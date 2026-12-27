@@ -307,17 +307,31 @@ let selHelper = null;       // 选中描边（不换材质，贴图才看得见�
 function sizeOf(p) {
   return { w: p.maxX - p.minX, d: p.maxZ - p.minZ, h: p.h };
 }
-function makeMesh(p) {
+/* 所有盒子共用一个单位立方体，位置/尺寸全靠 position+scale。
+   以前每个盒子一份 BoxGeometry，拖拽时 pointermove 里 rebuild() 全量 dispose 再新建，
+   盒子一多就一顿一顿（几十个盒子 = 每帧几百次几何体重建 + 显存重传）。 */
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+function applyPartXform(m, p) {
   const { w, d, h } = sizeOf(p);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(w, 0.02), Math.max(h, 0.02), Math.max(d, 0.02)),
-    MATS[p.kind] || MATS.wall);
-  if (p.tex) m.material = texMat(p);
   m.position.set((p.minX + p.maxX) / 2, h / 2, (p.minZ + p.maxZ) / 2);
+  m.scale.set(Math.max(w, 0.02), Math.max(h, 0.02), Math.max(d, 0.02));
+}
+function makeMesh(p) {
+  const m = new THREE.Mesh(UNIT_BOX, MATS[p.kind] || MATS.wall);
+  if (p.tex) m.material = texMat(p);
+  applyPartXform(m, p);
   m.userData.id = p.id;
   return m;
 }
+/* 拖拽中只改这一块的变换，其他盒子一个字不动 */
+function updatePartMesh(p) {
+  const m = meshes.get(p.id);
+  if (!m) { rebuild(); return; }
+  applyPartXform(m, p);
+  if (selHelper && selId === p.id) selHelper.update();
+}
 function rebuild() {
-  for (const [, m] of meshes) { world.remove(m); m.geometry.dispose(); }
+  for (const [, m] of meshes) { world.remove(m); }
   meshes.clear();
   for (const p of parts) {
     const m = makeMesh(p);
@@ -601,7 +615,7 @@ cv.addEventListener('pointermove', ev => {
     const p = partById(d.id);
     p.minX = +(d.minX0 + dx).toFixed(3); p.maxX = +(d.maxX0 + dx).toFixed(3);
     p.minZ = +(d.minZ0 + dz).toFixed(3); p.maxZ = +(d.maxZ0 + dz).toFixed(3);
-    rebuild(); syncVCB();
+    updatePartMesh(p); syncVCB();
     return;
   }
   if (d.kind === 'push') {
@@ -620,7 +634,7 @@ cv.addEventListener('pointermove', ev => {
       if (d.sign > 0) p.maxZ = +(Math.max(p.minZ + 0.1, d.maxZ0 + nv)).toFixed(3);
       else p.minZ = +(Math.min(p.maxZ - 0.1, d.minZ0 - nv)).toFixed(3);
     }
-    rebuild(); syncVCB();
+    updatePartMesh(p); syncVCB();
   }
 });
 
