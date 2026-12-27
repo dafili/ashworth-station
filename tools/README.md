@@ -20,6 +20,11 @@
 
 改了地图就重跑一遍 `mapcheck.sh`，三个产物一起刷新。
 
+**在线入口（手机也能开）**：`https://siege.dafili.cn/tools/mapviz.html?edit=1`。
+它跟游戏同源，所以「试玩」能把草稿直接塞进 `index.html?draft=1`（跳过封面自动开局）。
+`ship.sh` 会随发车把这个生成物传到线上；`tools/mapviz.tpl.html` 是模板（带 `__DATA__` 占位符，**别直接传线上**），
+`tools/mapviz_app.html` 只是给老书签的跳转壳。
+
 ## 判据（对齐引擎真实行为）
 
 | 项 | 取值 | 引擎出处 |
@@ -59,12 +64,20 @@
 - 僵尸半径 0.5 m 是估值，`e.radius` 实际按怪物类型有浮动；刷怪区可达性判定对半径敏感的场景要人工复核。
 - 只算静态可达性，不算「被尸体/箱子动态堵住」「一波怪挤在一起互相卡」这类运行时情况。
 
-## 上次体检结论（2026-12-26）
+## 上次体检结论（2026-12-27）
 
-八张图 `err 0 / warn 6`：
+八张图 `err 0 / warn 0`，`--strict` 通过，全部 100% 可达、0 m² 死区：
 
-- `gas-station` 刷怪区 `south-road` 最近 3.2 m 就贴到出生点 —— 最值得复核的一条
-- `ashworth-station` `funnel-n` 9.5 m、`backyard` `south-gate` 7.9 m、`shipment` 两个南侧区 9.0 m、`supermarket` `south-door` 4.9 m
-- `clinic` 有一块 3.6 m² 的死角在楼梯井旁，玩家走不进去（多半是墙体错位的小凹槽，无害）
+| 地图 | 面积 | 障碍 | 可走格 |
+|---|---|---|---|
+| ashworth-station | 948.5 m² | 39 | 12831 |
+| backyard | 1132.8 m² | 14 | 16984 |
+| clinic | 1156 m² | 49 | 12592 |
+| frozen-warehouse | 1512 m² | 21 | 21635 |
+| gas-station | 1080 m² | 28 | 14383 |
+| rooftop | 780 m² | 20 | 10567 |
+| shipment | 2116 m² | 24 | 26755 |
+| supermarket | 920.2 m² | 31 | 9264 |
 
-其余六张图出生点可达 100%，没有死区，没有重复障碍。
+上一轮（12-26）那六条 warn 全消了：`gas-station` `south-road` 贴脸、`supermarket` `south-door` 4.9 m 靠出生点外移解决；
+`clinic` 楼梯井旁那块 3.6 m² 死角靠东护栏内收归零。

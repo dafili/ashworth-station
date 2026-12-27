@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>丧尸围城 · 地图体检台</title>
+<style>
+  :root{
+    --bg:#0a0d12; --panel:#11161d; --line:#232c36; --ink:#e8e4dc; --dim:#7c8794;
+    --err:#ff5f56; --warn:#e2b33c; --info:#5b8fd6; --heat:#3fbf7f; --dead:#c2453f; --zone:#e08a3c;
+    --gold:#c9a961;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font:13px/1.5 "Helvetica Neue",Helvetica,Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+  #app{display:grid;grid-template-columns:216px minmax(0,1fr) 320px;height:100%}
+  aside,section,header{min-width:0}
+  #list{border-right:1px solid var(--line);background:var(--panel);overflow:auto}
+  #list h1{font-size:12px;letter-spacing:.22em;color:var(--dim);margin:0;padding:14px 14px 8px;font-weight:400;text-transform:uppercase}
+  .mapitem{display:block;width:100%;text-align:left;background:none;border:0;border-left:2px solid transparent;
+    color:var(--dim);padding:9px 14px;font:inherit;cursor:pointer}
+  .mapitem b{display:block;color:var(--ink);font-weight:500;font-size:13px}
+  .mapitem small{color:var(--dim);font-size:11px;letter-spacing:.04em}
+  .mapitem:hover{background:#161d26;color:var(--ink)}
+  .mapitem.on{background:#1a2430;border-left-color:var(--gold);color:var(--ink)}
+  .mapitem .badge{float:right;font:11px/16px ui-monospace,Menlo,monospace;padding:0 5px;border-radius:2px;margin-top:2px}
+  .b-err{background:rgba(255,95,86,.18);color:var(--err)}
+  .b-warn{background:rgba(226,179,60,.16);color:var(--warn)}
+  .b-ok{background:rgba(63,191,127,.14);color:var(--heat)}
+  #stage{position:relative;display:flex;flex-direction:column;background:#070a0e}
+  #bar{display:flex;align-items:center;gap:14px;padding:8px 14px;border-bottom:1px solid var(--line);
+    background:var(--panel);font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+  #bar b{color:var(--ink);font-weight:500;font-size:13px;letter-spacing:.02em}
+  #bar label{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none}
+  #bar input{accent-color:var(--gold);margin:0}
+  #bar .sp{flex:1}
+  #bar button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;padding:3px 9px;cursor:pointer;border-radius:2px}
+  #bar button:hover{color:var(--ink);border-color:#3b4652}
+  #bar button.on{color:#0a0d12;background:var(--gold);border-color:var(--gold)}
+  #wrap{position:relative;flex:1;overflow:hidden}
+  canvas{display:block;width:100%;height:100%;cursor:crosshair}
+  #hud{position:absolute;left:12px;bottom:10px;font:11px/1.6 ui-monospace,Menlo,Consolas,monospace;color:var(--dim);
+    background:rgba(7,10,14,.82);border:1px solid var(--line);padding:6px 9px;pointer-events:none}
+  #hud b{color:var(--ink);font-weight:400}
+  #legend{position:absolute;right:12px;bottom:10px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--dim);
+    background:rgba(7,10,14,.82);border:1px solid var(--line);padding:7px 10px}
+  .sw{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:middle}
+  #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+  #stats{padding:12px 14px;border-bottom:1px solid var(--line)}
+  #stats h2,#issues h2,#edit h2{font-size:11px;letter-spacing:.2em;color:var(--dim);margin:0 0 9px;font-weight:400;text-transform:uppercase}
+  .kv{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
+  .kv span{color:var(--dim)}.kv b{font-weight:500;font-family:ui-monospace,Menlo,monospace}
+  .kv b.up{color:var(--err)}.kv b.down{color:var(--heat)}
+  #issues{flex:1;overflow:auto;padding:12px 14px}
+  .iss{border-left:2px solid var(--info);padding:5px 0 5px 9px;margin-bottom:8px;cursor:pointer}
+  .iss:hover{background:#161d26}
+  .iss.err{border-color:var(--err)}.iss.warn{border-color:var(--warn)}.iss.info{border-color:var(--line)}
+  .iss code{font:11px ui-monospace,Menlo,monospace;color:var(--dim);letter-spacing:.04em}
+  .iss p{margin:2px 0 0;font-size:12px;color:#c3cbd4;line-height:1.5}
+  .none{color:var(--heat);font-size:12px}
+  #tip{position:absolute;padding:3px 7px;background:#0d131a;border:1px solid var(--line);font:11px ui-monospace,monospace;
+    color:var(--ink);pointer-events:none;display:none;white-space:nowrap}
+  /* ---------- 编辑器 ---------- */
+  #edit{border-bottom:1px solid var(--line);padding:10px 14px 12px;background:#0e1319}
+  #edit .tools{display:flex;gap:6px;margin-bottom:8px}
+  #edit .tools button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);
+    font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
+  #edit .tools button:hover{color:var(--ink);border-color:#3b4652}
+  #edit .tools button.on{background:rgba(201,169,97,.16);color:var(--gold);border-color:var(--gold)}
+  #insp{font-size:12px}
+  #insp .hint{color:var(--dim);font-size:11.5px;line-height:1.6}
+  #insp .grp{margin:6px 0 2px;color:var(--dim);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+  #insp .f{display:flex;align-items:center;gap:6px;margin:3px 0}
+  #insp .f label{flex:0 0 62px;color:var(--dim);font:11px ui-monospace,Menlo,monospace}
+  #insp .f input{flex:1;min-width:0;background:#070a0e;border:1px solid var(--line);color:var(--ink);
+    font:11.5px ui-monospace,Menlo,monospace;padding:2px 5px;border-radius:2px}
+  #insp .f input:focus{outline:none;border-color:var(--gold)}
+  #insp .f input[type=text]{font-family:inherit}
+  #insp .del{width:100%;margin-top:8px;background:rgba(255,95,86,.12);border:1px solid rgba(255,95,86,.4);
+    color:var(--err);font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
+  #edit .row2{display:flex;gap:6px;margin-top:6px}
+  #edit .row2 button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);
+    font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
+  #edit .row2 button:hover{color:var(--ink);border-color:#3b4652}
+  #edit .row2 button.primary{color:var(--gold);border-color:rgba(201,169,97,.55)}
+  #edit .row2 button:disabled{opacity:.35;cursor:default}
+  #msg{margin-top:7px;font:11px ui-monospace,Menlo,monospace;color:var(--dim);min-height:15px;line-height:1.5}
+  #msg.err{color:var(--err)}#msg.ok{color:var(--heat)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="list"><h1>地图</h1><div id="items"></div></aside>
+  <section id="stage">
+    <div id="bar">
+      <b id="title">—</b><span id="sub"></span>
+      <span class="sp"></span>
+      <label><input type="checkbox" id="tHeat" checked>可达热区</label>
+      <label><input type="checkbox" id="tObs" checked>障碍</label>
+      <label><input type="checkbox" id="tZone" checked>刷怪区</label>
+      <label><input type="checkbox" id="tGrid" checked>网格</label>
+      <label><input type="checkbox" id="tMark" checked>问题点</label>
+      <label><input type="checkbox" id="tSnap" checked>吸附 0.05</label>
+      <button id="editBtn">编辑</button>
+      <button id="reset">复位</button>
+    </div>
+    <div id="wrap">
+      <canvas id="cv"></canvas>
+      <div id="hud">—</div>
+      <div id="legend">
+        <div><i class="sw" style="background:rgba(63,191,127,.55)"></i>玩家可达</div>
+        <div><i class="sw" style="background:rgba(194,69,63,.55)"></i>可走但走不到</div>
+        <div><i class="sw" style="background:#5a6673"></i>障碍</div>
+        <div><i class="sw" style="background:rgba(224,138,60,.28);border:1px solid #e08a3c"></i>刷怪区</div>
+        <div><i class="sw" style="background:#e8e4dc;border-radius:50%"></i>玩家出生点</div>
+        <div><i class="sw" style="background:rgba(232,228,220,.65);border-radius:50%"></i>僵尸可站（刷怪区）</div>
+      </div>
+      <div id="tip"></div>
+    </div>
+  </section>
+  <aside id="side">
+    <div id="stats"><h2>统计</h2><div id="kv"></div></div>
+    <div id="edit" hidden>
+      <h2>编辑器</h2>
+      <div class="tools">
+        <button type="button" data-tool="select" class="on">选择</button>
+        <button type="button" data-tool="circle">+圆</button>
+        <button type="button" data-tool="box">+盒</button>
+        <button type="button" data-tool="spawn">出生点</button>
+      </div>
+      <div id="insp"></div>
+      <div class="row2"><button type="button" id="undo" disabled>撤销</button><button type="button" id="redo" disabled>重做</button></div>
+      <div class="row2"><button type="button" id="export" class="primary">导出 play</button><button type="button" id="playtest" class="primary">试玩</button></div>
+      <div class="row2"><button type="button" id="resetEdit">还原原图</button><button type="button" id="dropDraft">清本地草稿</button></div>
+      <div id="msg"></div>
+    </div>
+    <div id="issues"><h2>问题</h2><div id="issBody"></div></div>
+  </aside>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+(function(){
+  "use strict";
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  var cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  var wrap = document.getElementById('wrap');
+  var tip = document.getElementById('tip'), hud = document.getElementById('hud');
+  var RES = DATA.res, RP = DATA.rPlayer, RE = DATA.rEnemy, SPC = DATA.spawnClearance || 7;
+  var MIN_DEAD_AREA = 0.5, NEAR_ZONE = 6.0;
+  var cur = null, view = {scale: 10, ox: 0, oy: 0}, hover = null, flash = 0;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+
+  /* ---------- 编辑器状态 ---------- */
+  var EDIT = false;              // 编辑模式开关
+  var work = null;               // 当前图的可编辑 play 副本（编辑模式用）
+  var live = null;               // 编辑模式下的实时体检结果
+  var sel = -1;                  // 选中的障碍下标（-1 = 无）
+  var tool = 'select';
+  var undoStack = [], redoStack = [];
+  var dirty = false;             // 草稿是否改过
+  var dragObs = null, dragSpawn = false, panning = null;
+  var LS_KEY = 'ashworthEdit:';
+
+  /* ---------- 左边地图列表 ---------- */
+  var items = document.getElementById('items');
+  DATA.maps.forEach(function(m){
+    var e = m.issues.filter(function(i){return i.level==='err';}).length;
+    var w = m.issues.filter(function(i){return i.level==='warn';}).length;
+    var cls = e ? 'b-err' : (w ? 'b-warn' : 'b-ok');
+    var txt = e ? (e+' err') : (w ? (w+' warn') : 'ok');
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'mapitem'; b.dataset.id = m.id;
+    b.innerHTML = '<span class="badge '+cls+'">'+txt+'</span><b>'+m.id+'</b><small>'
+      + m.stats.obstacles + ' 障碍 · ' + m.stats.area + ' m²</small>';
+    b.onclick = function(){ select(m.id); };
+    items.appendChild(b);
+  });
+
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function select(id){
+    var keepEdit = EDIT;
+    cur = DATA.maps.filter(function(m){return m.id===id;})[0];
+    Array.prototype.forEach.call(items.children, function(el){
+      el.classList.toggle('on', el.dataset.id === id);
+    });
+    document.getElementById('title').textContent = cur.id;
+    document.getElementById('sub').textContent =
+      (cur.hasBuild ? '自定义 build · ' : '纯数据 · ') + 'v' + cur.version + ' · 玩家半径 ' + RP + ' m';
+    sel = -1; undoStack = []; redoStack = []; dirty = false;
+    work = null; live = null;
+    if (keepEdit) enterEdit(true);
+    renderStats(); renderIssues(); buildHeat(); fit(); draw();
+  }
+
+  function subText(extra){
+    document.getElementById('sub').textContent =
+      (cur.hasBuild ? '自定义 build · ' : '纯数据 · ') + 'v' + cur.version + ' · 玩家半径 ' + RP + ' m'
+      + (extra ? ' · ' + extra : '');
+  }
+
+  function renderStats(){
+    var s = cur.stats, rows;
+    if (EDIT && live){
+      var d = live.stats, base = cur.stats;
+      var e1 = cur.issues.filter(function(i){return i.level==='err';}).length;
+      var w1 = cur.issues.filter(function(i){return i.level==='warn';}).length;
+      var e2 = live.issues.filter(function(i){return i.level==='err';}).length;
+      var w2 = live.issues.filter(function(i){return i.level==='warn';}).length;
+      var diff = function(k, unit, inv){
+        var v = d[k] - base[k];
+        if (!v) return '';
+        var bad = inv ? v < 0 : v > 0;
+        return ' <b class="'+(bad?'up':'down')+'" style="font-size:10.5px">'+(v>0?'+':'')+r2(v)+(unit||'')+'</b>';
+      };
+      rows = [
+        ['可走面积', d.area + ' m²'],
+        ['障碍数', d.obstacles + diff('obstacles')],
+        ['可走格', d.walkable + ' / ' + d.cells],
+        ['出生点可达', '<span class="'+(d.reachPct<95?'up':'down')+'">' + d.reachPct + ' %</span>'],
+        ['死区', d.deadArea + ' m² (' + d.deadZones + ')'],
+        ['刷怪区', (work.spawnZones||[]).length],
+        ['playerBounds', fmtBounds(PB())],
+        ['enemyBounds', fmtBounds(EB())]
+      ];
+      rows.push(['草稿问题', '<span class="'+((e2 > e1 || w2 > w1) ? 'up' : 'down')+'">'+e2+' err / '+w2+' warn</span>']);
+      rows.push(['基准问题', (base ? countLevels(cur.issues) : '—')]);
+    } else {
+      rows = [
+        ['可走面积', s.area + ' m²'],
+        ['障碍数', s.obstacles],
+        ['可走格', s.walkable + ' / ' + s.cells],
+        ['出生点可达', s.reachPct + ' %'],
+        ['死区', s.deadArea + ' m² (' + s.deadZones + ')'],
+        ['刷怪区', cur.zones.length],
+        ['playerBounds', fmtBounds(cur.bounds)],
+        ['enemyBounds', fmtBounds(cur.enemyBounds)]
+      ];
+    }
+    document.getElementById('kv').innerHTML = rows.map(function(r){
+      if (r[2]) return '<div class="kv"><span>'+r[0]+'</span></div><div class="kv"><b style="font-size:10.5px;color:#98a4b1">'+r[1]+'</b></div>';
+      return '<div class="kv"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';
+    }).join('');
+  }
+
+  function countLevels(list){
+    var e = 0, w = 0;
+    list.forEach(function(i){ if (i.level==='err') e++; else if (i.level==='warn') w++; });
+    return e + ' err / ' + w + ' warn';
+  }
+  function r2(v){ return Math.round(v*100)/100; }
+  function fmtBounds(b){ return r2(b.minX) + '…' + r2(b.maxX) + ' × ' + r2(b.minZ) + '…' + r2(b.maxZ); }
+
+  function renderIssues(){
+    var list = (EDIT && live) ? live.issues : cur.issues;
+    var body = document.getElementById('issBody');
+    if (!list.length){ body.innerHTML = '<div class="none">没有发现问题。</div>'; return; }
+    body.innerHTML = '';
+    list.forEach(function(i){
+      var d = document.createElement('div');
+      d.className = 'iss ' + i.level;
+      d.innerHTML = '<code>' + i.code + '</code><p>' + i.msg + '</p>';
+      if (i.where){ d.onclick = function(){ center(i.where.x, i.where.z); flash = Date.now(); tick(); }; }
+      body.appendChild(d);
+    });
+  }
+
+  /* ---------- 迷你体检器（跟 map_audit.py 同一套判据，浏览器内实时复算） ---------- */
+  function boxDist(px_, pz_, o){
+    var dx = Math.max(o.minX - px_, 0, px_ - o.maxX);
+    var dz = Math.max(o.minZ - pz_, 0, pz_ - o.maxZ);
+    if (dx === 0 && dz === 0)
+      return -Math.min(px_ - o.minX, o.maxX - px_, pz_ - o.minZ, o.maxZ - pz_);
+    return Math.hypot(dx, dz);
+  }
+  function clearOf(px_, pz_, obs){
+    var best = 1e9;
+    for (var i = 0; i < obs.length; i++){
+      var o = obs[i], d;
+      if (o.type === 'circle') d = Math.hypot(px_ - o.x, pz_ - o.z) - o.r;
+      else d = boxDist(px_, pz_, o);
+      if (d < best){ best = d; if (best <= -5) break; }
+    }
+    return obs.length ? best : 1e9;
+  }
+  function obArea(o){
+    if (o.type === 'circle') return Math.PI * o.r * o.r;
+    return Math.max(0, o.maxX - o.minX) * Math.max(0, o.maxZ - o.minZ);
+  }
+  function heavyOverlap(a, bz, ratio){
+    ratio = ratio || 0.5;
+    if (a.type === 'box' && bz.type === 'box'){
+      var w = Math.min(a.maxX, bz.maxX) - Math.max(a.minX, bz.minX);
+      var h = Math.min(a.maxZ, bz.maxZ) - Math.max(a.minZ, bz.minZ);
+      if (w <= 0 || h <= 0) return [false, 0];
+      var inter = w * h, small = Math.min(obArea(a), obArea(bz)), big = Math.max(obArea(a), obArea(bz));
+      var r = small > 0 ? inter / small : 0;
+      if (big > 0 && small / big < 0.25) return [false, r];
+      return [r >= ratio, r];
+    }
+    if (a.type === 'circle' && bz.type === 'circle'){
+      var d = Math.hypot(a.x - bz.x, a.z - bz.z), ra = a.r, rb = bz.r;
+      if (d >= ra + rb || d <= Math.abs(ra - rb)) return [false, 0];
+      var a1 = ra*ra*Math.acos(Math.max(-1,Math.min(1,(d*d+ra*ra-rb*rb)/(2*d*ra))));
+      var a2 = rb*rb*Math.acos(Math.max(-1,Math.min(1,(d*d+rb*rb-ra*ra)/(2*d*rb))));
+      var a3 = 0.5*Math.sqrt(Math.max(0,(-d+ra+rb)*(d+ra-rb)*(d-ra+rb)*(d+ra+rb)));
+      var m = Math.min(obArea(a), obArea(bz));
+      return [m > 0 ? (a1 + a2 - a3) / m >= ratio : false, m > 0 ? (a1 + a2 - a3) / m : 0];
+    }
+    var c = a.type === 'circle' ? a : bz, o = a.type === 'circle' ? bz : a;
+    var inside = o.minX <= c.x && c.x <= o.maxX && o.minZ <= c.z && c.z <= o.maxZ;
+    return [inside, inside ? 1 : 0];
+  }
+
+  function analyze(play){
+    var obs = (play.obstacles || []).filter(Boolean);
+    var pbv = play.playerBounds || {minX:-1e9,maxX:1e9,minZ:-1e9,maxZ:1e9};
+    var ebv = play.enemyBounds || pbv;
+    var sp = play.playerSpawn || {x:0, z:0};
+    var zones = play.spawnZones || [];
+    var issues = [];
+    function add(level, code, msg, where){
+      issues.push({level:level, code:code, msg:msg, where:where || null});
+    }
+
+    obs.forEach(function(o, i){
+      var t = o.type;
+      if (t === 'circle'){
+        if (!('x' in o) || !('z' in o) || !('r' in o)) add('err','BAD_OBSTACLE','第 '+i+' 个 circle 缺 x/z/r');
+      } else if (t === 'box'){
+        if (!('minX' in o) || !('maxX' in o) || !('minZ' in o) || !('maxZ' in o))
+          add('err','BAD_OBSTACLE','第 '+i+' 个 box 缺 min/max');
+      } else add('err','BAD_OBSTACLE','第 '+i+' 个障碍 type='+t+' 不认识');
+    });
+
+    if (!(pbv.minX <= sp.x && sp.x <= pbv.maxX && pbv.minZ <= sp.z && sp.z <= pbv.maxZ))
+      add('err','SPAWN_OUT','玩家出生点 ('+r2(sp.x)+', '+r2(sp.z)+') 在 playerBounds 外');
+    var cp = clearOf(sp.x, sp.z, obs);
+    if (cp < RP)
+      add('err','SPAWN_IN_OBSTACLE','玩家出生点距障碍净距 '+r2(cp)+' m < 玩家半径 '+RP+' m，开局会被推出',
+          {x: sp.x, z: sp.z});
+
+    /* 栅格：覆盖 playerBounds ∪ enemyBounds */
+    var x0 = Math.min(pbv.minX, ebv.minX), x1 = Math.max(pbv.maxX, ebv.maxX);
+    var z0 = Math.min(pbv.minZ, ebv.minZ), z1 = Math.max(pbv.maxZ, ebv.maxZ);
+    var nx = Math.floor((x1 - x0) / RES) + 1, nz = Math.floor((z1 - z0) / RES) + 1;
+    if (nx > 4000 || nz > 4000 || nx * nz > 4.2e6){
+      add('err','GRID_TOO_BIG','边界太大（'+nx+'×'+nz+' 格），实时体检跳过；先缩小 playerBounds');
+      return {stats:{cells:0,walkable:0,reachable:0,reachPct:0,deadArea:0,deadZones:0,obstacles:obs.length,
+        area:r2((pbv.maxX-pbv.minX)*(pbv.maxZ-pbv.minZ))}, issues:issues, code:null, x0:x0, z0:z0, nx:nx, nz:nz};
+    }
+    var xs = new Float64Array(nx), zs = new Float64Array(nz);
+    for (var ix = 0; ix < nx; ix++) xs[ix] = x0 + ix * RES;
+    for (var iz = 0; iz < nz; iz++) zs[iz] = z0 + iz * RES;
+    var walk = new Uint8Array(nx * nz), ewalk = new Uint8Array(nx * nz);
+    var dist = new Float32Array(nx * nz);
+    for (var iz2 = 0; iz2 < nz; iz2++){
+      var pz = zs[iz2], inZ = pz >= pbv.minZ && pz <= pbv.maxZ, inEZ = pz >= ebv.minZ && pz <= ebv.maxZ;
+      for (var ix2 = 0; ix2 < nx; ix2++){
+        var pxx = xs[ix2], d = clearOf(pxx, pz, obs), k = iz2 * nx + ix2;
+        dist[k] = d;
+        var inX = pxx >= pbv.minX && pxx <= pbv.maxX, inEX = pxx >= ebv.minX && pxx <= ebv.maxX;
+        walk[k] = (d >= RP && inX && inZ) ? 1 : 0;
+        ewalk[k] = (d >= RE && inEX && inEZ) ? 1 : 0;
+      }
+    }
+    var sx = Math.max(0, Math.min(nx - 1, Math.round((sp.x - x0) / RES)));
+    var sz = Math.max(0, Math.min(nz - 1, Math.round((sp.z - z0) / RES)));
+    var reach = flood(walk, sx, sz, nx, nz);
+    var eReach = flood(ewalk, sx, sz, nx, nz);
+    var nWalk = 0, nReach = 0;
+    for (var k2 = 0; k2 < walk.length; k2++){ if (walk[k2]) nWalk++; if (reach[k2]) nReach++; }
+
+    /* 死区：可走但不可达的连通块 */
+    var dead = [], seen = new Uint8Array(nx * nz), deadArea = 0;
+    for (var i3 = 0; i3 < walk.length; i3++){
+      if (!walk[i3] || reach[i3] || seen[i3]) continue;
+      var stack = [i3], seenCells = [], sumX = 0, sumZ = 0;
+      seen[i3] = 1;
+      while (stack.length){
+        var cIdx = stack.pop();
+        seenCells.push(cIdx);
+        var cx = cIdx % nx, cz = (cIdx - cx) / nx;
+        sumX += xs[cx]; sumZ += zs[cz];
+        if (cx + 1 < nx && walk[cIdx+1] && !reach[cIdx+1] && !seen[cIdx+1]){ seen[cIdx+1] = 1; stack.push(cIdx+1); }
+        if (cx - 1 >= 0 && walk[cIdx-1] && !reach[cIdx-1] && !seen[cIdx-1]){ seen[cIdx-1] = 1; stack.push(cIdx-1); }
+        if (cz + 1 < nz && walk[cIdx+nx] && !reach[cIdx+nx] && !seen[cIdx+nx]){ seen[cIdx+nx] = 1; stack.push(cIdx+nx); }
+        if (cz - 1 >= 0 && walk[cIdx-nx] && !reach[cIdx-nx] && !seen[cIdx-nx]){ seen[cIdx-nx] = 1; stack.push(cIdx-nx); }
+      }
+      var area = seenCells.length * RES * RES;
+      if (area >= MIN_DEAD_AREA){
+        dead.push({area: r2(area), cx: r2(sumX / seenCells.length), cz: r2(sumZ / seenCells.length)});
+        deadArea += area;
+      }
+    }
+    dead.sort(function(a, bz2){ return bz2.area - a.area; });
+
+    if (nWalk){
+      var pct = 100 * nReach / nWalk;
+      if (pct < 95)
+        add('warn','UNREACHABLE','可走格里有 '+r2(100 - pct)+'% 从出生点走不到（'+r2(deadArea)+' m²，'+dead.length+' 块）');
+      dead.slice(0, 6).forEach(function(d){
+        var inZone = zones.some(function(z){
+          var r = z.rect || {};
+          return r.minX !== undefined && r.minX <= d.cx && d.cx <= r.maxX && r.minZ <= d.cz && d.cz <= r.maxZ;
+        });
+        var lvl = (d.area >= NEAR_ZONE || inZone) ? 'warn' : 'info';
+        add(lvl, 'DEAD_ZONE', '死区 ' + d.area + ' m² @(' + d.cx + ', ' + d.cz + ') 玩家走不进去'
+            + (inZone ? '（落在刷怪区里，僵尸也站不进去）' : '（多半是墙体错位的小凹槽）'), {x: d.cx, z: d.cz});
+      });
+    }
+
+    /* 刷怪区：僵尸能不能站、能不能走到玩家 */
+    zones.forEach(function(z){
+      var r = z.rect || {}, name = z.name || '?';
+      if (!(r.minX !== undefined && r.maxX !== undefined && r.minZ !== undefined && r.maxZ !== undefined)){
+        add('err','BAD_ZONE','刷怪区 '+name+' 的 rect 缺 min/max');
+        return;
+      }
+      var outB = Math.max(ebv.minX - r.minX, r.maxX - ebv.maxX, ebv.minZ - r.minZ, r.maxZ - ebv.maxZ, 0);
+      if (outB > 0.5)
+        add('warn','ZONE_OUT','刷怪区 '+name+' 超出 enemyBounds '+r2(outB)+' m（怪会被夹回边界）',
+            {x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2});
+      var cells = [];
+      var ix0 = Math.max(0, Math.floor((r.minX - x0) / RES)), ix1 = Math.min(nx - 1, Math.ceil((r.maxX - x0) / RES));
+      var iz0 = Math.max(0, Math.floor((r.minZ - z0) / RES)), iz1 = Math.min(nz - 1, Math.ceil((r.maxZ - z0) / RES));
+      for (var iz3 = iz0; iz3 <= iz1; iz3++){
+        for (var ix3 = ix0; ix3 <= ix1; ix3++){
+          if (xs[ix3] < r.minX || xs[ix3] > r.maxX || zs[iz3] < r.minZ || zs[iz3] > r.maxZ) continue;
+          var kk = iz3 * nx + ix3;
+          if (ewalk[kk]) cells.push(kk);
+        }
+      }
+      if (!cells.length){
+        add('err','ZONE_BLOCKED','刷怪区 '+name+' 里没有一个能站僵尸的格子（全被障碍吃掉）',
+            {x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2});
+        return;
+      }
+      var ok = cells.some(function(kk){ return eReach[kk]; });
+      if (!ok) add('err','ZONE_CUT_OFF','刷怪区 '+name+' 的僵尸走不到玩家出生点（被障碍彻底隔断）',
+                    {x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2});
+      var dmin = Infinity, dmax = 0;
+      cells.forEach(function(kk){
+        var cx = kk % nx, cz = (kk - cx) / nx;
+        var dd = Math.hypot(xs[cx] - sp.x, zs[cz] - sp.z);
+        if (dd < dmin) dmin = dd;
+        if (dd > dmax) dmax = dd;
+      });
+      if (dmax < SPC)
+        add('warn','ZONE_TOO_CLOSE','刷怪区 '+name+' 整区都在引擎保护圈内（最远 '+r2(dmax)+' m < SPAWN_CLEARANCE '+SPC
+            +' m），重试 10 次也没用，必定贴脸刷', {x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2});
+      else if (dmin < SPC)
+        add('info','ZONE_CLOSE','刷怪区 '+name+' 近端离出生点 '+r2(dmin)+' m，会被引擎的 '+SPC
+            +' m 重试跳过（远端 '+r2(dmax)+' m）', {x: (r.minX + r.maxX) / 2, z: (r.minZ + r.maxZ) / 2});
+    });
+
+    /* 障碍近乎摆了两遍 */
+    for (var i4 = 0; i4 < obs.length; i4++){
+      for (var j4 = i4 + 1; j4 < obs.length; j4++){
+        var hv = heavyOverlap(obs[i4], obs[j4]);
+        if (!hv[0]) continue;
+        var A = obs[i4], B = obs[j4];
+        var ax = A.x !== undefined ? A.x : (A.minX + A.maxX) / 2, az = A.z !== undefined ? A.z : (A.minZ + A.maxZ) / 2;
+        var bx = B.x !== undefined ? B.x : (B.minX + B.maxX) / 2, bz2 = B.z !== undefined ? B.z : (B.minZ + B.maxZ) / 2;
+        add('warn','OBSTACLE_DUP','障碍 #'+i4+'('+(A.kind||A.type)+') 与 #'+j4+'('+(B.kind||B.type)+') 重叠 '
+            +Math.round(hv[1]*100)+'%，像是摆了两遍', {x: r2((ax+bx)/2), z: r2((az+bz2)/2)});
+      }
+    }
+
+    /* 障碍完全在 playerBounds 外 */
+    obs.forEach(function(o, i){
+      var inside;
+      if (o.type === 'circle') inside = pbv.minX <= o.x && o.x <= pbv.maxX && pbv.minZ <= o.z && o.z <= pbv.maxZ;
+      else inside = !(o.maxX < pbv.minX || o.minX > pbv.maxX || o.maxZ < pbv.minZ || o.minZ > pbv.maxZ);
+      if (!inside){
+        var wx0 = o.type === 'circle' ? o.x : (o.minX + o.maxX) / 2;
+        var wz0 = o.type === 'circle' ? o.z : (o.minZ + o.maxZ) / 2;
+        add('warn','OBSTACLE_OUTSIDE','障碍 #'+i+'('+(o.kind||o.type)+') 完全在 playerBounds 外，玩家碰不到',
+            {x: r2(wx0), z: r2(wz0)});
+      }
+    });
+
+    /* 给前端热区用的掩码：1 可达 / 2 可走不可达 / 0 不可走 */
+    var code = new Uint8Array(nx * nz);
+    for (var k5 = 0; k5 < code.length; k5++) code[k5] = reach[k5] ? 1 : (walk[k5] ? 2 : 0);
+
+    return {
+      stats: {
+        cells: nx * nz, walkable: nWalk, reachable: nReach,
+        reachPct: nWalk ? r2(1000 * nReach / nWalk) / 10 : 0,
+        deadArea: r2(deadArea), deadZones: dead.length, obstacles: obs.length,
+        area: r2((pbv.maxX - pbv.minX) * (pbv.maxZ - pbv.minZ))
+      },
+      issues: issues, code: code, x0: x0, z0: z0, nx: nx, nz: nz
+    };
+  }
+
+  function flood(mask, sx, sz, nx, nz){
+    var out = new Uint8Array(nx * nz), start = sz * nx + sx;
+    if (!mask[start]) return out;
+    var stack = [start];
+    out[start] = 1;
+    while (stack.length){
+      var idx = stack.pop(), cx = idx % nx, cz = (idx - cx) / nx;
+      if (cx + 1 < nx && mask[idx+1] && !out[idx+1]){ out[idx+1] = 1; stack.push(idx+1); }
+      if (cx - 1 >= 0 && mask[idx-1] && !out[idx-1]){ out[idx-1] = 1; stack.push(idx-1); }
+      if (cz + 1 < nz && mask[idx+nx] && !out[idx+nx]){ out[idx+nx] = 1; stack.push(idx+nx); }
+      if (cz - 1 >= 0 && mask[idx-nx] && !out[idx-nx]){ out[idx-nx] = 1; stack.push(idx-nx); }
+    }
+    return out;
+  }
+
+  /* ---------- 视图 ---------- */
+  function fit(){
+    var b = PB(), e = EB();
+    var minX = Math.min(b.minX, e.minX), maxX = Math.max(b.maxX, e.maxX);
+    var minZ = Math.min(b.minZ, e.minZ), maxZ = Math.max(b.maxZ, e.maxZ);
+    var pad = 1.6, W = wrap.clientWidth, H = wrap.clientHeight;
+    var sx = (W - 40) / (maxX - minX + pad*2), sz = (H - 40) / (maxZ - minZ + pad*2);
+    view.scale = Math.min(sx, sz);
+    view.ox = W/2 - ((minX + maxX) / 2) * view.scale;
+    view.oy = H/2 - ((minZ + maxZ) / 2) * view.scale;
+  }
+  function px(x){ return view.ox + x * view.scale; }
+  function py(z){ return view.oy + z * view.scale; }
+  function wx(sx){ return (sx - view.ox) / view.scale; }
+  function wz(sy){ return (sy - view.oy) / view.scale; }
+
+  function center(x, z){
+    view.ox = wrap.clientWidth/2 - x * view.scale;
+    view.oy = wrap.clientHeight/2 - z * view.scale;
+  }
+
+  /* 当前生效的数据（编辑模式读草稿，否则读体检产物） */
+  function PB(){ return EDIT && work ? work.playerBounds : cur.bounds; }
+  function EB(){ return EDIT && work ? (work.enemyBounds || work.playerBounds) : cur.enemyBounds; }
+  function OBS(){ return EDIT && work ? (work.obstacles || []) : cur.obstacles; }
+  function SP(){ return EDIT && work ? work.playerSpawn : cur.spawn; }
+  function ZONES(){
+    if (EDIT && work){
+      return (work.spawnZones || []).map(function(z){ return {name: z.name, rect: z.rect, weight: z.weight}; });
+    }
+    return cur.zones;
+  }
+
+  /* ---------- 掩码：栅格 → 离屏小图，再放大 ---------- */
+  var heat = null;
+  function buildHeat(){
+    var g, src;
+    if (EDIT && live && live.code){
+      g = {x0: live.x0, z0: live.z0, nx: live.nx, nz: live.nz}; src = {flat: live.code};
+    } else {
+      g = cur.grid; src = null;
+    }
+    var off = document.createElement('canvas');
+    off.width = g.nx; off.height = g.nz;
+    var c = off.getContext('2d');
+    var img = c.createImageData(g.nx, g.nz);
+    for (var iz = 0; iz < g.nz; iz++){
+      if (src){
+        for (var ix0 = 0; ix0 < g.nx; ix0++){
+          var v = src.flat[iz * g.nx + ix0];
+          if (!v) continue;
+          var o0 = (iz * g.nx + ix0) * 4;
+          if (v === 1){ img.data[o0]=63; img.data[o0+1]=191; img.data[o0+2]=127; img.data[o0+3]=110; }
+          else { img.data[o0]=194; img.data[o0+1]=69; img.data[o0+2]=63; img.data[o0+3]=130; }
+        }
+        continue;
+      }
+      var ix = 0, runs = g.rle[iz];
+      for (var r = 0; r < runs.length; r++){
+        var val = runs[r][0], n = runs[r][1];
+        for (var k = 0; k < n; k++, ix++){
+          if (!val) continue;
+          var o = (iz * g.nx + ix) * 4;
+          if (val === 1){ img.data[o]=63; img.data[o+1]=191; img.data[o+2]=127; img.data[o+3]=110; }
+          else { img.data[o]=194; img.data[o+1]=69; img.data[o+2]=63; img.data[o+3]=130; }
+        }
+      }
+    }
+    c.putImageData(img, 0, 0);
+    heat = off;
+  }
+
+  function draw(){
+    if (!cur) return;
+    var W = wrap.clientWidth, H = wrap.clientHeight;
+    if (cv.width !== Math.round(W*dpr) || cv.height !== Math.round(H*dpr)){
+      cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = '#070a0e'; ctx.fillRect(0,0,W,H);
+
+    var g = (EDIT && live && live.code) ? {x0: live.x0, z0: live.z0} : cur.grid;
+    var pb = PB(), eb = EB();
+    /* 网格 */
+    if (document.getElementById('tGrid').checked){
+      var step = view.scale > 22 ? 1 : (view.scale > 9 ? 5 : 10);
+      ctx.lineWidth = 1;
+      ctx.font = '10px ui-monospace,Menlo,monospace';
+      for (var x = Math.ceil(Math.min(pb.minX, eb.minX)/step)*step; x <= Math.max(pb.maxX, eb.maxX); x += step){
+        var X = Math.round(px(x)) + .5;
+        ctx.strokeStyle = x === 0 ? 'rgba(201,169,97,.32)' : 'rgba(255,255,255,.055)';
+        ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, H); ctx.stroke();
+        ctx.fillStyle = 'rgba(124,135,148,.75)'; ctx.fillText(x, X + 3, 12);
+      }
+      for (var z = Math.ceil(Math.min(pb.minZ, eb.minZ)/step)*step; z <= Math.max(pb.maxZ, eb.maxZ); z += step){
+        var Y = Math.round(py(z)) + .5;
+        ctx.strokeStyle = z === 0 ? 'rgba(201,169,97,.32)' : 'rgba(255,255,255,.055)';
+        ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(W, Y); ctx.stroke();
+        ctx.fillStyle = 'rgba(124,135,148,.75)'; ctx.fillText(z, 3, Y - 3);
+      }
+    }
+
+    /* 可达热区 */
+    if (document.getElementById('tHeat').checked && heat){
+      ctx.imageSmoothingEnabled = false;
+      var x0 = px(g.x0 - RES/2), y0 = py(g.z0 - RES/2);
+      var nx = (EDIT && live && live.code) ? live.nx : cur.grid.nx;
+      var nz = (EDIT && live && live.code) ? live.nz : cur.grid.nz;
+      ctx.drawImage(heat, x0, y0, nx * RES * view.scale, nz * RES * view.scale);
+    }
+
+    /* enemyBounds 虚线 */
+    ctx.setLineDash([5,4]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(224,138,60,.45)';
+    ctx.strokeRect(px(eb.minX), py(eb.minZ), (eb.maxX-eb.minX)*view.scale, (eb.maxZ-eb.minZ)*view.scale);
+    ctx.setLineDash([]);
+    /* playerBounds 实线 */
+    ctx.strokeStyle = 'rgba(232,228,220,.5)';
+    ctx.strokeRect(px(pb.minX), py(pb.minZ), (pb.maxX-pb.minX)*view.scale, (pb.maxZ-pb.minZ)*view.scale);
+
+    /* 刷怪区 */
+    if (document.getElementById('tZone').checked){
+      ctx.font = '10px ui-monospace,Menlo,monospace';
+      ZONES().forEach(function(zn){
+        var r = zn.rect; if (!r) return;
+        ctx.fillStyle = 'rgba(224,138,60,.16)';
+        ctx.strokeStyle = 'rgba(224,138,60,.6)';
+        ctx.fillRect(px(r.minX), py(r.minZ), (r.maxX-r.minX)*view.scale, (r.maxZ-r.minZ)*view.scale);
+        ctx.strokeRect(px(r.minX)+.5, py(r.minZ)+.5, (r.maxX-r.minX)*view.scale, (r.maxZ-r.minZ)*view.scale);
+        ctx.fillStyle = 'rgba(224,138,60,.9)';
+        ctx.fillText(zn.name, px(r.minX) + 3, py(r.minZ) + 11);
+      });
+    }
+
+    /* 障碍 */
+    var obs = OBS();
+    if (document.getElementById('tObs').checked){
+      obs.forEach(function(o, i){
+        var isSel = EDIT && i === sel;
+        ctx.fillStyle = isSel ? 'rgba(201,169,97,.55)' : 'rgba(90,102,115,.85)';
+        ctx.strokeStyle = isSel ? '#ffe9b0' : 'rgba(150,164,178,.55)';
+        ctx.lineWidth = isSel ? 1.8 : 1;
+        if (o.type === 'circle'){
+          ctx.beginPath(); ctx.arc(px(o.x), py(o.z), Math.max(1, o.r*view.scale), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        } else {
+          var w = (o.maxX-o.minX)*view.scale, h = (o.maxZ-o.minZ)*view.scale;
+          ctx.fillRect(px(o.minX), py(o.minZ), w, h);
+          ctx.strokeRect(px(o.minX)+.5, py(o.minZ)+.5, w, h);
+        }
+      });
+      /* 选中件的坐标标签 */
+      if (EDIT && sel >= 0 && obs[sel]){
+        var so = obs[sel];
+        ctx.fillStyle = '#ffe9b0'; ctx.font = '10px ui-monospace,Menlo,monospace';
+        var lx = so.type === 'circle' ? so.x : so.minX, lz = so.type === 'circle' ? so.z : so.minZ;
+        ctx.fillText('#'+sel+' '+(so.kind||so.type), px(lx) + 4, py(lz) - 5);
+      }
+    }
+
+    /* 出生点 */
+    var sp = SP();
+    ctx.fillStyle = '#e8e4dc';
+    ctx.beginPath(); ctx.arc(px(sp.x), py(sp.z), 4.5, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = (EDIT && tool === 'spawn') ? 'rgba(201,169,97,.95)' : 'rgba(232,228,220,.45)';
+    ctx.lineWidth = (EDIT && tool === 'spawn') ? 1.8 : 1;
+    ctx.beginPath(); ctx.arc(px(sp.x), py(sp.z), 4.5 + RP*view.scale, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(232,228,220,.9)';
+    ctx.font = '10px ui-monospace,Menlo,monospace';
+    ctx.fillText('spawn', px(sp.x) + 8, py(sp.z) - 6);
+
+    /* 问题点 */
+    if (document.getElementById('tMark').checked){
+      var age = flash ? (Date.now() - flash) : 1e9;
+      var list = (EDIT && live) ? live.issues : cur.issues;
+      list.forEach(function(i){
+        if (!i.where) return;
+        var col = i.level === 'err' ? '#ff5f56' : (i.level === 'warn' ? '#e2b33c' : '#5b8fd6');
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+        var R = 6 + (age < 900 ? (1 - age/900) * 14 : 0);
+        ctx.beginPath(); ctx.arc(px(i.where.x), py(i.where.z), R, 0, Math.PI*2); ctx.stroke();
+        ctx.fillStyle = col; ctx.fillRect(px(i.where.x)-1, py(i.where.z)-1, 2, 2);
+      });
+    }
+
+    /* 比例尺 */
+    var m5 = 5 * view.scale;
+    if (m5 > 24){
+      ctx.strokeStyle = 'rgba(232,228,220,.55)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(14, H-16); ctx.lineTo(14+m5, H-16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14, H-20); ctx.lineTo(14, H-12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(14+m5, H-20); ctx.lineTo(14+m5, H-12); ctx.stroke();
+      ctx.fillStyle = 'rgba(232,228,220,.7)'; ctx.font = '10px ui-monospace,monospace';
+      ctx.fillText('5 m', 18, H-22);
+    }
+    if (ageFlashRunning) requestAnimationFrame(tick);
+  }
+
+  var ageFlashRunning = false;
+  function tick(){
+    if (!flash || Date.now() - flash > 900){ ageFlashRunning = false; flash = 0; draw(); return; }
+    ageFlashRunning = true;
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------- 交互 ---------- */
+  function snap(v){
+    if (!document.getElementById('tSnap').checked) return Math.round(v * 1000) / 1000;
+    return Math.round(v / 0.05) * 0.05;
+  }
+  function hitObs(x, z){
+    var obs = OBS(), tol = 4 / view.scale;
+    for (var i = obs.length - 1; i >= 0; i--){
+      var o = obs[i];
+      if (o.type === 'circle'){ if (Math.hypot(x - o.x, z - o.z) <= o.r + tol) return i; }
+      else if (x >= o.minX - tol && x <= o.maxX + tol && z >= o.minZ - tol && z <= o.maxZ + tol) return i;
+    }
+    return -1;
+  }
+
+  function hoverHud(x, z){
+    var d = clearOf(x, z, OBS());
+    var extra = '';
+    if (EDIT){
+      var i = hitObs(x, z);
+      extra = i >= 0 ? '　<b>#'+i+' '+(OBS()[i].kind||OBS()[i].type)+'</b>' : '';
+    }
+    hud.innerHTML = 'x <b>' + x.toFixed(2) + '</b>  z <b>' + z.toFixed(2) + '</b> m　距最近障碍 <b>'
+      + (d > 90 ? '∞' : d.toFixed(2)) + '</b> m' + (d < RP ? '　<span style="color:#ff5f56">玩家这里放不下</span>' : '') + extra;
+  }
+
+  cv.addEventListener('mousemove', function(ev){
+    var r = cv.getBoundingClientRect();
+    var x = wx(ev.clientX - r.left), z = wz(ev.clientY - r.top);
+    hover = {x: x, z: z};
+    hoverHud(x, z);
+    if (panning){
+      view.ox += ev.clientX - panning.x; view.oy += ev.clientY - panning.y;
+      panning = {x: ev.clientX, y: ev.clientY}; draw(); return;
+    }
+    if (dragObs){
+      var o = OBS()[sel];
+      var dx = x - dragObs.x0, dz = z - dragObs.z0;
+      if (o.type === 'circle'){
+        o.x = snap(dragObs.o.x + dx); o.z = snap(dragObs.o.z + dz);
+      } else {
+        var w = dragObs.o.maxX - dragObs.o.minX, h = dragObs.o.maxZ - dragObs.o.minZ;
+        o.minX = snap(dragObs.o.minX + dx); o.maxX = Math.round((o.minX + w) * 1000) / 1000;
+        o.minZ = snap(dragObs.o.minZ + dz); o.maxZ = Math.round((o.minZ + h) * 1000) / 1000;
+      }
+      draw(); syncInspector(true);
+      return;
+    }
+    if (dragSpawn){
+      var sp = SP();
+      sp.x = snap(x); sp.z = snap(z);
+      draw(); syncInspector(true);
+      return;
+    }
+  });
+
+  cv.addEventListener('mousedown', function(ev){
+    var r = cv.getBoundingClientRect();
+    var x = wx(ev.clientX - r.left), z = wz(ev.clientY - r.top);
+    if (!EDIT || ev.button === 1 || ev.shiftKey){
+      panning = {x: ev.clientX, y: ev.clientY};
+      cv.style.cursor = 'grabbing';
+      return;
+    }
+    /* 出生点优先（半径 0.35 m 内） */
+    var sp = SP();
+    if (Math.hypot(x - sp.x, z - sp.z) < Math.max(0.35, 10 / view.scale)){
+      pushUndo(); dragSpawn = true; tool = 'spawn'; syncTools(); draw(); return;
+    }
+    if (tool === 'circle' || tool === 'box'){
+      pushUndo();
+      var idx;
+      if (tool === 'circle'){
+        work.obstacles.push({type:'circle', kind:'barrel', x: snap(x), z: snap(z), r: 0.4});
+        idx = work.obstacles.length - 1;
+      } else {
+        var hw = 0.6;
+        work.obstacles.push({type:'box', kind:'wall', minX: snap(x - hw), maxX: snap(x + hw),
+          minZ: snap(z - hw), maxZ: snap(z + hw)});
+        idx = work.obstacles.length - 1;
+      }
+      sel = idx; markDirty(); reAnalyze(); tool = 'select'; syncTools(); renderInspector(); draw();
+      return;
+    }
+    var hit = hitObs(x, z);
+    if (hit >= 0){
+      if (hit !== sel){ sel = hit; renderInspector(); }
+      var o = OBS()[hit];
+      pushUndo();
+      dragObs = {x0: x, z0: z, o: clone(o)};
+      draw();
+      return;
+    }
+    sel = -1; renderInspector(); draw();
+    panning = {x: ev.clientX, y: ev.clientY};
+    cv.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mouseup', function(){
+    panning = null; cv.style.cursor = 'crosshair';
+    if (dragObs || dragSpawn){
+      dragObs = null; dragSpawn = false;
+      markDirty(); reAnalyze(); renderInspector(); draw();
+    }
+  });
+
+  cv.addEventListener('wheel', function(ev){
+    ev.preventDefault();
+    var r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    var wx0 = wx(mx), wz0 = wz(my);
+    var k = ev.deltaY < 0 ? 1.12 : 1/1.12;
+    view.scale = Math.max(1.5, Math.min(120, view.scale * k));
+    view.ox = mx - wx0 * view.scale; view.oy = my - wz0 * view.scale;
+    draw();
+  }, {passive:false});
+
+  ['tHeat','tObs','tZone','tGrid','tMark','tSnap'].forEach(function(id){
+    document.getElementById(id).onchange = draw;
+  });
+  document.getElementById('reset').onclick = function(){ fit(); draw(); };
+  window.addEventListener('resize', function(){ fit(); draw(); });
+
+  /* ---------- 编辑器 ---------- */
+  function pushUndo(){
+    if (!work) return;
+    undoStack.push(JSON.stringify(work));
+    if (undoStack.length > 60) undoStack.shift();
+    redoStack.length = 0;
+    syncUndoBtns();
+  }
+  function syncUndoBtns(){
+    document.getElementById('undo').disabled = !undoStack.length;
+    document.getElementById('redo').disabled = !redoStack.length;
+  }
+  function markDirty(){ dirty = true; subText('草稿未导出'); }
+  function reAnalyze(){
+    if (!EDIT || !work) return;
+    live = analyze(work);
+    buildHeat(); renderStats(); renderIssues();
+  }
+
+  function enterEdit(keep){
+    if (!cur) return;
+    EDIT = true;
+    document.getElementById('edit').hidden = false;
+    document.getElementById('editBtn').classList.add('on');
+    if (!keep || !work){
+      var saved = null;
+      try { saved = localStorage.getItem(LS_KEY + cur.id); } catch(e){}
+      if (saved){
+        try {
+          work = JSON.parse(saved).play;
+          dirty = true;
+          flashMsg('已从本地草稿恢复（' + cur.id + '）', '');
+        } catch(e){ work = null; }
+      }
+      if (!work){
+        work = clone(cur.data.play || {});
+        dirty = false;
+      }
+      undoStack = []; redoStack = []; syncUndoBtns();
+    }
+    if (!work.obstacles) work.obstacles = [];
+    sel = -1;
+    subText(dirty ? '草稿未导出' : '编辑中');
+    reAnalyze(); renderInspector(); buildHeat(); draw();
+  }
+
+  function exitEdit(){
+    EDIT = false;
+    document.getElementById('edit').hidden = true;
+    document.getElementById('editBtn').classList.remove('on');
+    work = null; live = null; sel = -1; tool = 'select'; dragObs = null; dragSpawn = false;
+    subText('');
+    renderStats(); renderIssues(); buildHeat(); fit(); draw();
+  }
+
+  document.getElementById('editBtn').onclick = function(){
+    if (EDIT) exitEdit(); else enterEdit(false);
+  };
+
+  function syncTools(){
+    Array.prototype.forEach.call(document.querySelectorAll('#edit .tools button'), function(b){
+      b.classList.toggle('on', b.dataset.tool === tool);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#edit .tools button'), function(b){
+    b.onclick = function(){ tool = b.dataset.tool; sel = tool === 'select' ? sel : -1; syncTools(); renderInspector(); draw(); };
+  });
+
+  function flashMsg(t, cls){
+    var m = document.getElementById('msg');
+    m.textContent = t || '';
+    m.className = cls || '';
+  }
+
+  function numField(label, val, onChange){
+    var id = 'f_' + Math.random().toString(36).slice(2);
+    return '<div class="f"><label for="'+id+'">'+label+'</label>'
+      + '<input id="'+id+'" data-num="1" type="number" step="0.05" value="'+val+'"></div>'
+      + '<span data-hook="'+id+'" hidden></span>';
+  }
+
+  function renderInspector(){
+    var box = document.getElementById('insp');
+    if (!work){ box.innerHTML = '<div class="hint">没有可编辑的数据。</div>'; return; }
+    var obs = work.obstacles || [];
+    var o = (sel >= 0 && obs[sel]) ? obs[sel] : null;
+    var pb = work.playerBounds || {}, eb = work.enemyBounds || {};
+    var sp = work.playerSpawn || {x:0, z:0};
+    var h = '';
+
+    if (o){
+      h += '<div class="grp">障碍 #' + sel + '</div>';
+      h += '<div class="f"><label>type</label><input type="text" value="' + o.type + '" disabled></div>';
+      h += '<div class="f"><label>kind</label><input type="text" data-kind="1" value="' + (o.kind || '') + '"></div>';
+      if (o.type === 'circle'){
+        h += numField('x', o.x, 1) + numField('z', o.z, 1) + numField('r', o.r, 1);
+      } else {
+        h += numField('minX', o.minX, 1) + numField('maxX', o.maxX, 1)
+           + numField('minZ', o.minZ, 1) + numField('maxZ', o.maxZ, 1);
+      }
+      h += '<button type="button" class="del" id="delObs">删除这个障碍（Delete）</button>';
+    } else {
+      h += '<div class="hint">点障碍选中并拖动（Shift 拖 = 平移视野）。<br>'
+         + '「+圆 / +盒」后在图上点一下落件；拖白点改出生点。<br>'
+         + 'Delete 删件，方向键微调 0.05 m（Shift 0.5 m）。</div>';
+    }
+
+    h += '<div class="grp">playerBounds</div>' + numField('minX', pb.minX, 1) + numField('maxX', pb.maxX, 1)
+       + numField('minZ', pb.minZ, 1) + numField('maxZ', pb.maxZ, 1);
+    h += '<div class="grp">enemyBounds</div>' + numField('minX', eb.minX, 1) + numField('maxX', eb.maxX, 1)
+       + numField('minZ', eb.minZ, 1) + numField('maxZ', eb.maxZ, 1);
+    h += '<div class="grp">playerSpawn</div>' + numField('x', sp.x, 1) + numField('z', sp.z, 1);
+
+    box.innerHTML = h;
+
+    /* 绑定：障碍字段 */
+    if (o){
+      box.querySelector('[data-kind]').onchange = function(){
+        pushUndo(); o.kind = this.value; markDirty(); draw();
+      };
+      var fields = o.type === 'circle' ? ['x','z','r'] : ['minX','maxX','minZ','maxZ'];
+      Array.prototype.forEach.call(box.querySelectorAll('input[data-num]'), function(inp, n){
+        if (n >= fields.length) return;
+        inp.onchange = function(){
+          var v = parseFloat(this.value);
+          if (!isFinite(v)){ this.value = o[fields[n]]; return; }
+          pushUndo(); o[fields[n]] = v;
+          if (o.type === 'box' && o.maxX < o.minX){ var t = o.minX; o.minX = o.maxX; o.maxX = t; }
+          if (o.type === 'box' && o.maxZ < o.minZ){ var t2 = o.minZ; o.minZ = o.maxZ; o.maxZ = t2; }
+          if (o.type === 'circle' && o.r < 0.05) o.r = 0.05;
+          markDirty(); reAnalyze(); draw();
+        };
+      });
+      box.querySelector('#delObs').onclick = function(){ deleteSel(); };
+    }
+
+    /* 绑定：bounds / spawn（跳过障碍那几栏） */
+    var skip = o ? (o.type === 'circle' ? 3 : 4) : 0;
+    var rest = Array.prototype.slice.call(box.querySelectorAll('input[data-num]')).slice(skip);
+    var targets = [
+      ['pb','minX'],['pb','maxX'],['pb','minZ'],['pb','maxZ'],
+      ['eb','minX'],['eb','maxX'],['eb','minZ'],['eb','maxZ'],
+      ['sp','x'],['sp','z']
+    ];
+    rest.forEach(function(inp, n){
+      var t = targets[n]; if (!t) return;
+      inp.onchange = function(){
+        var v = parseFloat(this.value);
+        if (!isFinite(v)){ this.value = getTarget(t)[t[1]]; return; }
+        pushUndo();
+        var obj = getTarget(t);
+        obj[t[1]] = v;
+        if (t[0] === 'pb'){
+          if (!work.playerBounds) work.playerBounds = {};
+          work.playerBounds = obj;
+          if (obj.maxX < obj.minX){ var a = obj.minX; obj.minX = obj.maxX; obj.maxX = a; }
+          if (obj.maxZ < obj.minZ){ var b2 = obj.minZ; obj.minZ = obj.maxZ; obj.maxZ = b2; }
+        }
+        markDirty(); reAnalyze(); fit(); draw();
+      };
+    });
+  }
+
+  function getTarget(t){
+    if (t[0] === 'pb'){ if (!work.playerBounds) work.playerBounds = {}; return work.playerBounds; }
+    if (t[0] === 'eb'){ if (!work.enemyBounds) work.enemyBounds = clone(work.playerBounds || {}); return work.enemyBounds; }
+    if (!work.playerSpawn) work.playerSpawn = {x:0, y:0, z:0};
+    return work.playerSpawn;
+  }
+
+  /* 拖动时只回填输入框，不重建 DOM（否则焦点丢失） */
+  function syncInspector(){
+    var box = document.getElementById('insp');
+    var obs = work.obstacles || [];
+    var o = (sel >= 0 && obs[sel]) ? obs[sel] : null;
+    if (!o) return;
+    var names = o.type === 'circle' ? ['x','z','r'] : ['minX','maxX','minZ','maxZ'];
+    var inputs = box.querySelectorAll('input[data-num]');
+    names.forEach(function(n, i){
+      if (inputs[i] && document.activeElement !== inputs[i]) inputs[i].value = o[n];
+    });
+  }
+
+  function deleteSel(){
+    if (sel < 0 || !work.obstacles[sel]) return;
+    pushUndo();
+    work.obstacles.splice(sel, 1);
+    sel = -1; markDirty(); reAnalyze(); renderInspector(); draw();
+  }
+
+  document.getElementById('undo').onclick = function(){
+    if (!undoStack.length) return;
+    redoStack.push(JSON.stringify(work));
+    work = JSON.parse(undoStack.pop());
+    if (sel >= work.obstacles.length) sel = -1;
+    markDirty(); reAnalyze(); renderInspector(); draw(); syncUndoBtns();
+  };
+  document.getElementById('redo').onclick = function(){
+    if (!redoStack.length) return;
+    undoStack.push(JSON.stringify(work));
+    work = JSON.parse(redoStack.pop());
+    if (sel >= work.obstacles.length) sel = -1;
+    markDirty(); reAnalyze(); renderInspector(); draw(); syncUndoBtns();
+  };
+
+  document.getElementById('resetEdit').onclick = function(){
+    if (!confirm('把这个图的草稿还原成仓库里的原版？撤销栈会清空。')) return;
+    pushUndo();
+    work = clone(cur.data.play || {});
+    sel = -1; dirty = false; undoStack = []; redoStack = []; syncUndoBtns();
+    subText('还原原图'); reAnalyze(); renderInspector(); fit(); draw();
+    flashMsg('已还原原图', 'ok');
+  };
+  document.getElementById('dropDraft').onclick = function(){
+    try { localStorage.removeItem(LS_KEY + cur.id); } catch(e){}
+    flashMsg('本地草稿已清（当前编辑内容还在，导出前记得存）', 'ok');
+  };
+
+  /* ---------- 序列化 / 导出 ---------- */
+  function num(v){
+    if (typeof v !== 'number' || !isFinite(v)) return '0';
+    var s = (Math.round(v * 1000) / 1000).toString();
+    return s;
+  }
+  function serializePlay(play){
+    var L = [];
+    L.push('  play: {');
+    var pb = play.playerBounds || {}, eb = play.enemyBounds || {}, sp = play.playerSpawn || {};
+    L.push('    playerBounds: { minX: ' + num(pb.minX) + ', maxX: ' + num(pb.maxX)
+         + ', minZ: ' + num(pb.minZ) + ', maxZ: ' + num(pb.maxZ) + ' },');
+    L.push('    enemyBounds: { minX: ' + num(eb.minX) + ', maxX: ' + num(eb.maxX)
+         + ', minZ: ' + num(eb.minZ) + ', maxZ: ' + num(eb.maxZ) + ' },');
+    L.push('    playerSpawn: { x: ' + num(sp.x) + ', y: ' + num(sp.y || 0) + ', z: ' + num(sp.z) + ' },');
+    if (play.floor) L.push('    floor: ' + JSON.stringify(play.floor) + ',');
+    L.push('    obstacles: [');
+    (play.obstacles || []).forEach(function(o, i){
+      var parts;
+      if (o.type === 'circle'){
+        parts = ['type: "circle"', o.kind ? 'kind: ' + JSON.stringify(o.kind) : null,
+                 'x: ' + num(o.x), 'z: ' + num(o.z), 'r: ' + num(o.r)];
+      } else {
+        parts = ['type: "box"', o.kind ? 'kind: ' + JSON.stringify(o.kind) : null,
+                 'minX: ' + num(o.minX), 'maxX: ' + num(o.maxX), 'minZ: ' + num(o.minZ), 'maxZ: ' + num(o.maxZ)];
+      }
+      L.push('      { ' + parts.filter(Boolean).join(', ') + ' }'
+        + (i === play.obstacles.length - 1 ? '' : ','));
+    });
+    L.push('    ],');
+    L.push('    spawnZones: [');
+    (play.spawnZones || []).forEach(function(z, i){
+      var r = z.rect || {};
+      var s = '      { name: ' + JSON.stringify(z.name || '?')
+        + ', rect: { minX: ' + num(r.minX) + ', maxX: ' + num(r.maxX)
+        + ', minZ: ' + num(r.minZ) + ', maxZ: ' + num(r.maxZ) + ' }';
+      if (z.y !== undefined) s += ', y: ' + num(z.y);
+      s += ', weight: ' + num(z.weight === undefined ? 1 : z.weight) + ' }'
+        + (i === play.spawnZones.length - 1 ? '' : ',');
+      L.push(s);
+    });
+    L.push('    ],');
+    L.push('  },');
+    return L.join('\n');
+  }
+
+  function download(name, text){
+    var blob = new Blob([text], {type: 'text/javascript;charset=utf-8'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  document.getElementById('export').onclick = function(){
+    if (!work) return;
+    var head = '/* ' + cur.id + '.js 的 play 段（由 tools/mapviz.html 导出 ' + new Date().toISOString()
+      + '）\n   贴回 maps/' + cur.id + '.js 的 data.play 里，build() 一个字不动。 */\n';
+    var text = head + serializePlay(work) + '\n';
+    download(cur.id + '.play.js', text);
+    try {
+      localStorage.setItem(LS_KEY + cur.id, JSON.stringify({savedAt: Date.now(), play: work}));
+      dirty = false; subText('草稿已存本地');
+    } catch(e){ flashMsg('本地存储写不进去（file:// 要把页面用 http 打开）', 'err'); }
+    var s = live ? live.stats : null;
+    flashMsg('已导出 ' + cur.id + '.play.js'
+      + (s ? '　障碍 ' + s.obstacles + ' · 可达 ' + s.reachPct + '%' : ''), 'ok');
+  };
+
+  document.getElementById('playtest').onclick = function(){
+    if (!work) return;
+    var payload = {id: cur.id, data: clone(cur.data || {})};
+    payload.data.play = work;
+    try {
+      localStorage.setItem('ashworthDraft', JSON.stringify(payload));
+    } catch(e){
+      flashMsg('写 localStorage 失败：' + e.message, 'err'); return;
+    }
+    var url = '../index.html?draft=1';
+    var w = window.open(url, '_blank');
+    if (!w) flashMsg('弹窗被拦，手动开 ' + url, 'err');
+    else flashMsg('已开试玩标签（草稿 ' + cur.id + '）', 'ok');
+  };
+
+  /* 键盘 */
+  window.addEventListener('keydown', function(ev){
+    if (!EDIT || !work) return;
+    var tag = (ev.target && ev.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel >= 0){ ev.preventDefault(); deleteSel(); return; }
+    if (ev.key === 'Escape'){ sel = -1; tool = 'select'; syncTools(); renderInspector(); draw(); return; }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){
+      ev.preventDefault();
+      (ev.shiftKey ? document.getElementById('redo') : document.getElementById('undo')).click();
+      return;
+    }
+    var dx = 0, dz = 0, step = ev.shiftKey ? 0.5 : 0.05;
+    if (ev.key === 'ArrowLeft') dx = -step;
+    else if (ev.key === 'ArrowRight') dx = step;
+    else if (ev.key === 'ArrowUp') dz = -step;
+    else if (ev.key === 'ArrowDown') dz = step;
+    else return;
+    if (!(dx || dz)) return;
+    ev.preventDefault();
+    pushUndo();
+    if (sel >= 0 && work.obstacles[sel]){
+      var o = work.obstacles[sel];
+      if (o.type === 'circle'){ o.x = Math.round((o.x + dx) * 1000) / 1000; o.z = Math.round((o.z + dz) * 1000) / 1000; }
+      else {
+        o.minX = Math.round((o.minX + dx) * 1000) / 1000; o.maxX = Math.round((o.maxX + dx) * 1000) / 1000;
+        o.minZ = Math.round((o.minZ + dz) * 1000) / 1000; o.maxZ = Math.round((o.maxZ + dz) * 1000) / 1000;
+      }
+    } else {
+      var sp = work.playerSpawn || (work.playerSpawn = {x:0, y:0, z:0});
+      sp.x = Math.round((sp.x + dx) * 1000) / 1000; sp.z = Math.round((sp.z + dz) * 1000) / 1000;
+    }
+    markDirty(); reAnalyze(); renderInspector(); draw();
+  });
+
+  /* 自动化/排查用的只读探针（无副作用，只读当前状态） */
+  window.__MAPEDIT__ = {
+    state: function(){
+      var editing = !!(EDIT && work);
+      return {
+        edit: EDIT, id: cur && cur.id, sel: sel, tool: tool,
+        obstacles: editing ? work.obstacles.length : cur.obstacles.length,
+        spawn: clone(editing ? work.playerSpawn : cur.spawn),
+        issues: (editing ? live.issues : cur.issues).length,
+        stats: clone(editing ? live.stats : cur.stats),
+        view: {scale: view.scale, ox: view.ox, oy: view.oy},
+        play: editing ? clone(work) : null
+      };
+    },
+    exportText: function(){ return (EDIT && work) ? serializePlay(work) : null; },
+    selectMap: function(id){ select(id); },
+    enterEdit: function(){ enterEdit(false); },
+    exitEdit: function(){ exitEdit(); }
+  };
+
+  function boot(){
+    if (DATA.maps.length) select(DATA.maps[0].id);
+    if (/[?&]edit=1/.test(location.search)) enterEdit(false);
+  }
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+  else window.addEventListener('load', boot);
+  setTimeout(function(){ fit(); draw(); }, 60);
+})();
+</script>
+</body>
+</html>
