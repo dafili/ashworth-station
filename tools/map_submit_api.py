@@ -105,7 +105,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(200, {"ok": True, **st, "receipt": r})
                 except Exception:
                     pass
-            return self._json(200, {"ok": True, "status": "pending", "receipt": r})
+            if os.path.exists(os.path.join(_DIR, "queue", r + ".json")):
+                return self._json(200, {"ok": True, "status": "pending", "receipt": r})
+            # 队列里没有、结果里也没有：这张小票根本不存在（服务端重置过 / 本地存储是旧的）。
+            # 回 pending 会让前端「审核中」挂一辈子，等于假绿灯。
+            return self._json(200, {"ok": True, "status": "unknown", "receipt": r,
+                                    "note": "查不到这张小票"})
         return self._json(404, {"ok": False, "error": "not found"})
 
     def do_POST(self):
