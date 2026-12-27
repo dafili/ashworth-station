@@ -9,7 +9,12 @@
 #   tools/mapaudit.json  体检结果（栅格掩码 + 问题清单）
 #   tools/mapviz.html    自包含可视化页面（双击就能开，不用起服务）
 set -euo pipefail
-export PATH=/root/work/node/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# 只在本机把 node 的私有目录塞前面，CI（ubuntu runner）上走系统 PATH。
+if [[ -d /root/work/node/bin ]]; then export PATH="/root/work/node/bin:$PATH"; fi
+export PATH="$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+PY="$(command -v python3)"
+STRICT=()
+for a in "$@"; do [[ "$a" == "--strict" ]] && STRICT+=(--strict); done
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "== 1/3 抽取地图数据"
@@ -17,7 +22,7 @@ node tools/extract_maps.js
 
 echo
 echo "== 2/3 体检"
-/usr/local/bin/python3 tools/map_audit.py --md /tmp/map-audit-last.md
+/usr/local/bin/python3 tools/map_audit.py --md /tmp/map-audit-last.md "${STRICT[@]}"
 echo "   （Markdown 版：/tmp/map-audit-last.md）"
 
 echo
