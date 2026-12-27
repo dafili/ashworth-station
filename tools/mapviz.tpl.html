@@ -263,8 +263,8 @@
       data: {version: 1, id: rec.id, name: rec.name || rec.id, env: rec.env, play: play},
       stats: s, issues: a.issues,
       grid: {res: RES, x0: a.x0, z0: a.z0, nx: a.nx, nz: a.nz, rle: rleFromCode(a.code, a.nx, a.nz)},
-      obstacles: (play.obstacles || []).length, spawn: play.playerSpawn,
-      bounds: play.playerBounds, enemyBounds: play.enemyBounds, zones: (play.spawnZones || []).length
+      obstacles: (play.obstacles || []), spawn: play.playerSpawn,
+      bounds: play.playerBounds, enemyBounds: play.enemyBounds, zones: (play.spawnZones || [])
     };
   }
   function rebuildAll(){
@@ -1694,7 +1694,11 @@
   };
 
   function boot(){
-    if (ALL.length) select(ALL[0].id);
+    var m = /[?&]map=([^&]+)/.exec(location.search);
+    var want = m ? decodeURIComponent(m[1]) : null;
+    var hit = null;
+    if (want) for (var i = 0; i < ALL.length; i++) if (ALL[i].id === want) { hit = ALL[i]; break; }
+    if (hit) select(hit.id); else if (ALL.length) select(ALL[0].id);
     if (/[?&]edit=1/.test(location.search)) enterEdit(false);
     if (/[?&]new=1/.test(location.search)) openNewMap();
   }
