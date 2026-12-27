@@ -17,5 +17,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: 抽地图数据 + 体检 + 生成可视化
+      - name: 抽地图数据 + 体检
         run: ./tools/mapcheck.sh --strict
