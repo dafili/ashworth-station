@@ -8,7 +8,7 @@ import json
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TPL = os.path.join(HERE, "mapviz_app.html")
+TPL = os.path.join(HERE, "mapviz.tpl.html")
 DATA = os.path.join(HERE, "mapaudit.json")
 OUT = os.path.join(HERE, "mapviz.html")
 
