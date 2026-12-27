@@ -212,6 +212,8 @@ else
   # 轮换：只留最近 ARCHIVE_KEEP 个日期目录，旧的直接删（阿里云只留现役）
   KEEP_PLUS="$((ARCHIVE_KEEP + 1))"
   ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$ARCHIVE_BASE' 2>/dev/null || exit 0; ls -1dt */ 2>/dev/null | tail -n +$KEEP_PLUS | xargs -r rm -rf; echo \"ARCHIVE 现存 \$(ls -1d */ 2>/dev/null | wc -l) 份\""
+  # 日内轮换：一天发多次版就攒多批全量快照（12-27 一天 232 份 / 383 MB）⇒ 每个日期目录只留最后 3 批
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "/usr/bin/python3 /usr/local/bin/siege-archive-prune --base '$ARCHIVE_BASE' --keep 3 --apply"
 fi
 
 say "上传"
