@@ -63,6 +63,7 @@
 <div id="top" class="card">
   <span class="ttl">MAPCRAFT</span>
   <span class="dim" id="dimInfo">—</span>
+  <button type="button" id="btnView" title="Tab 切换">2D 俯视</button>
 </div>
 
 <div id="tools" class="card">
@@ -150,7 +151,11 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x070b13);
 scene.fog = new THREE.Fog(0x070b13, 60, 140);
 
-const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+const perspCam = new THREE.PerspectiveCamera(52, 1, 0.1, 400);
+/* 2D 俯视：正交相机贴顶看，画布改成平面图。镜头摆位在 applyCamera() 里按 orbit.radius 算视高。 */
+const orthoCam = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 300);
+let camera = perspCam;
+let view2d = false;
 const orbit = { target: new THREE.Vector3(0, 1, 0), theta: Math.PI * 0.25, phi: Math.PI * 0.34, radius: 30 };
 
 const hemi = new THREE.HemisphereLight(0x8fa6c4, 0x14181e, 0.9);
@@ -340,6 +345,20 @@ function partById(id) { return parts.find(p => p.id === id); }
 /* ============ 相机 ============ */
 function applyCamera() {
   const { target, theta, phi, radius } = orbit;
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  if (view2d) {
+    camera = orthoCam;
+    /* 高 40 < 雾起点 60 ⇒ 2D 里不会被雾抹成一团 */
+    orthoCam.position.set(target.x, 40, target.z);
+    orthoCam.up.set(0, 0, -1);
+    orthoCam.lookAt(target.x, 0, target.z);
+    const halfH = radius * 0.62;
+    orthoCam.left = -halfH * aspect; orthoCam.right = halfH * aspect;
+    orthoCam.top = halfH; orthoCam.bottom = -halfH;
+    orthoCam.updateProjectionMatrix();
+    return;
+  }
+  camera = perspCam;
   const sp = Math.sin(phi), cp = Math.cos(phi);
   camera.position.set(
     target.x + radius * sp * Math.sin(theta),
@@ -351,10 +370,21 @@ function applyCamera() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  perspCam.aspect = w / h;
+  perspCam.updateProjectionMatrix();
+  applyCamera();
 }
 addEventListener('resize', resize);
+
+/* 2D / 2.5D 切换：2D = 正交俯视（量平面布局、对墙缝），2.5D = 原来的透视轨道 */
+function setView2d(v) {
+  view2d = !!v;
+  const btn = document.getElementById('btnView');
+  if (btn) btn.textContent = view2d ? '回到 2.5D' : '2D 俯视';
+  applyCamera();
+  toast(view2d ? '2D 俯视：右键拖动平移，滚轮缩放' : '2.5D：右键拖动转视角');
+}
+document.getElementById('btnView').onclick = () => setView2d(!view2d);
 
 /* ============ 屏幕 ↔ 世界 ============ */
 const ray = new THREE.Raycaster();
@@ -470,8 +500,8 @@ function showRectPreview(x0, z0, x1, z1, h) {
 
 cv.addEventListener('pointerdown', ev => {
   cv.setPointerCapture(ev.pointerId);
-  if (ev.button === 2 || ev.button === 1) {           // 相机
-    S.camDrag = { mode: ev.button === 2 ? 'orbit' : 'pan', x: ev.clientX, y: ev.clientY };
+  if (ev.button === 2 || ev.button === 1) {           // 相机（2D 下右键也是平移，没有可转的角度）
+    S.camDrag = { mode: (ev.button === 2 && !view2d) ? 'orbit' : 'pan', x: ev.clientX, y: ev.clientY };
     return;
   }
   if (ev.button !== 0) return;
@@ -916,6 +946,7 @@ addEventListener('keydown', e => {
   const tag = (e.target && e.target.tagName) || '';
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
+  if (e.key === 'Tab') { e.preventDefault(); setView2d(!view2d); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoStep() : undo(); return; }
   const kmap = { 1: 'select', 2: 'room', 3: 'push', 4: 'box', 5: 'spawn', 6: 'lamp' };
   if (kmap[e.key]) setTool(kmap[e.key]);
