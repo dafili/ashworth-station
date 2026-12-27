@@ -1845,10 +1845,19 @@ function chooseSetup(){
   });
 }
 var _mapLoads = {};
-const PICKED = (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
-/* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data */
+/* 地图草稿试玩（tools/mapviz.html 的「试玩」按钮写入 localStorage.ashworthDraft，
+   这里带 ?draft=1 才读）：只想验碰撞与刷怪，线上正常开局永远走不到这段。 */
+var _draft = null;
+try {
+  if (/[?&]draft=1/.test(location.search)) {
+    var _d = JSON.parse(localStorage.getItem('ashworthDraft') || 'null');
+    _draft = (_d && _d.data) ? _d.data : null;
+  }
+} catch (e) { console.warn('[draft] ' + (e && e.message || e)); }
+const PICKED = _draft || (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
+/* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data（草稿也要拉，为了拿 build 做视觉） */
 var MAP_MOD = null;
-if (!PICKED.play) {
+if (!PICKED.play || _draft) {
   try { MAP_MOD = await loadMapModule(PICKED.id); }
   catch (e) {
     console.error('[maps] ' + (e && e.message || e));
@@ -1903,7 +1912,9 @@ catch (e) {
     catch (e2) { console.error('[zombies] ' + (e2 && e2.message || e2)); }
   }
 }
-const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
+const MAP = makeMap(_draft || (MAP_MOD ? MAP_MOD.data : PICKED));
+/* 草稿模式把生效中的碰撞数据放到 window 上，试玩页/自动化能直接读，验「改的真的进去了」 */
+if (_draft) window.__DRAFT_MAP__ = MAP;
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);

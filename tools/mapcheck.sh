@@ -28,3 +28,16 @@ if [[ "${1:-}" == "--open" ]]; then
   echo
   echo "文件：$(pwd)/tools/mapviz.html"
 fi
+
+# 试玩（index.html?draft=1）必须走 http：file:// 下每个页面是独立源，
+# localStorage 里的草稿传不过去。
+if [[ "${1:-}" == "--serve" ]]; then
+  PORT="${2:-8802}"
+  echo
+  echo "== 起本地服务（仓库根目录）"
+  echo "   编辑器：http://127.0.0.1:${PORT}/tools/mapviz.html?edit=1"
+  echo "   试玩：点编辑器里的「试玩」按钮，会开 http://127.0.0.1:${PORT}/index.html?draft=1"
+  echo "   Ctrl+C 结束"
+  cd "$(dirname "${BASH_SOURCE[0]}")/.."
+  exec /usr/local/bin/python3 -m http.server "$PORT" --bind 127.0.0.1
+fi
