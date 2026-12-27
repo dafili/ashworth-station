@@ -1,12 +1,13 @@
-# 地图体检台（只读那半）
+# 地图体检台
 
-给《丧尸围城》八张地图做「看得见 + 查得出」的工具，不碰游戏运行时代码。
+给《丧尸围城》八张地图做「看得见 + 查得出 + 改得动 + 能试玩」的工具，不碰游戏运行时代码。
 
 ## 一条命令
 
 ```bash
-./tools/mapcheck.sh          # 抽数据 → 体检 → 生成可视化
-./tools/mapcheck.sh --open   # 跑完打印 mapviz.html 绝对路径
+./tools/mapcheck.sh              # 抽数据 → 体检 → 生成可视化
+./tools/mapcheck.sh --open       # 跑完打印 mapviz.html 绝对路径
+./tools/mapcheck.sh --serve 8802 # 顺便起 http 服务（编辑器试玩要用）
 ```
 
 产物：
@@ -14,7 +15,7 @@
 | 文件 | 是什么 |
 |---|---|
 | `tools/mapdata.json` | 沙箱求值 `maps/*.js` 得到的原始地图数据（clinic 是 `data: DATA`，只能跑 JS 不能 `JSON.parse`） |
-| `tools/mapaudit.json` | 体检结果：栅格掩码 + 每图问题清单 |
+| `tools/mapaudit.json` | 体检结果：栅格掩码 + 每图问题清单 + 原始 `data`（编辑器要拿 `play.floor` / `env` / `visual` 重建草稿） |
 | `tools/mapviz.html` | 自包含页面（数据内嵌），双击就开，不用起服务：左边选图、中间俯视图、右边问题清单，点问题会定位闪烁 |
 
 改了地图就重跑一遍 `mapcheck.sh`，三个产物一起刷新。
@@ -42,6 +43,15 @@
 - `OBSTACLE_DUP` — 两个障碍重叠面积占较小者一半以上，疑似摆了两遍
 - `OBSTACLE_OUTSIDE` — 障碍完全在 `playerBounds` 外，玩家永远碰不到
 - `SIZE_MISMATCH` — `maps/catalog.js` 里手写的 `size` 与实际 `playerBounds` 差超过 1 m
+
+## 编辑器（`mapviz.html` 里的「编辑」按钮）
+
+- `?edit=1` 直接进编辑模式。点障碍选中并拖（Shift 拖 = 平移视野），方向键微调 0.05 m（Shift 0.5 m），Delete 删，Ctrl+Z 撤销。
+- 「+圆 / +盒」后在图上点一下落件；拖白点改出生点；右栏直接改 `kind` / 坐标 / `playerBounds` / `enemyBounds` / `playerSpawn`。
+- 改一下就按同一套判据在浏览器里复算（0.25 m 栅格 + 0.38 m 半径 + 洪水），右栏给「草稿问题 / 基准问题」对照，热区跟着变——不跑 python 就知道改完是好还是坏。
+- 「导出 play」下载 `<id>.play.js`（`play: { ... }` 段），贴回 `maps/<id>.js` 的 `data.play`，`build()` 一个字不动；同一份草稿顺手存进 localStorage，重开还在。
+- 「试玩」把草稿塞进 `localStorage.ashworthDraft` 再开 `../index.html?draft=1`：走真引擎（`makeMap` 吃草稿，视觉仍由 `loadMapModule` 提供），能跑能撞。**必须用 http 打开**（`./tools/mapcheck.sh --serve`），file:// 下每个页面是独立源，localStorage 传不过去。
+- 自动化探针：`window.__MAPEDIT__.state()` / `.exportText()` 只读当前状态，方便脚本验收。
 
 ## 已知局限
 

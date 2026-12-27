@@ -26,7 +26,8 @@ RES = 0.25          # 栅格边长（米）
 R_PLAYER = 0.38     # 引擎 player 移动半径
 R_ENEMY = 0.50      # 僵尸半径估算（e.radius 在 0.42~0.55 之间）
 MIN_DEAD_AREA = 0.5 # 死区小于这个面积（m²）当障碍夹角噪声忽略
-CLOSE_SPAWN = 10.0  # 刷怪区离玩家出生点小于这个距离 = 贴脸警告
+SPAWN_CLEARANCE = 7.0  # 引擎 spawnOne() 的重试距离：≪这个值的刷怪区算贴脸
+CLOSE_SPAWN = SPAWN_CLEARANCE
 
 
 def box_dist(px, pz, o):
@@ -306,11 +307,18 @@ def audit_map(m, cat):
         ok = any(e_reach[iz][ix] for ix, iz in cells)
         if not ok:
             add("err", "ZONE_CUT_OFF", f"刷怪区 {name} 的僵尸走不到玩家出生点（被障碍彻底隔断）")
-        # 贴脸判定
+        # 距离 playerSpawn 统计（引擎 spawnOne 会重试 10 次找 >= SPAWN_CLEARANCE 的点）
         dmin = min(math.hypot(xs[ix] - spawn["x"], zs[iz] - spawn["z"]) for ix, iz in cells)
-        if dmin < CLOSE_SPAWN:
-            add("warn", "ZONE_CLOSE", f"刷怪区 {name} 最近只要 {dmin:.1f} m 就贴到玩家出生点")
-        spawn_paths.append({"zone": name, "ok": ok, "cells": len(cells), "minDist": round(dmin, 2)})
+        dmax = max(math.hypot(xs[ix] - spawn["x"], zs[iz] - spawn["z"]) for ix, iz in cells)
+        if dmax < SPAWN_CLEARANCE:
+            add("warn", "ZONE_TOO_CLOSE",
+                f"刷怪区 {name} 整区都在引擎保护圈内（最远 {dmax:.1f} m < SPAWN_CLEARANCE {SPAWN_CLEARANCE:.0f} m），重试 10 次也没用，必定贴脸刷",
+                {"x": (r["minX"] + r["maxX"]) / 2, "z": (r["minZ"] + r["maxZ"]) / 2})
+        elif dmin < SPAWN_CLEARANCE:
+            add("info", "ZONE_CLOSE",
+                f"刷怪区 {name} 近端离出生点 {dmin:.1f} m，返今被引擎的 {SPAWN_CLEARANCE:.0f} m 重试跳过（远端 {dmax:.1f} m）",
+                {"x": (r["minX"] + r["maxX"]) / 2, "z": (r["minZ"] + r["maxZ"]) / 2})
+        spawn_paths.append({"zone": name, "ok": ok, "cells": len(cells), "minDist": round(dmin, 2), "maxDist": round(dmax, 2)})
 
     # 障碍结构重叠（只报「近乎摆了两遍」的重叠；墙角相接 / 端盖接柜子 / 桶贴桶不算问题）
     for i in range(len(obs)):
@@ -352,6 +360,9 @@ def audit_map(m, cat):
         "name": m["name"],
         "version": m["version"],
         "hasBuild": m["hasBuild"],
+        # 原始 data 一并带上：tools/mapviz.html 的编辑器要拿 play.floor / env / visual
+        # 才能原样重建草稿并喂给 index.html?draft=1 试玩
+        "data": data,
         "bounds": {k: round(pb[k], 2) for k in ("minX", "maxX", "minZ", "maxZ")},
         "enemyBounds": {k: round(eb[k], 2) for k in ("minX", "maxX", "minZ", "maxZ")},
         "spawn": {"x": spawn["x"], "z": spawn["z"]},
@@ -381,7 +392,7 @@ def main():
 
     payload = {
         "generatedAt": src.get("generatedAt"),
-        "res": RES, "rPlayer": R_PLAYER, "rEnemy": R_ENEMY,
+        "res": RES, "rPlayer": R_PLAYER, "rEnemy": R_ENEMY, "spawnClearance": SPAWN_CLEARANCE,
         "catalog": src.get("catalog", []),
         "maps": results,
     }
