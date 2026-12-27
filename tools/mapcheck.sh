@@ -22,12 +22,12 @@ node tools/extract_maps.js
 
 echo
 echo "== 2/3 体检"
-/usr/local/bin/python3 tools/map_audit.py --md /tmp/map-audit-last.md "${STRICT[@]}"
+"$PY" tools/map_audit.py --md /tmp/map-audit-last.md "${STRICT[@]}"
 echo "   （Markdown 版：/tmp/map-audit-last.md）"
 
 echo
 echo "== 3/3 生成可视化"
-/usr/local/bin/python3 tools/build_mapviz.py
+"$PY" tools/build_mapviz.py
 
 if [[ "${1:-}" == "--open" ]]; then
   echo
@@ -44,5 +44,5 @@ if [[ "${1:-}" == "--serve" ]]; then
   echo "   试玩：点编辑器里的「试玩」按钮，会开 http://127.0.0.1:${PORT}/index.html?draft=1"
   echo "   Ctrl+C 结束"
   cd "$(dirname "${BASH_SOURCE[0]}")/.."
-  exec /usr/local/bin/python3 -m http.server "$PORT" --bind 127.0.0.1
+  exec "$PY" -m http.server "$PORT" --bind 127.0.0.1
 fi
