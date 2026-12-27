@@ -62,8 +62,8 @@
     color:var(--ink);pointer-events:none;display:none;white-space:nowrap}
   /* ---------- 编辑器 ---------- */
   #edit{border-bottom:1px solid var(--line);padding:10px 14px 12px;background:#0e1319}
-  #edit .tools{display:flex;gap:6px;margin-bottom:8px}
-  #edit .tools button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);
+  #edit .tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  #edit .tools button{flex:1 1 auto;min-width:48px;background:none;border:1px solid var(--line);color:var(--dim);
     font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
   #edit .tools button:hover{color:var(--ink);border-color:#3b4652}
   #edit .tools button.on{background:rgba(201,169,97,.16);color:var(--gold);border-color:var(--gold)}
@@ -76,6 +76,9 @@
     font:11.5px ui-monospace,Menlo,monospace;padding:2px 5px;border-radius:2px}
   #insp .f input:focus{outline:none;border-color:var(--gold)}
   #insp .f input[type=text]{font-family:inherit}
+  #insp .f select{flex:1;min-width:0;background:#070a0e;border:1px solid var(--line);color:var(--ink);
+    font:11.5px ui-monospace,Menlo,monospace;padding:2px 5px;border-radius:2px}
+  #insp .f select:focus{outline:none;border-color:var(--gold)}
   #insp .del{width:100%;margin-top:8px;background:rgba(255,95,86,.12);border:1px solid rgba(255,95,86,.4);
     color:var(--err);font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
   #edit .row2{display:flex;gap:6px;margin-top:6px}
@@ -158,6 +161,9 @@
         <button type="button" data-tool="select" class="on">选择</button>
         <button type="button" data-tool="circle">+圆</button>
         <button type="button" data-tool="box">+盒</button>
+        <button type="button" data-tool="wall">+墙</button>
+        <button type="button" data-tool="door">门洞</button>
+        <button type="button" data-tool="lamp">灯</button>
         <button type="button" data-tool="spawn">出生点</button>
       </div>
       <div id="insp"></div>
@@ -209,6 +215,11 @@
   var undoStack = [], redoStack = [];
   var dirty = false;             // 草稿是否改过
   var dragObs = null, dragSpawn = false, panning = null;
+  var dragWall = null;           // 正在拖的墙：{x0,z0,x1,z1}
+  var selLamp = -1;              // 选中的灯下标（-1 = 无）
+  var GROUND_KINDS = ['asphalt','concrete','gravel','tile','dirt'];
+  var WALL_KINDS = ['ribsteel','brick','concrete','wood'];
+  var BOX_KINDS = ['wall','container','crate','car','pillar'];
   var LS_KEY = 'ashworthEdit:';
 
   /* ---------- 地图列表：官方 8 张 + 浏览器里自己造的 ---------- */
@@ -784,6 +795,34 @@
       }
     }
 
+    /* 灯位（编辑器里画小点，非编辑模式不画） */
+    if (EDIT && work && work.lights && work.lights.length){
+      var LMP = work.lights;
+      ctx.font = '10px ui-monospace,Menlo,monospace';
+      LMP.forEach(function(L, i){
+        var isS = i === selLamp;
+        var col = L.color || '#fff0c0';
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(px(L.x), py(L.z), isS ? 5 : 3.2, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = isS ? '#ffe9b0' : 'rgba(255,240,192,.45)';
+        ctx.lineWidth = isS ? 1.8 : 1;
+        ctx.beginPath(); ctx.arc(px(L.x), py(L.z), 6, 0, Math.PI*2); ctx.stroke();
+        if (isS){
+          ctx.fillStyle = '#ffe9b0';
+          ctx.fillText('L'+i+' h'+num(L.h||5), px(L.x) + 8, py(L.z) - 6);
+        }
+      });
+    }
+
+    /* 拖墙预览 */
+    if (dragWall){
+      var pv = wallFromDrag(dragWall);
+      ctx.fillStyle = 'rgba(201,169,97,.35)';
+      ctx.strokeStyle = '#ffe9b0'; ctx.lineWidth = 1.4;
+      ctx.fillRect(px(pv.minX), py(pv.minZ), (pv.maxX-pv.minX)*view.scale, (pv.maxZ-pv.minZ)*view.scale);
+      ctx.strokeRect(px(pv.minX)+.5, py(pv.minZ)+.5, (pv.maxX-pv.minX)*view.scale, (pv.maxZ-pv.minZ)*view.scale);
+    }
+
     /* 出生点 */
     var sp = SP();
     ctx.fillStyle = '#e8e4dc';
@@ -845,6 +884,60 @@
     return -1;
   }
 
+  /* 灯的命中（半径比障碍松一点，灯杆细） */
+  function hitLamp(x, z){
+    var L = (EDIT && work) ? (work.lights || []) : [];
+    var tol = Math.max(0.6, 9 / view.scale);
+    for (var i = L.length - 1; i >= 0; i--){
+      if (Math.hypot(x - (L[i].x || 0), z - (L[i].z || 0)) <= tol) return i;
+    }
+    return -1;
+  }
+
+  /* 拖拽两点 → 轴对齐厚墙（长边跟主轴，厚度 0.3 m） */
+  function wallFromDrag(d){
+    var T = 0.3;
+    var x0 = Math.min(d.x0, d.x1), x1 = Math.max(d.x0, d.x1);
+    var z0 = Math.min(d.z0, d.z1), z1 = Math.max(d.z0, d.z1);
+    if (x1 - x0 >= z1 - z0){
+      var zc = (z0 + z1) / 2;
+      return {type:'box', kind:'wall', minX: snap(x0), maxX: snap(x1),
+              minZ: snap(zc - T/2), maxZ: snap(zc + T/2)};
+    }
+    var xc = (x0 + x1) / 2;
+    return {type:'box', kind:'wall', minX: snap(xc - T/2), maxX: snap(xc + T/2),
+            minZ: snap(z0), maxZ: snap(z1)};
+  }
+
+  /* 在 box 上开门洞：按主轴拆两段，洞宽 1.8 m 居中于点击点 */
+  function openDoor(idx, x, z){
+    var o = work.obstacles[idx];
+    if (!o || o.type !== 'box') return false;
+    var GAP = 1.8;
+    var w = o.maxX - o.minX, d = o.maxZ - o.minZ;
+    var longX = w >= d;
+    var lo = longX ? o.minX : o.minZ, hi = longX ? o.maxX : o.maxZ;
+    if (hi - lo < GAP + 0.4) return false;
+    var c = longX ? x : z;
+    c = Math.min(Math.max(c, lo + GAP/2), hi - GAP/2);
+    var a0 = lo, a1 = Math.round((c - GAP/2) * 1000) / 1000;
+    var b0 = Math.round((c + GAP/2) * 1000) / 1000, b1 = hi;
+    var keep = [];
+    if (a1 - a0 > 0.05) keep.push([a0, a1]);
+    if (b1 - b0 > 0.05) keep.push([b0, b1]);
+    if (!keep.length) return false;
+    pushUndo();
+    var repl = keep.map(function(seg){
+      var n = clone(o);
+      if (longX){ n.minX = seg[0]; n.maxX = seg[1]; }
+      else { n.minZ = seg[0]; n.maxZ = seg[1]; }
+      return n;
+    });
+    work.obstacles.splice.apply(work.obstacles, [idx, 1].concat(repl));
+    sel = idx; markDirty(); reAnalyze(); renderInspector(); draw();
+    return true;
+  }
+
   function hoverHud(x, z){
     var d = clearOf(x, z, OBS());
     var extra = '';
@@ -861,6 +954,9 @@
     var x = wx(ev.clientX - r.left), z = wz(ev.clientY - r.top);
     hover = {x: x, z: z};
     hoverHud(x, z);
+    if (dragWall){
+      dragWall.x1 = x; dragWall.z1 = z; draw(); return;
+    }
     if (panning){
       view.ox += ev.clientX - panning.x; view.oy += ev.clientY - panning.y;
       panning = {x: ev.clientX, y: ev.clientY}; draw(); return;
@@ -894,10 +990,30 @@
       cv.style.cursor = 'grabbing';
       return;
     }
-    /* 出生点优先（半径 0.35 m 内） */
+    /* 出生点优先（半径 0.35 m 内），但画墙/放灯/开门时不抢 */
     var sp = SP();
-    if (Math.hypot(x - sp.x, z - sp.z) < Math.max(0.35, 10 / view.scale)){
+    if ((tool === 'select' || tool === 'spawn') && Math.hypot(x - sp.x, z - sp.z) < Math.max(0.35, 10 / view.scale)){
       pushUndo(); dragSpawn = true; tool = 'spawn'; syncTools(); draw(); return;
+    }
+    if (tool === 'wall'){
+      dragWall = {x0: x, z0: z, x1: x, z1: z};
+      draw(); return;
+    }
+    if (tool === 'door'){
+      var di = hitObs(x, z);
+      if (di >= 0 && OBS()[di].type === 'box'){
+        if (!openDoor(di, x, z)) flashMsg('这块太短（< 2.2 m），开不下 1.8 m 的门洞', 'err');
+        else { tool = 'select'; syncTools(); }
+      } else flashMsg('门洞要点在墙上（+盒 / +墙 放的那种）', 'err');
+      return;
+    }
+    if (tool === 'lamp'){
+      pushUndo();
+      if (!work.lights) work.lights = [];
+      work.lights.push({x: snap(x), z: snap(z), h: 5, color: '#fff0c0', intensity: 45, range: 26});
+      selLamp = work.lights.length - 1; sel = -1;
+      markDirty(); renderInspector(); draw();
+      return;
     }
     if (tool === 'circle' || tool === 'box'){
       pushUndo();
@@ -914,22 +1030,38 @@
       sel = idx; markDirty(); reAnalyze(); tool = 'select'; syncTools(); renderInspector(); draw();
       return;
     }
+    var lh = hitLamp(x, z);
+    if (lh >= 0){
+      selLamp = lh; sel = -1; renderInspector(); draw(); return;
+    }
     var hit = hitObs(x, z);
     if (hit >= 0){
-      if (hit !== sel){ sel = hit; renderInspector(); }
+      if (hit !== sel){ sel = hit; selLamp = -1; renderInspector(); }
       var o = OBS()[hit];
       pushUndo();
       dragObs = {x0: x, z0: z, o: clone(o)};
       draw();
       return;
     }
-    sel = -1; renderInspector(); draw();
+    sel = -1; selLamp = -1; renderInspector(); draw();
     panning = {x: ev.clientX, y: ev.clientY};
     cv.style.cursor = 'grabbing';
   });
 
   window.addEventListener('mouseup', function(){
     panning = null; cv.style.cursor = 'crosshair';
+    if (dragWall){
+      var wp = wallFromDrag(dragWall);
+      var long = Math.max(wp.maxX - wp.minX, wp.maxZ - wp.minZ);
+      dragWall = null;
+      if (long >= 0.4){
+        pushUndo();
+        work.obstacles.push(wp);
+        sel = work.obstacles.length - 1; selLamp = -1;
+        markDirty(); reAnalyze(); tool = 'select'; syncTools(); renderInspector();
+      } else flashMsg('拖太短（< 0.4 m），没建墙', 'err');
+      draw(); return;
+    }
     if (dragObs || dragSpawn){
       dragObs = null; dragSpawn = false;
       markDirty(); reAnalyze(); renderInspector(); draw();
@@ -1006,7 +1138,8 @@
     EDIT = false;
     document.getElementById('edit').hidden = true;
     document.getElementById('editBtn').classList.remove('on');
-    work = null; live = null; sel = -1; tool = 'select'; dragObs = null; dragSpawn = false;
+    work = null; live = null; sel = -1; selLamp = -1; dragWall = null;
+    tool = 'select'; dragObs = null; dragSpawn = false;
     subText('');
     renderStats(); renderIssues(); buildHeat(); fit(); draw();
   }
@@ -1021,7 +1154,7 @@
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll('#edit .tools button'), function(b){
-    b.onclick = function(){ tool = b.dataset.tool; sel = tool === 'select' ? sel : -1; syncTools(); renderInspector(); draw(); };
+    b.onclick = function(){ tool = b.dataset.tool; sel = (tool === 'select') ? sel : -1; if (tool !== 'door') selLamp = (tool === 'select') ? selLamp : -1; syncTools(); renderInspector(); draw(); };
   });
 
   function flashMsg(t, cls){
@@ -1049,18 +1182,51 @@
     if (o){
       h += '<div class="grp">障碍 #' + sel + '</div>';
       h += '<div class="f"><label>type</label><input type="text" value="' + o.type + '" disabled></div>';
-      h += '<div class="f"><label>kind</label><input type="text" data-kind="1" value="' + (o.kind || '') + '"></div>';
+      if (o.type === 'box'){
+        h += '<div class="f"><label>kind</label><select data-kind="1">'
+          + BOX_KINDS.map(function(k){ return '<option value="'+k+'"'+(k === (o.kind||'container') ? ' selected' : '')+'>'+k+'</option>'; }).join('')
+          + '</select></div>';
+      } else {
+        h += '<div class="f"><label>kind</label><input type="text" data-kind="1" value="' + (o.kind || '') + '"></div>';
+      }
       if (o.type === 'circle'){
         h += numField('x', o.x, 1) + numField('z', o.z, 1) + numField('r', o.r, 1);
       } else {
         h += numField('minX', o.minX, 1) + numField('maxX', o.maxX, 1)
            + numField('minZ', o.minZ, 1) + numField('maxZ', o.maxZ, 1);
+        h += '<div class="grp">高度（只影响外观）</div>'
+           + '<div class="f"><label>h</label><input data-obs-h="1" type="number" step="0.1" value="'
+           + (o.h === undefined ? '' : o.h) + '" placeholder="按 kind 默认"></div>';
       }
       h += '<button type="button" class="del" id="delObs">删除这个障碍（Delete）</button>';
+    } else if (selLamp >= 0 && (work.lights||[])[selLamp]){
+      var LB = work.lights[selLamp];
+      h += '<div class="grp">灯 #' + selLamp + '</div>';
+      h += '<div class="f"><label>color</label><input type="text" data-lamp="color" value="' + (LB.color || '#fff0c0') + '"></div>';
+      h += '<div class="f"><label>x</label><input data-lamp="x" type="number" step="0.05" value="' + (LB.x||0) + '"></div>';
+      h += '<div class="f"><label>z</label><input data-lamp="z" type="number" step="0.05" value="' + (LB.z||0) + '"></div>';
+      h += '<div class="f"><label>h</label><input data-lamp="h" type="number" step="0.1" value="' + (LB.h||5) + '"></div>';
+      h += '<div class="f"><label>intensity</label><input data-lamp="intensity" type="number" step="1" value="' + (LB.intensity||45) + '"></div>';
+      h += '<div class="f"><label>range</label><input data-lamp="range" type="number" step="1" value="' + (LB.range||26) + '"></div>';
+      h += '<button type="button" class="del" id="delLamp">删除这盏灯（Delete）</button>';
     } else {
       h += '<div class="hint">点障碍选中并拖动（Shift 拖 = 平移视野）。<br>'
-         + '「+圆 / +盒」后在图上点一下落件；拖白点改出生点。<br>'
-         + 'Delete 删件，方向键微调 0.05 m（Shift 0.5 m）。</div>';
+         + '「+圆 / +盒」点一下落件；「+墙」拉一条；「门洞」点墙上开 1.8 m 洞；「灯」点一盏。<br>'
+         + 'Delete 删选中物，方向键微调 0.05 m（Shift 0.5 m）。</div>';
+    }
+
+    /* 外观（只对程序化空地生效，有 3D 模块的官方图不读） */
+    var LK = work.look || {};
+    h += '<div class="grp">外观 look</div>';
+    h += '<div class="f"><label>ground</label><select data-look="ground">'
+      + GROUND_KINDS.map(function(k){ return '<option value="'+k+'"'+(k === (LK.ground||'asphalt') ? ' selected' : '')+'>'+k+'</option>'; }).join('')
+      + '</select></div>';
+    h += '<div class="f"><label>wall</label><select data-look="wall">'
+      + WALL_KINDS.map(function(k){ return '<option value="'+k+'"'+(k === (LK.wall||'ribsteel') ? ' selected' : '')+'>'+k+'</option>'; }).join('')
+      + '</select></div>';
+    h += '<div class="grp">灯位（' + ((work.lights||[]).length) + ' 盏）</div>';
+    if (!(work.lights||[]).length){
+      h += '<div class="hint">0 盏 = 引擎用四角泛光灯。想自定义就用工具栏「灯」在图上点。</div>';
     }
 
     h += '<div class="grp">playerBounds</div>' + numField('minX', pb.minX, 1) + numField('maxX', pb.maxX, 1)
@@ -1090,7 +1256,50 @@
         };
       });
       box.querySelector('#delObs').onclick = function(){ deleteSel(); };
+      var hIn = box.querySelector('[data-obs-h]');
+      if (hIn) hIn.onchange = function(){
+        var v = parseFloat(this.value);
+        pushUndo();
+        if (!isFinite(v) || v <= 0) delete o.h;
+        else o.h = v;
+        markDirty(); draw();
+      };
     }
+
+    /* 绑定：灯参数 */
+    if (selLamp >= 0 && (work.lights||[])[selLamp]){
+      var LB2 = work.lights[selLamp];
+      Array.prototype.forEach.call(box.querySelectorAll('[data-lamp]'), function(inp){
+        inp.onchange = function(){
+          var k = this.dataset.lamp;
+          pushUndo();
+          if (k === 'color'){
+            var cv2 = String(this.value || '').trim() || '#fff0c0';
+            if (cv2.charAt(0) !== '#') cv2 = '#' + cv2;
+            LB2.color = cv2;
+          } else {
+            var v2 = parseFloat(this.value);
+            if (!isFinite(v2)){ this.value = LB2[k]; return; }
+            if (k === 'h' && v2 < 1.2) v2 = 1.2;
+            if (k === 'intensity' && v2 < 1) v2 = 1;
+            if (k === 'range' && v2 < 1) v2 = 1;
+            LB2[k] = v2;
+          }
+          markDirty(); draw();
+        };
+      });
+      box.querySelector('#delLamp').onclick = function(){ deleteLamp(); };
+    }
+
+    /* 绑定：外观 look */
+    Array.prototype.forEach.call(box.querySelectorAll('select[data-look]'), function(sl){
+      sl.onchange = function(){
+        pushUndo();
+        if (!work.look) work.look = {};
+        work.look[this.dataset.look] = this.value;
+        markDirty(); draw();
+      };
+    });
 
     /* 绑定：bounds / spawn（跳过障碍那几栏） */
     var skip = o ? (o.type === 'circle' ? 3 : 4) : 0;
@@ -1144,6 +1353,13 @@
     pushUndo();
     work.obstacles.splice(sel, 1);
     sel = -1; markDirty(); reAnalyze(); renderInspector(); draw();
+  }
+
+  function deleteLamp(){
+    if (selLamp < 0 || !(work.lights||[])[selLamp]) return;
+    pushUndo();
+    work.lights.splice(selLamp, 1);
+    selLamp = -1; markDirty(); renderInspector(); draw();
   }
 
   document.getElementById('undo').onclick = function(){
@@ -1314,6 +1530,23 @@
          + ', minZ: ' + num(eb.minZ) + ', maxZ: ' + num(eb.maxZ) + ' },');
     L.push('    playerSpawn: { x: ' + num(sp.x) + ', y: ' + num(sp.y || 0) + ', z: ' + num(sp.z) + ' },');
     if (play.floor) L.push('    floor: ' + JSON.stringify(play.floor) + ',');
+    if (play.look && (play.look.ground || play.look.wall)){
+      var lk = [];
+      if (play.look.ground) lk.push('ground: ' + JSON.stringify(play.look.ground));
+      if (play.look.wall) lk.push('wall: ' + JSON.stringify(play.look.wall));
+      L.push('    look: { ' + lk.join(', ') + ' },');
+    }
+    if (play.lights && play.lights.length){
+      L.push('    lights: [');
+      play.lights.forEach(function(L0, i){
+        L.push('      { x: ' + num(L0.x) + ', z: ' + num(L0.z) + ', h: ' + num(L0.h === undefined ? 5 : L0.h)
+          + ', color: ' + JSON.stringify(L0.color || '#fff0c0')
+          + ', intensity: ' + num(L0.intensity === undefined ? 45 : L0.intensity)
+          + ', range: ' + num(L0.range === undefined ? 26 : L0.range) + ' }'
+          + (i === play.lights.length - 1 ? '' : ','));
+      });
+      L.push('    ],');
+    }
     L.push('    obstacles: [');
     (play.obstacles || []).forEach(function(o, i){
       var parts;
@@ -1322,7 +1555,8 @@
                  'x: ' + num(o.x), 'z: ' + num(o.z), 'r: ' + num(o.r)];
       } else {
         parts = ['type: "box"', o.kind ? 'kind: ' + JSON.stringify(o.kind) : null,
-                 'minX: ' + num(o.minX), 'maxX: ' + num(o.maxX), 'minZ: ' + num(o.minZ), 'maxZ: ' + num(o.maxZ)];
+                 'minX: ' + num(o.minX), 'maxX: ' + num(o.maxX), 'minZ: ' + num(o.minZ), 'maxZ: ' + num(o.maxZ),
+                 (o.h !== undefined && isFinite(o.h)) ? 'h: ' + num(o.h) : null];
       }
       L.push('      { ' + parts.filter(Boolean).join(', ') + ' }'
         + (i === play.obstacles.length - 1 ? '' : ','));
@@ -1403,8 +1637,11 @@
     if (!EDIT || !work) return;
     var tag = (ev.target && ev.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel >= 0){ ev.preventDefault(); deleteSel(); return; }
-    if (ev.key === 'Escape'){ sel = -1; tool = 'select'; syncTools(); renderInspector(); draw(); return; }
+    if ((ev.key === 'Delete' || ev.key === 'Backspace')){
+      if (selLamp >= 0){ ev.preventDefault(); deleteLamp(); return; }
+      if (sel >= 0){ ev.preventDefault(); deleteSel(); return; }
+    }
+    if (ev.key === 'Escape'){ sel = -1; selLamp = -1; dragWall = null; tool = 'select'; syncTools(); renderInspector(); draw(); return; }
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z'){
       ev.preventDefault();
       (ev.shiftKey ? document.getElementById('redo') : document.getElementById('undo')).click();

@@ -1139,6 +1139,8 @@ function makeMap(desc) {
     sha: mapDataSha(desc),
     env: env,
     visual: desc.visual,   /* 可选：完整 3D 场景描述（solids/platforms/links），渲染层消费 */
+    look: play.look || null,     /* 程序化空地的外观表：{ground, wall}（编辑器里选的材质） */
+    lights: play.lights || null, /* 程序化空地的灯位：[{x,z,h,color,intensity,range}] */
     bounds: pb,
     enemyBounds: eb,
     obstacles: obstacles,
@@ -5015,44 +5017,110 @@ if(OPEN_LOT){
       texWetFloorSign: texWetFloorSign
     });
   } else {
-  /* 无 visual：退化为程序化空地（货场这类） */
+  /* 无 visual：退化为程序化空地（货场这类）。三道可选表决定长相，缺省跟老货场一模一样：
+       play.look.ground = asphalt|concrete|gravel|tile|dirt
+       play.look.wall   = ribsteel|brick|concrete|wood
+       play.lights      = [{x,z,h,color,intensity,range}]（没给还是四角泛光灯）
+     障碍按 kind 出外形：wall（可带 h）/ crate / car / pillar / container（缺省）/ circle=油桶。
+     碰撞一个字没动，仍然只认 MAP.obstacles ⇒ 这些只是皮肤，改外观不会改手感。 */
   const B=MAP.enemyBounds;
   const W=B.maxX-B.minX, D=B.maxZ-B.minZ, cx=(B.minX+B.maxX)/2, cz=(B.minZ+B.maxZ)/2;
+  const LOOK=MAP.look||{};
+  const GROUNDS={
+    asphalt:{c:0x565b60,r:.98,m:.02},
+    concrete:{c:0x8d8f8a,r:.95,m:.02},
+    gravel:{c:0x6f665a,r:.99,m:.01},
+    tile:{c:0x9ba3a6,r:.42,m:.05},
+    dirt:{c:0x6b5a44,r:1,m:0}
+  };
+  const WALLSTYLES={
+    ribsteel:{c:0x39404a,r:.72,m:.42,h:3.4},
+    brick:{c:0x7d5a4a,r:.92,m:.05,h:3.2},
+    concrete:{c:0x8a8c85,r:.95,m:.02,h:3.6},
+    wood:{c:0x7a5a34,r:.86,m:.02,h:2.8}
+  };
+  const G=GROUNDS[LOOK.ground]||GROUNDS.asphalt;
+  const WS=WALLSTYLES[LOOK.wall]||WALLSTYLES.ribsteel;
 
-  /* 沥青地面 */
+  /* 地面（peek 选的材质） */
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(W+10,D+10),
-    new THREE.MeshStandardMaterial({color:0x565b60,roughness:.98,metalness:.02}));
+    new THREE.MeshStandardMaterial({color:G.c,roughness:G.r,metalness:G.m}));
   ground.rotation.x=-Math.PI/2; ground.position.set(cx,0,cz);
   world.add(addHit(ground));
 
-  /* 地面车道线（纯装饰，不挡子弹） */
-  const lineMat=new THREE.MeshStandardMaterial({color:0xb9b29a,roughness:.9});
-  [-6,0,6].forEach(lx=>{
-    const ln=new THREE.Mesh(new THREE.PlaneGeometry(0.18,D-4),lineMat);
-    ln.rotation.x=-Math.PI/2; ln.position.set(lx,0.012,cz); world.add(ln);
-  });
+  /* 车道线只属于沥青货场，换了地面就不画 */
+  if(!LOOK.ground||LOOK.ground==='asphalt'){
+    const lineMat=new THREE.MeshStandardMaterial({color:0xb9b29a,roughness:.9});
+    [-6,0,6].forEach(lx=>{
+      const ln=new THREE.Mesh(new THREE.PlaneGeometry(0.18,D-4),lineMat);
+      ln.rotation.x=-Math.PI/2; ln.position.set(lx,0.012,cz); world.add(ln);
+    });
+  }
 
-  /* 边界波纹钢墙 */
-  const wallMat=new THREE.MeshStandardMaterial({color:0x39404a,roughness:.72,metalness:.42});
-  const WH=3.4, TH=0.4;
+  /* 边界围墙（高度/颜色跟着 play.look.wall 走） */
+  const wallMat=new THREE.MeshStandardMaterial({color:WS.c,roughness:WS.r,metalness:WS.m});
+  const WH=WS.h, TH=0.4;
   [[cx,B.minZ,W,TH],[cx,B.maxZ,W,TH],[B.minX,cz,TH,D],[B.maxX,cz,TH,D]].forEach(a=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(a[2],WH,a[3]),wallMat);
     m.position.set(a[0],WH/2,a[1]); world.add(addHit(m));
   });
 
-  /* 障碍：MAP.obstacles 已负责碰撞，这里只补外观（集装箱 / 油桶） */
-  const contMat=[0x8a2b22,0x1d4f6e,0x6e6a2a]; let bi=0;
+  /* 障碍：MAP.obstacles 已负责碰撞，这里只补外观 */
+  const contMat=[0x8a2b22,0x1d4f6e,0x6e6a2a];
+  const carMat=[0x2f3a48,0x5a2a26,0x36453a];
+  const stoneMat=new THREE.MeshStandardMaterial({color:0x9a9c95,roughness:.94,metalness:.02});
+  const woodMat=new THREE.MeshStandardMaterial({color:0x8a663a,roughness:.86,metalness:.04});
+  let bi=0;
   for(const o of MAP.obstacles){
     if(o.type==='box'){
-      const w=o.maxX-o.minX, d=o.maxZ-o.minZ, h=2.6;
-      const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
-        new THREE.MeshStandardMaterial({color:contMat[bi++%3],roughness:.62,metalness:.3}));
-      m.position.set((o.minX+o.maxX)/2,h/2,(o.minZ+o.maxZ)/2);
-      world.add(addHit(m));
-      const ribMat=new THREE.MeshStandardMaterial({color:0x14171a,roughness:.8});
-      for(let rz=o.minZ+0.6;rz<o.maxZ;rz+=1.4){
-        const rib=new THREE.Mesh(new THREE.BoxGeometry(w+0.04,h*0.9,0.06),ribMat);
-        rib.position.set(m.position.x,h/2,rz); world.add(rib);
+      const w=o.maxX-o.minX, d=o.maxZ-o.minZ;
+      const bx=(o.minX+o.maxX)/2, bz=(o.minZ+o.maxZ)/2;
+      const kind=o.kind||'container';
+      if(kind==='wall'){
+        const h=o.h||2.6;
+        const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stoneMat);
+        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        const cap=new THREE.Mesh(new THREE.BoxGeometry(w+0.08,0.1,d+0.08),
+          new THREE.MeshStandardMaterial({color:0x7d7f79,roughness:.9}));
+        cap.position.set(bx,h+0.05,bz); world.add(cap);
+      } else if(kind==='crate'){
+        const h=o.h||1.2;
+        const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),woodMat);
+        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        const bandMat=new THREE.MeshStandardMaterial({color:0x5b3f22,roughness:.9});
+        [0.25,0.75].forEach(t=>{
+          const band=new THREE.Mesh(new THREE.BoxGeometry(w+0.03,h*0.1,d+0.03),bandMat);
+          band.position.set(bx,h*t,bz); world.add(band);
+        });
+      } else if(kind==='car'){
+        const bh=0.75, ch=0.55;
+        const body=new THREE.Mesh(new THREE.BoxGeometry(w,bh,d),
+          new THREE.MeshStandardMaterial({color:carMat[bi++%3],roughness:.42,metalness:.55}));
+        body.position.set(bx,bh/2,bz); world.add(addHit(body));
+        const cab=new THREE.Mesh(new THREE.BoxGeometry(w*0.52,ch,d*0.9),MAT.glassDark);
+        cab.position.set(bx,bh+ch/2,bz); world.add(addHit(cab));
+      } else if(kind==='pillar'){
+        const h=o.h||3.2, r=Math.max(0.18,Math.min(w,d)/2);
+        const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),stoneMat);
+        m.position.set(bx,h/2,bz); world.add(addHit(m));
+      } else {
+        /* 集装箱（缺省）：长边方向铺竖棱板 */
+        const h=o.h||2.6;
+        const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+          new THREE.MeshStandardMaterial({color:contMat[bi++%3],roughness:.62,metalness:.3}));
+        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        const ribMat=new THREE.MeshStandardMaterial({color:0x14171a,roughness:.8});
+        if(w>=d){
+          for(let rx=o.minX+0.6;rx<o.maxX;rx+=1.4){
+            const rib=new THREE.Mesh(new THREE.BoxGeometry(0.06,h*0.9,d+0.04),ribMat);
+            rib.position.set(rx,h/2,bz); world.add(rib);
+          }
+        } else {
+          for(let rz=o.minZ+0.6;rz<o.maxZ;rz+=1.4){
+            const rib=new THREE.Mesh(new THREE.BoxGeometry(w+0.04,h*0.9,0.06),ribMat);
+            rib.position.set(bx,h/2,rz); world.add(rib);
+          }
+        }
       }
     } else if(o.type==='circle'){
       const g=new THREE.Group();
@@ -5066,6 +5134,25 @@ if(OPEN_LOT){
     }
   }
 
+  /* 灯位：play.lights 给了就逐个立灯杆喂灯池；没给还是原来的四角泛光灯 */
+  const LIGHTS=Array.isArray(MAP.lights)?MAP.lights:[];
+  if(LIGHTS.length){
+    const hexCol=v=>{
+      if(typeof v==='string'){ const n=parseInt(v.replace('#',''),16); return isFinite(n)?n:0xfff0c0; }
+      return (typeof v==='number'&&isFinite(v))?v:0xfff0c0;
+    };
+    LIGHTS.forEach(L=>{
+      const h=Math.max(1.2,L.h||5), lx=L.x||0, lz=L.z||0, col=hexCol(L.color);
+      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,h,8),MAT.darkSteel);
+      post.position.set(lx,h/2,lz); world.add(addHit(post));
+      const head=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.22,0.5),
+        new THREE.MeshStandardMaterial({color:0x22262a,roughness:.6,metalness:.6}));
+      head.position.set(lx,h,lz); world.add(head);
+      const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.16,10,8),new THREE.MeshBasicMaterial({color:col}));
+      bulb.position.set(lx,h-0.18,lz); world.add(bulb);
+      fixtures.push({p:new THREE.Vector3(lx,h-0.2,lz),c:col,i:L.intensity||45,d:L.range||26});
+    });
+  } else {
   /* 四角泛光灯：喂给灯池，随玩家远近点亮 */
   [[B.minX+1.5,B.minZ+1.5],[B.maxX-1.5,B.minZ+1.5],[B.minX+1.5,B.maxZ-1.5],[B.maxX-1.5,B.maxZ-1.5]]
   .forEach(a=>{
@@ -5076,6 +5163,7 @@ if(OPEN_LOT){
     head.position.set(a[0],6,a[1]); world.add(head);
     fixtures.push({p:new THREE.Vector3(a[0],6,a[1]),c:0xfff0c0,i:70,d:44});
   });
+  }
   }   /* end else: programmatic flat-lot */
 }
 
