@@ -20,6 +20,12 @@
   #top select{background:#070a0e;border:1px solid var(--line);border-radius:4px;color:var(--ink);
     padding:5px 6px;font:12px ui-monospace,Menlo,monospace;max-width:260px}
   #top select:focus{outline:none;border-color:var(--gold)}
+  #top a.lk{padding:4px 8px;border:1px solid var(--line);border-radius:4px;color:var(--dim);
+    text-decoration:none;font:12px/1 ui-monospace,Menlo,monospace;white-space:nowrap}
+  #top a.lk:hover{border-color:var(--gold);color:var(--gold)}
+  #top>button{padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:none;
+    color:var(--dim);cursor:pointer;font:12px/1 ui-monospace,Menlo,monospace;white-space:nowrap}
+  #top>button:hover{border-color:var(--gold);color:var(--gold)}
   #tools{position:fixed;left:14px;top:70px;display:flex;flex-direction:column;gap:6px;padding:8px}
   #tools button{width:96px;text-align:left;padding:7px 9px;background:none;border:1px solid var(--line);
     border-radius:4px;color:var(--dim);cursor:pointer;font:inherit;transition:.12s}
@@ -78,6 +84,8 @@
   <span class="dim" id="dimInfo">—</span>
   <select id="mapPick" title="打开官方图"><option value="">打开官方图…</option></select>
   <button type="button" id="btnView" title="Tab 切换">2D 俯视</button>
+  <a class="lk" href="./mapviz.html" target="_blank" rel="noopener"
+     title="地图库 / 体检台：看可达热区、问题清单">地图库 →</a>
 </div>
 
 <div id="tools" class="card">
