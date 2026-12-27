@@ -1,0 +1,21 @@
+name: map-audit
+
+# 地图体检上闸：任何一次改动只要让某张图出 err、或留下结构性死区，PR 直接红。
+# 判据写在 tools/map_audit.py 顶部（栅格 0.25 m / 玩家半径 0.38 m / 死区阈值 0.5 m² / 贴脸 7 m），
+# --strict 额外把 DEAD_ZONE（平时是 info）也当失败 —— 「站得下、走不进去」的空腔必须当场修掉。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: 抽地图数据 + 体检 + 生成可视化
+        run: ./tools/mapcheck.sh --strict

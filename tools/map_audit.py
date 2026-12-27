@@ -29,6 +29,11 @@ MIN_DEAD_AREA = 0.5 # 死区小于这个面积（m²）当障碍夹角噪声忽�
 SPAWN_CLEARANCE = 7.0  # 引擎 spawnOne() 的重试距离：≪这个值的刷怪区算贴脸
 CLOSE_SPAWN = SPAWN_CLEARANCE
 
+# --strict（CI 用）把这些 code 当失败，哪怕它们平时只是 info：
+# DEAD_ZONE 面积小、可能只是墙体夹角噪声，但每一处都该修（诊所楼梯井 3.6 m² 就是这么攒下来的）；
+# ZONE_CLOSE 不在名单里 —— 「近端贴脸、远端 7 m+ 可用」的刷怪区是已知可接受形态，只提示不拦。
+STRICT_CODES = {"DEAD_ZONE"}
+
 
 def box_dist(px, pz, o):
     dx = max(o["minX"] - px, 0.0, px - o["maxX"])
@@ -416,6 +421,16 @@ def main():
         write_md(payload, path)
         print(f"\n报告 → {path}")
 
+    if "--strict" in sys.argv:
+        bad = [(r["id"], i) for r in results for i in r["issues"]
+               if i["level"] == "err" or i["code"] in STRICT_CODES]
+        if bad:
+            for mid, i in bad:
+                print(f"STRICT FAIL [{mid}] {i['code']} {i['msg']}")
+            return 1
+        print("== STRICT PASS：err 0，且无结构性死区")
+    return 0
+
 
 def write_md(payload, path):
     L = ["# 丧尸围城地图体检报告", "",
@@ -440,4 +455,4 @@ def write_md(payload, path):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
