@@ -1295,7 +1295,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261227-a466a6aa';
+const DEMO_VER='build 20261227-0831c281';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1854,6 +1854,24 @@ try {
     _draft = (_d && _d.data) ? _d.data : null;
   }
 } catch (e) { console.warn('[draft] ' + (e && e.message || e)); }
+/* 草稿模式没有启动台：chooseSetup() 被短路，预渲染的那张 #launch 封面没人接管事件
+   （「部署」是它内部才装监听，点着没反应，游戏其实已经在后面跑）。这里连样式和
+   body.booting 一起摘掉，把画面直接交给 boot()，另挂一个小角标说明是草稿试玩。 */
+if (_draft) {
+  try {
+    document.body.classList.remove('booting');
+    var _launchEl = document.getElementById('launch'), _launchStyle = document.getElementById('launch-style');
+    if (_launchEl && _launchEl.parentNode) _launchEl.parentNode.removeChild(_launchEl);
+    if (_launchStyle && _launchStyle.parentNode) _launchStyle.parentNode.removeChild(_launchStyle);
+    var _badge = document.createElement('div');
+    _badge.id = 'draftBadge';
+    _badge.textContent = '草稿试玩 · ' + String(_draft.id || '?') + ' · 点一下画面锁视角 · 改完回编辑器导出 play';
+    _badge.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;padding:6px 10px;border-radius:4px;' +
+      'background:rgba(5,6,8,.6);color:#c9a961;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;pointer-events:none';
+    document.body.appendChild(_badge);
+  } catch (e) { console.warn('[draft] 摘启动台失败: ' + (e && e.message || e)); }
+  window.__DRAFT_AUTOSTART__ = true;
+}
 const PICKED = _draft || (await chooseSetup()) || (window.__MAP_CATALOG__ || [])[0] || {};
 /* 后台 preset 自带 play → 直接当 desc；否则按 id 拉 maps/<id>.js 取 data（草稿也要拉，为了拿 build 做视觉） */
 var MAP_MOD = null;
@@ -9251,6 +9269,14 @@ i18nStart();i18nMountSwitch();
 injectCharPicker();applyMapBranding();injectMapSwitch();
 }
 boot();
+/* 草稿试玩：boot() 装完监听就直接开局，不再让人在游戏自己那层菜单上再点一次 Deploy。
+   程序点击拿不到用户手势，鼠标视角锁不住 —— 画面里点一下即可（角标已写）。 */
+if (window.__DRAFT_AUTOSTART__) {
+  setTimeout(function () {
+    var _cta = document.getElementById('cta');
+    if (_cta) { try { _cta.click(); } catch (e) { console.warn('[draft] 自动开局失败: ' + (e && e.message || e)); } }
+  }, 200);
+}
 </script>
 </body>
 </html>
