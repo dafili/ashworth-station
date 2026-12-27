@@ -451,7 +451,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-92205d5a</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-1a0fe33c</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1115,10 +1115,22 @@ function makeFloor(spec) {
   };
 }
 
-function resolveObstacles(x, z, r, obstacles) {
+/* 头顶高度：障碍底面高出脚底这个数 ⇒ 悬空件，人从下面钻过去。
+   用 var 而不是 const：它在普通 script 里定义，module script 的僵尸逻辑也要读它。 */
+var BODY_H = 1.8;
+/* 一级台阶的抬腿上限：比别人矮的台面/矮墙可以直接走上去，不必跳 */
+var STEP_UP = 0.55;
+
+function resolveObstacles(x, z, r, obstacles, feetY) {
   if (!obstacles) return { x: x, z: z };
+  const fy = (feetY === undefined ? 0 : feetY);
+  const headY = fy + BODY_H;
   for (let i = 0; i < obstacles.length; i++) {
     const o = obstacles[i];
+    /* Y 轴分层：底面在头顶上方 = 从下面钻过去；顶面在脚底下方 = 已经踩在它上面，别再往旁边推 */
+    const oy0 = o.y0 || 0;
+    if (oy0 >= headY - 0.02) continue;
+    if (oy0 + (o.h || 2.6) <= fy + 0.06) continue;
     if (o.type === 'circle') {
       const dx = x - o.x, dz = z - o.z, rr = o.r + r, d2 = dx * dx + dz * dz;
       if (d2 < rr * rr && d2 > 1e-6) {
@@ -1184,20 +1196,38 @@ function makeMap(desc) {
       return x >= pb.minX && x <= pb.maxX && z >= pb.minZ && z <= pb.maxZ;
     },
 
-    /* 玩家位置夹取到可走矩形，再做一次障碍物推出 */
-    clampPlayer: function (x, z, r) {
+    /* 玩家位置夹取到可走矩形，再做一次障碍物推出（feetY = 脚底高度，决定头顶能钻多高的空档） */
+    clampPlayer: function (x, z, r, feetY) {
       x = clamp(x, pb.minX, pb.maxX); z = clamp(z, pb.minZ, pb.maxZ);
       r = (r === undefined ? 0 : r);
-      const p = resolveObstacles(x, z, r, obstacles);
+      const p = resolveObstacles(x, z, r, obstacles, feetY);
       return { x: clamp(p.x, pb.minX, pb.maxX), z: clamp(p.z, pb.minZ, pb.maxZ) };
     },
 
     /* 僵尸位置夹取：横向用 enemyBounds，纵向按地面带贴合（含斜坡平滑由调用方决定） */
-    clampEnemy: function (x, z, r) {
+    clampEnemy: function (x, z, r, feetY) {
       x = clamp(x, eb.minX, eb.maxX); z = clamp(z, eb.minZ, eb.maxZ);
       r = (r === undefined ? 0 : r);
-      const p = resolveObstacles(x, z, r, obstacles);
+      const p = resolveObstacles(x, z, r, obstacles, feetY);
       return { x: clamp(p.x, eb.minX, eb.maxX), z: clamp(p.z, eb.minZ, eb.maxZ) };
+    },
+
+    /* 脚下站得住的高度：盒顶（楼板 / 箱顶）里挑最高的一块，够不着就 -Infinity。
+       只在顶面不超过脚底 0.35 m 时算数 —— 否则走楼板底下会被吸到楼上去。 */
+    supportY: function (x, z, feetY, pad) {
+      let best = -Infinity;
+      const fy = (feetY === undefined ? 0 : feetY);
+      const rr = (pad === undefined ? 0.22 : pad);
+      for (let i = 0; i < obstacles.length; i++) {
+        const o = obstacles[i];
+        if (o.type !== 'box') continue;
+        const top = (o.y0 || 0) + (o.h || 2.6);
+        if (top > fy + STEP_UP || top <= best) continue;
+        if (x < o.minX - rr || x > o.maxX + rr) continue;
+        if (z < o.minZ - rr || z > o.maxZ + rr) continue;
+        best = top;
+      }
+      return best;
     },
 
     playerSpawn: function () { return { x: playerSpawn.x, y: playerSpawn.y, z: playerSpawn.z }; },
@@ -1331,7 +1361,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261227-92205d5a';
+const DEMO_VER='build 20261227-1a0fe33c';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -5390,58 +5420,59 @@ if(OPEN_LOT){
     if(o.type==='box'){
       const w=o.maxX-o.minX, d=o.maxZ-o.minZ;
       const bx=(o.minX+o.maxX)/2, bz=(o.minZ+o.maxZ)/2;
+      const oy0=o.y0||0;   /* 离地标高：悬空件从这里往上长，不填就是落地 */
       const kind=o.kind||'container';
       /* 挂了贴图就只出这一块贴图盒子 —— 跟编辑器预览一致，不再叠竖棱/横带/压顶这些装饰 */
       const texM=o.tex?mapTexMat(o.tex,w,d,o.h||2.6):null;
       if(texM){
         const h=o.h||2.6;
         const tm=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),texM);
-        tm.position.set(bx,h/2,bz); world.add(addHit(tm));
+        tm.position.set(bx,oy0+h/2,bz); world.add(addHit(tm));
         continue;
       }
       if(kind==='wall'){
         const h=o.h||2.6;
         const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),stoneMat);
-        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        m.position.set(bx,oy0+h/2,bz); world.add(addHit(m));
         const cap=new THREE.Mesh(new THREE.BoxGeometry(w+0.08,0.1,d+0.08),
           new THREE.MeshStandardMaterial({color:0x7d7f79,roughness:.9}));
-        cap.position.set(bx,h+0.05,bz); world.add(cap);
+        cap.position.set(bx,oy0+h+0.05,bz); world.add(cap);
       } else if(kind==='crate'){
         const h=o.h||1.2;
         const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),woodMat);
-        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        m.position.set(bx,oy0+h/2,bz); world.add(addHit(m));
         const bandMat=new THREE.MeshStandardMaterial({color:0x5b3f22,roughness:.9});
         [0.25,0.75].forEach(t=>{
           const band=new THREE.Mesh(new THREE.BoxGeometry(w+0.03,h*0.1,d+0.03),bandMat);
-          band.position.set(bx,h*t,bz); world.add(band);
+          band.position.set(bx,oy0+h*t,bz); world.add(band);
         });
       } else if(kind==='car'){
         const bh=0.75, ch=0.55;
         const body=new THREE.Mesh(new THREE.BoxGeometry(w,bh,d),
           new THREE.MeshStandardMaterial({color:carMat[bi++%3],roughness:.42,metalness:.55}));
-        body.position.set(bx,bh/2,bz); world.add(addHit(body));
+        body.position.set(bx,oy0+bh/2,bz); world.add(addHit(body));
         const cab=new THREE.Mesh(new THREE.BoxGeometry(w*0.52,ch,d*0.9),MAT.glassDark);
-        cab.position.set(bx,bh+ch/2,bz); world.add(addHit(cab));
+        cab.position.set(bx,oy0+bh+ch/2,bz); world.add(addHit(cab));
       } else if(kind==='pillar'){
         const h=o.h||3.2, r=Math.max(0.18,Math.min(w,d)/2);
         const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),stoneMat);
-        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        m.position.set(bx,oy0+h/2,bz); world.add(addHit(m));
       } else {
         /* 集装箱（缺省）：长边方向铺竖棱板 */
         const h=o.h||2.6;
         const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
           new THREE.MeshStandardMaterial({color:contMat[bi++%3],roughness:.62,metalness:.3}));
-        m.position.set(bx,h/2,bz); world.add(addHit(m));
+        m.position.set(bx,oy0+h/2,bz); world.add(addHit(m));
         const ribMat=new THREE.MeshStandardMaterial({color:0x14171a,roughness:.8});
         if(w>=d){
           for(let rx=o.minX+0.6;rx<o.maxX;rx+=1.4){
             const rib=new THREE.Mesh(new THREE.BoxGeometry(0.06,h*0.9,d+0.04),ribMat);
-            rib.position.set(rx,h/2,bz); world.add(rib);
+            rib.position.set(rx,oy0+h/2,bz); world.add(rib);
           }
         } else {
           for(let rz=o.minZ+0.6;rz<o.maxZ;rz+=1.4){
             const rib=new THREE.Mesh(new THREE.BoxGeometry(w+0.04,h*0.9,0.06),ribMat);
-            rib.position.set(bx,h/2,rz); world.add(rib);
+            rib.position.set(bx,oy0+h/2,rz); world.add(rib);
           }
         }
       }
@@ -6087,6 +6118,10 @@ function updateEnemies(dt){
 
     for(let b=0;b<MAP.obstacles.length;b++){
       const ob=MAP.obstacles[b];
+      /* 悬空件（底面高过头顶）从下面钻过去，不参与推离；脚下的平台也不再往旁边挤 */
+      const oby0=ob.y0||0;
+      if(oby0>=e.pos.y+BODY_H-0.02)continue;
+      if(oby0+(ob.h||2.6)<=e.pos.y+0.06)continue;
       if(ob.type==='circle'){
         const ddx=e.pos.x-ob.x, ddz=e.pos.z-ob.z;
         const d2=ddx*ddx+ddz*ddz, rr=ob.r+e.radius+0.25;
@@ -6161,9 +6196,11 @@ function updateEnemies(dt){
 
     /* End-wall space behind the player lets enemies circle corner campers. */
     e.pos.z=clamp(e.pos.z,MAP.enemyBounds.minZ,MAP.enemyBounds.maxZ);
-    const targetY=(e.state==='exit')?0:MAP.floorY(e.pos.x,e.pos.z);
-    e.pos.y=lerp(e.pos.y,clamp(targetY,BED,0),Math.min(1,dt*7));
-    {const _ec=MAP.clampEnemy(e.pos.x,e.pos.z,e.radius);e.pos.x=_ec.x;e.pos.z=_ec.z;}
+    const tf=MAP.floorY(e.pos.x,e.pos.z);
+    const ts=MAP.supportY(e.pos.x,e.pos.z,e.pos.y,e.radius*0.7);
+    const targetY=(e.state==='exit')?0:(ts>tf?ts:tf);
+    e.pos.y=lerp(e.pos.y,clamp(targetY,BED,12),Math.min(1,dt*7));
+    {const _ec=MAP.clampEnemy(e.pos.x,e.pos.z,e.radius,e.pos.y);e.pos.x=_ec.x;e.pos.z=_ec.z;}
 
     /* animation */
     const g=e.g;
@@ -7000,8 +7037,13 @@ function updatePlayer(dt){
   player.pos.z+=player.vel.z*dt;
 
   if(touch.jump&&!dmFrozen){touch.jump=false;if(player.onGround){player.vy=7.1;player.onGround=false;}}
-  const gy=MAP.floorY(player.pos.x,player.pos.z);   // 地图地面；车站在平台上恒为 0
-  if(player.onGround)player.y=gy;
+  const gy0=MAP.floorY(player.pos.x,player.pos.z);   // 地图地面；车站在平台上恒为 0
+  /* 楼板/箱顶：站得上去；走出边缘就交给重力掉下去，别瞬移贴地 */
+  const gyS=MAP.supportY(player.pos.x,player.pos.z,player.y,0.24);
+  const gy=gyS>gy0?gyS:gy0;
+  if(player.onGround){
+    if(gy>player.y-STEP_UP)player.y=gy; else player.onGround=false;
+  }
   const prevVy=player.vy;
   player.vy-=24*dt;
   player.y+=player.vy*dt;
@@ -7013,7 +7055,7 @@ function updatePlayer(dt){
 
   /* Pulled in from 1.6 so a corner-camper leaves usable ground behind them;
      enemies clamp to 0.55 from the end wall and can now get round the back. */
-  {const _c=MAP.clampPlayer(player.pos.x,player.pos.z,0.38);player.pos.x=_c.x;player.pos.z=_c.z;}
+  {const _c=MAP.clampPlayer(player.pos.x,player.pos.z,0.38,player.y);player.pos.x=_c.x;player.pos.z=_c.z;}
 
   /* Enemies were never solid, so a crowd could be walked straight through and
      the pack behind you never cost anything. They push now, which is what makes
