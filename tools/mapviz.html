@@ -45,13 +45,21 @@
   #legend{position:absolute;right:12px;bottom:10px;font:11px/1.7 ui-monospace,Menlo,monospace;color:var(--dim);
     background:rgba(7,10,14,.82);border:1px solid var(--line);padding:7px 10px}
   .sw{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:middle}
-  #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
-  #stats{padding:12px 14px;border-bottom:1px solid var(--line)}
-  #stats h2,#issues h2,#edit h2{font-size:11px;letter-spacing:.2em;color:var(--dim);margin:0 0 9px;font-weight:400;text-transform:uppercase}
+  #side{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;min-height:0}
+  #sideScroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+  #stats{border-bottom:1px solid var(--line)}
+  #stats summary,#insp details.dgrp>summary{cursor:pointer;list-style:none;display:flex;align-items:center;
+    justify-content:space-between;color:var(--dim);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+  #stats summary{padding:12px 14px}
+  #stats summary::-webkit-details-marker,#insp details.dgrp>summary::-webkit-details-marker{display:none}
+  #stats summary::after,#insp details.dgrp>summary::after{content:"\25BE";font-size:9px;opacity:.65}
+  #stats:not([open]) summary::after,#insp details.dgrp:not([open])>summary::after{content:"\25B8"}
+  #stats #kv{padding:0 14px 12px}
+  #issues h2,#edit h2{font-size:11px;letter-spacing:.2em;color:var(--dim);margin:0 0 9px;font-weight:400;text-transform:uppercase}
   .kv{display:flex;justify-content:space-between;font-size:12px;padding:2px 0}
   .kv span{color:var(--dim)}.kv b{font-weight:500;font-family:ui-monospace,Menlo,monospace}
   .kv b.up{color:var(--err)}.kv b.down{color:var(--heat)}
-  #issues{flex:1;overflow:auto;padding:12px 14px}
+  #issues{padding:12px 14px}
   .iss{border-left:2px solid var(--info);padding:5px 0 5px 9px;margin-bottom:8px;cursor:pointer}
   .iss:hover{background:#161d26}
   .iss.err{border-color:var(--err)}.iss.warn{border-color:var(--warn)}.iss.info{border-color:var(--line)}
@@ -61,7 +69,7 @@
   #tip{position:absolute;padding:3px 7px;background:#0d131a;border:1px solid var(--line);font:11px ui-monospace,monospace;
     color:var(--ink);pointer-events:none;display:none;white-space:nowrap}
   /* ---------- 编辑器 ---------- */
-  #edit{border-bottom:1px solid var(--line);padding:10px 14px 12px;background:#0e1319}
+  #edit{padding:10px 14px 12px;background:#0e1319;border-bottom:1px solid var(--line)}
   #edit .tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
   #edit .tools button{flex:1 1 auto;min-width:48px;background:none;border:1px solid var(--line);color:var(--dim);
     font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
@@ -81,13 +89,17 @@
   #insp .f select:focus{outline:none;border-color:var(--gold)}
   #insp .del{width:100%;margin-top:8px;background:rgba(255,95,86,.12);border:1px solid rgba(255,95,86,.4);
     color:var(--err);font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
-  #edit .row2{display:flex;gap:6px;margin-top:6px}
-  #edit .row2 button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);
+  #actbar{flex:0 0 auto;border-top:1px solid var(--line);background:#0b1016;padding:8px 14px 9px;max-height:62vh;overflow:auto}
+  .row2{display:flex;gap:6px;margin-top:6px}
+  .row2 button{flex:1;background:none;border:1px solid var(--line);color:var(--dim);
     font:inherit;font-size:11.5px;padding:4px 0;cursor:pointer;border-radius:2px}
-  #edit .row2 button:hover{color:var(--ink);border-color:#3b4652}
-  #edit .row2 button.primary{color:var(--gold);border-color:rgba(201,169,97,.55)}
-  #edit .row2 button:disabled{opacity:.35;cursor:default}
+  .row2 button:hover{color:var(--ink);border-color:#3b4652}
+  .row2 button.primary{color:var(--gold);border-color:rgba(201,169,97,.55)}
+  .row2 button:disabled{opacity:.35;cursor:default}
   #msg{margin-top:7px;font:11px ui-monospace,Menlo,monospace;color:var(--dim);min-height:15px;line-height:1.5}
+  #msg:empty{display:none}
+  #insp details.dgrp{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px}
+  #insp details.dgrp[open]>summary{margin-bottom:4px}
   #msg.err{color:var(--err)}#msg.ok{color:var(--heat)}
 
   /* ---- 新建地图 / 我的地图 / 弹窗 ---- */
@@ -118,7 +130,9 @@
   @media (max-width: 900px){
     #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
     #list{border-right:0;border-bottom:1px solid var(--line);max-height:32vh}
-    #edit .tools button,#edit .row2 button,#bar button{min-height:40px}
+    #edit .tools button,.row2 button,#bar button{min-height:40px}
+    #sideScroll{overflow:visible}
+    #actbar{position:sticky;bottom:0;z-index:5}
     .mapitem{padding:12px 14px}
   }
 </style>
@@ -154,26 +168,30 @@
     </div>
   </section>
   <aside id="side">
-    <div id="stats"><h2>统计</h2><div id="kv"></div></div>
-    <div id="edit" hidden>
-      <h2>编辑器</h2>
-      <div class="tools">
-        <button type="button" data-tool="select" class="on">选择</button>
-        <button type="button" data-tool="circle">+圆</button>
-        <button type="button" data-tool="box">+盒</button>
-        <button type="button" data-tool="wall">+墙</button>
-        <button type="button" data-tool="door">门洞</button>
-        <button type="button" data-tool="lamp">灯</button>
-        <button type="button" data-tool="spawn">出生点</button>
+    <div id="sideScroll">
+      <details id="stats" open><summary>统计</summary><div id="kv"></div></details>
+      <div id="edit" hidden>
+        <h2>编辑器</h2>
+        <div class="tools">
+          <button type="button" data-tool="select" class="on">选择</button>
+          <button type="button" data-tool="circle">+圆</button>
+          <button type="button" data-tool="box">+盒</button>
+          <button type="button" data-tool="wall">+墙</button>
+          <button type="button" data-tool="door">门洞</button>
+          <button type="button" data-tool="lamp">灯</button>
+          <button type="button" data-tool="spawn">出生点</button>
+        </div>
+        <div id="insp"></div>
       </div>
-      <div id="insp"></div>
+      <div id="issues"><h2>问题</h2><div id="issBody"></div></div>
+    </div>
+    <div id="actbar" hidden>
       <div class="row2"><button type="button" id="undo" disabled>撤销</button><button type="button" id="redo" disabled>重做</button></div>
       <div class="row2"><button type="button" id="export" class="primary">导出 play</button><button type="button" id="playtest" class="primary">试玩</button></div>
       <div class="row2" id="mineRow" hidden><button type="button" id="saveMine" class="primary">保存到本机</button><button type="button" id="delMap" class="del">删掉这张</button></div>
       <div class="row2"><button type="button" id="resetEdit">还原原图</button><button type="button" id="dropDraft">清本地草稿</button></div>
       <div id="msg"></div>
     </div>
-    <div id="issues"><h2>问题</h2><div id="issBody"></div></div>
   </aside>
 </div>
 <div id="dlg" hidden>
@@ -1111,6 +1129,7 @@
     if (!cur) return;
     EDIT = true;
     document.getElementById('edit').hidden = false;
+    document.getElementById('actbar').hidden = false;
     document.getElementById('editBtn').classList.add('on');
     if (!keep || !work){
       var saved = null;
@@ -1137,6 +1156,7 @@
   function exitEdit(){
     EDIT = false;
     document.getElementById('edit').hidden = true;
+    document.getElementById('actbar').hidden = true;
     document.getElementById('editBtn').classList.remove('on');
     work = null; live = null; sel = -1; selLamp = -1; dragWall = null;
     tool = 'select'; dragObs = null; dragSpawn = false;
@@ -1168,6 +1188,12 @@
     return '<div class="f"><label for="'+id+'">'+label+'</label>'
       + '<input id="'+id+'" data-num="1" type="number" step="0.05" value="'+val+'"></div>'
       + '<span data-hook="'+id+'" hidden></span>';
+  }
+
+  var dgrpOpen = {pb: false, eb: false, sp: false};
+  function dgrp(key, title, inner){
+    return '<details class="dgrp" data-dgrp="' + key + '"' + (dgrpOpen[key] ? ' open' : '') + '>'
+      + '<summary>' + title + '</summary>' + inner + '</details>';
   }
 
   function renderInspector(){
@@ -1229,13 +1255,19 @@
       h += '<div class="hint">0 盏 = 引擎用四角泛光灯。想自定义就用工具栏「灯」在图上点。</div>';
     }
 
-    h += '<div class="grp">playerBounds</div>' + numField('minX', pb.minX, 1) + numField('maxX', pb.maxX, 1)
-       + numField('minZ', pb.minZ, 1) + numField('maxZ', pb.maxZ, 1);
-    h += '<div class="grp">enemyBounds</div>' + numField('minX', eb.minX, 1) + numField('maxX', eb.maxX, 1)
-       + numField('minZ', eb.minZ, 1) + numField('maxZ', eb.maxZ, 1);
-    h += '<div class="grp">playerSpawn</div>' + numField('x', sp.x, 1) + numField('z', sp.z, 1);
+    h += dgrp('pb', 'playerBounds', numField('minX', pb.minX, 1) + numField('maxX', pb.maxX, 1)
+       + numField('minZ', pb.minZ, 1) + numField('maxZ', pb.maxZ, 1));
+    h += dgrp('eb', 'enemyBounds', numField('minX', eb.minX, 1) + numField('maxX', eb.maxX, 1)
+       + numField('minZ', eb.minZ, 1) + numField('maxZ', eb.maxZ, 1));
+    h += dgrp('sp', 'playerSpawn', numField('x', sp.x, 1) + numField('z', sp.z, 1));
 
     box.innerHTML = h;
+    var dgs = box.querySelectorAll('details.dgrp');
+    for (var dgi = 0; dgi < dgs.length; dgi++){
+      dgs[dgi].addEventListener('toggle', function(){
+        dgrpOpen[this.getAttribute('data-dgrp')] = this.open;
+      });
+    }
 
     /* 绑定：障碍字段 */
     if (o){
