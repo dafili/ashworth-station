@@ -35,6 +35,23 @@
 骨架 `build: null` ⇒ `index.html` 退化成程序化空地（沥青地面 + 车道线 + 波纹钢围栏），碰撞永远只认 `play.obstacles`。
 跑完默认跟一次 `./tools/mapcheck.sh --strict`，新图直接进编辑器左栏；细调后把导出的 `<id>.play.js` 贴回覆盖 `play` 段，再 `ship.sh` 发车。
 
+## 玩家投稿 → 上架（闭环）
+
+玩家在 `tools/mapviz.html?edit=1` 里造完图，点底栏「**上架码**」会拿到一行 `MP1.xxx`（整张图的 base64，含 play + env）并自动复制。玩家把这一行发过来（微信，或在仓库开个 `地图上架：<名字>` 的 issue 贴进来），这边一条命令入库：
+
+```bash
+/usr/local/bin/python3 tools/map_intake.py --code-file /tmp/submit.txt   # 文件/stdin 里的 MP1 码
+/usr/local/bin/python3 tools/map_intake.py --issue 106 --reply            # 直接从 issue 取码，结论回贴该单
+```
+
+它做七件事：解包（MP1 码 / 导出的 `.js` / 裸 JSON 都吃）→ 校验（边长 16–120 m、出生点净距 ≥0.55 m 且不埋障碍、障碍 ≤300、刷怪区在 enemyBounds 内）→ **补缺**（没刷怪区就沿四边扫空位自动生成 north/west/east，权重按离出生点距离给 2/1；没 env 用默认夜色）→ 落 `maps/<id>.js` + `maps/catalog.js` → 无头 chromium 按「出生点平视中心」截 `shots/<id>.jpg`（960×540，render 补丁糊引擎每帧回写的相机）→ 跑 extract/audit/build → 打印审图报告。
+
+体检有 err 默认**回滚**（maps/ catalog/ shots/ 全部还原），`--keep` 才留；`--dry-run` 只审不落盘；`--replace` 覆盖同 id；`--id` 改名；`--ship` 过了直接发车。
+
+刷怪区为什么必须补：`MAP.pickSpawn()` 在 `spawnZones` 为空时返回 null，`spawnOne()` 只能落到 `{x:0, z:enemyBounds.minZ+1}` 一个点，等于全图僵尸从一个点涌出来。
+
+缩略图靠无头 chromium 真渲染（`--use-gl=swiftshader`），容器里没中文字体时 HUD 会变方框 ⇒ 装一份 Noto Sans SC 到 `/usr/share/fonts/truetype/notosc/` 再 `fc-cache -f`。
+
 ## 判据（对齐引擎真实行为）
 
 | 项 | 取值 | 引擎出处 |
