@@ -303,7 +303,9 @@ function drawLamps() {
 
 /* ============ 几何：一个 part → 一个 mesh ============ */
 const meshes = new Map();   // id -> mesh
-let selHelper = null;       // 选中描边（不换材质，贴图才看得见）
+let selHelpers = [];        // 选中描边（多选时每个对象一条，不换材质，贴图才看得见）
+let selIds = [];            // 多选集合；selId 仍是「主选」，给右侧面板和尺寸栏用
+let clip = null;            // Ctrl+C 的剪贴板 {items, lamps, n}
 
 function sizeOf(p) {
   return { w: p.maxX - p.minX, d: p.maxZ - p.minZ, h: p.h };
@@ -329,7 +331,7 @@ function updatePartMesh(p) {
   const m = meshes.get(p.id);
   if (!m) { rebuild(); return; }
   applyPartXform(m, p);
-  if (selHelper && selId === p.id) selHelper.update();
+  for (const h of selHelpers) h.update();
 }
 function rebuild() {
   for (const [, m] of meshes) { world.remove(m); }
@@ -351,9 +353,16 @@ function refreshSelVisual() {
     const p = partById(id);
     m.material = p.tex ? texMat(p) : (MATS[p.kind] || MATS.wall);
   }
-  if (selHelper) { scene.remove(selHelper); selHelper.geometry.dispose(); selHelper.material.dispose(); selHelper = null; }
-  const sel = selId ? meshes.get(selId) : null;
-  if (sel) { selHelper = new THREE.BoxHelper(sel, 0xc9a961); scene.add(selHelper); }
+  for (const h of selHelpers) { scene.remove(h); h.geometry.dispose(); h.material.dispose(); }
+  selHelpers = [];
+  const ids = selIds.length ? selIds : (selId ? [selId] : []);
+  for (const id of ids) {
+    const m = meshes.get(id);
+    if (!m) continue;
+    const h = new THREE.BoxHelper(m, 0xc9a961);
+    scene.add(h);
+    selHelpers.push(h);
+  }
 }
 
 function partById(id) { return parts.find(p => p.id === id); }
@@ -541,6 +550,19 @@ function showRectPreview(x0, z0, x1, z1, h) {
   dragPreview.position.set((x0 + x1) / 2, h / 2, (z0 + z1) / 2);
   world.add(dragPreview);
 }
+/* 框选：贴地的金线框，不遮挡也不挡拾取 */
+function showBandPreview(x0, z0, x1, z1) {
+  clearPreview();
+  const minX = Math.min(x0, x1), maxX = Math.max(x0, x1);
+  const minZ = Math.min(z0, z1), maxZ = Math.max(z0, z1);
+  if (maxX - minX < 0.02 && maxZ - minZ < 0.02) return;
+  const g = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(minX, 0.06, minZ), new THREE.Vector3(maxX, 0.06, minZ),
+    new THREE.Vector3(maxX, 0.06, maxZ), new THREE.Vector3(minX, 0.06, maxZ)
+  ]);
+  dragPreview = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: 0xc9a961 }));
+  world.add(dragPreview);
+}
 
 cv.addEventListener('pointerdown', ev => {
   cv.setPointerCapture(ev.pointerId);
@@ -615,17 +637,25 @@ cv.addEventListener('pointerdown', ev => {
   }
   /* select */
   const lampId = pickLamp(ev);
-  if (lampId) { selId = lampId; rebuild(); renderInsp(); return; }
+  if (lampId) { selIds = [lampId]; selId = lampId; rebuild(); renderInsp(); return; }
   const hit = pickMesh(ev);
   if (hit) {
-    selId = hit.object.userData.id;
-    const p = partById(selId);
+    const id = hit.object.userData.id;
+    /* 拖已选中的对象 = 整组一起搬；拖没选中的 = 只搬它自己 */
+    if (!selIds.includes(id)) selIds = [id];
+    selId = id;
     const gp2 = groundPoint(ev);
     snapshot();
-    S.drag = { kind: 'move', id: selId, x0: gp2 ? gp2.x : 0, z0: gp2 ? gp2.z : 0,
-               minX0: p.minX, maxX0: p.maxX, minZ0: p.minZ, maxZ0: p.maxZ, moved: false };
+    const items = selIds.map(x => {
+      const q = partById(x);
+      return q ? { id: x, minX0: q.minX, maxX0: q.maxX, minZ0: q.minZ, maxZ0: q.maxZ } : null;
+    }).filter(Boolean);
+    S.drag = { kind: 'move', id, x0: gp2 ? gp2.x : 0, z0: gp2 ? gp2.z : 0, items, moved: false };
   } else {
-    selId = null;
+    /* 空地上拖 = 框选；只点不拖 = 取消选择 */
+    if (!ev.shiftKey) { selIds = []; selId = null; }
+    const gp3 = groundPoint(ev);
+    if (gp3) S.drag = { kind: 'band', x0: gp3.x, z0: gp3.z, x1: gp3.x, z1: gp3.z, add: !!ev.shiftKey };
   }
   rebuild(); renderInsp(); syncVCB();
 });
@@ -674,15 +704,26 @@ cv.addEventListener('pointermove', ev => {
     else showRectPreview(p.minX, lo, p.maxX, hi, p.h);
     return;
   }
+  if (d.kind === 'band') {
+    const gp = groundPoint(ev);
+    if (!gp) return;
+    d.x1 = gp.x; d.z1 = gp.z;
+    showBandPreview(d.x0, d.z0, d.x1, d.z1);
+    return;
+  }
   if (d.kind === 'move') {
     const gp = groundPoint(ev);
     if (!gp) return;
-    let dx = snap(gp.x - d.x0, snapOn), dz = snap(gp.z - d.z0, snapOn);
+    const dx = snap(gp.x - d.x0, snapOn), dz = snap(gp.z - d.z0, snapOn);
     if (dx || dz) d.moved = true;
-    const p = partById(d.id);
-    p.minX = +(d.minX0 + dx).toFixed(3); p.maxX = +(d.maxX0 + dx).toFixed(3);
-    p.minZ = +(d.minZ0 + dz).toFixed(3); p.maxZ = +(d.maxZ0 + dz).toFixed(3);
-    updatePartMesh(p); syncVCB();
+    for (const it of d.items) {
+      const p = partById(it.id);
+      if (!p) continue;
+      p.minX = +(it.minX0 + dx).toFixed(3); p.maxX = +(it.maxX0 + dx).toFixed(3);
+      p.minZ = +(it.minZ0 + dz).toFixed(3); p.maxZ = +(it.maxZ0 + dz).toFixed(3);
+      updatePartMesh(p);
+    }
+    syncVCB();
     return;
   }
   if (d.kind === 'push') {
@@ -711,6 +752,21 @@ cv.addEventListener('pointerup', ev => {
   S.drag = null;
   clearPreview();
   if (!d) return;
+
+  if (d.kind === 'band') {
+    /* 框选：只选「有交集」的盒子，灯按中心点算 */
+    const minX = Math.min(d.x0, d.x1), maxX = Math.max(d.x0, d.x1);
+    const minZ = Math.min(d.z0, d.z1), maxZ = Math.max(d.z0, d.z1);
+    if (maxX - minX < 0.2 && maxZ - minZ < 0.2) { rebuild(); renderInsp(); syncVCB(); return; }
+    const ids = parts.filter(p => p.maxX > minX && p.minX < maxX && p.maxZ > minZ && p.minZ < maxZ).map(p => p.id);
+    const lampIds = lights.filter(l => l.x >= minX && l.x <= maxX && l.z >= minZ && l.z <= maxZ).map(l => l.id);
+    const all = d.add ? [...selIds, ...ids, ...lampIds] : [...ids, ...lampIds];
+    selIds = [...new Set(all)];
+    selId = selIds.length ? selIds[selIds.length - 1] : null;
+    rebuild(); renderInsp(); syncVCB();
+    toast(selIds.length ? `选中 ${selIds.length} 个` : '框里没东西');
+    return;
+  }
 
   if (d.kind === 'rect' && d.x1 !== undefined) {
     const h = +document.getElementById('defH').value || 3;
@@ -870,7 +926,10 @@ function renderInsp() {
     return;
   }
   const w = p.maxX - p.minX, d = p.maxZ - p.minZ;
+  const multiNote = selIds.length > 1
+    ? `<div class="dim" style="font-size:12px">已选 ${selIds.length} 个对象，下面只改主选</div>` : '';
   box.innerHTML = `
+    ${multiNote}
     <div class="f"><label>类型</label>
       <select id="oKind">${KINDS.map(k => `<option value="${k}"${k === p.kind ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
     <div class="f"><label>位置X</label><input id="oX" type="number" step="0.25" value="${((p.minX + p.maxX) / 2).toFixed(2)}"></div>
@@ -944,23 +1003,63 @@ function renderLampInsp(box, L) {
 }
 
 function delSel() {
-  if (!selId) return;
+  const ids = selIds.length ? selIds.slice() : (selId ? [selId] : []);
+  if (!ids.length) return;
   snapshot();
-  if (lampById(selId)) {
-    lights = lights.filter(l => l.id !== selId);
-    selId = null; rebuild(); renderInsp(); toast('灯已删除');
-    return;
-  }
-  parts = parts.filter(p => p.id !== selId);
-  selId = null;
-  rebuild(); renderInsp(); syncVCB(); toast('已删除');
+  const partN = ids.filter(id => partById(id)).length;
+  const lampN = ids.filter(id => lampById(id)).length;
+  parts = parts.filter(p => !ids.includes(p.id));
+  lights = lights.filter(l => !ids.includes(l.id));
+  selIds = []; selId = null;
+  rebuild(); renderInsp(); syncVCB();
+  toast(`删除 ${partN + lampN} 个`);
 }
+/* 克隆：整组一起右下方偏 0.5 m，贴图/高度/类型都带过去 */
 function dupSel() {
-  const p = selId ? partById(selId) : null;
-  if (!p) return;
+  const ids = selIds.length ? selIds.slice() : (selId ? [selId] : []);
+  const src = ids.map(id => partById(id)).filter(Boolean);
+  if (!src.length) return toast('先选中盒子再复制');
   snapshot();
-  const c = addPart(p.minX + 0.5, p.maxX + 0.5, p.minZ + 0.5, p.maxZ + 0.5, p.h, p.kind);
-  if (c) { selId = c.id; rebuild(); renderInsp(); syncVCB(); }
+  const made = [];
+  for (const p of src) {
+    const q = addPart(p.minX + 0.5, p.maxX + 0.5, p.minZ + 0.5, p.maxZ + 0.5, p.h, p.kind);
+    if (q) { if (p.tex) q.tex = p.tex; made.push(q.id); }
+  }
+  selIds = made; selId = made.length ? made[made.length - 1] : null;
+  rebuild(); renderInsp(); syncVCB();
+  toast(`复制 ${made.length} 个（右下 0.5 m）`);
+}
+/* 复制粘贴：Ctrl+C 记下相对位置，Ctrl+V 每粘一次向右下再挪 1 m */
+function copySel() {
+  const ids = selIds.length ? selIds.slice() : (selId ? [selId] : []);
+  const items = ids.map(id => {
+    const p = partById(id);
+    return p ? { kind: p.kind, h: p.h, tex: p.tex, x: p.minX, z: p.minZ,
+                 w: +(p.maxX - p.minX).toFixed(3), d: +(p.maxZ - p.minZ).toFixed(3) } : null;
+  }).filter(Boolean);
+  const lamps = ids.map(id => lampById(id)).filter(Boolean)
+    .map(l => ({ kind: l.kind, x: l.x, z: l.z, h: l.h, color: l.color, intensity: l.intensity, range: l.range }));
+  if (!items.length && !lamps.length) return toast('先选中东西再 Ctrl+C');
+  clip = { items, lamps, n: 0 };
+  toast(`已复制 ${items.length + lamps.length} 个，Ctrl+V 粘到右下 1 m`);
+}
+function pasteSel() {
+  if (!clip || (!clip.items.length && !clip.lamps.length)) return toast('剪贴板是空的');
+  snapshot();
+  clip.n += 1;
+  const off = clip.n;
+  const made = [];
+  for (const it of clip.items) {
+    const q = addPart(it.x + off, it.x + off + it.w, it.z + off, it.z + off + it.d, it.h, it.kind);
+    if (q) { if (it.tex) q.tex = it.tex; made.push(q.id); }
+  }
+  for (const l of clip.lamps) {
+    const L = addLamp(l.x + off, l.z + off, l.kind);
+    if (L) { L.h = l.h; L.color = l.color; L.intensity = l.intensity; L.range = l.range; made.push(L.id); }
+  }
+  selIds = made; selId = made.length ? made[made.length - 1] : null;
+  rebuild(); renderInsp(); syncVCB();
+  toast(`粘贴 ${made.length} 个（右下 ${off} m）`);
 }
 
 /* ============ 出生点标记 ============ */
@@ -992,7 +1091,8 @@ function setTool(t) {
   };
   document.getElementById('hint').innerHTML =
     '<b>左键</b>' + tips[t] + ' · <b>右键拖</b>转视角 · <b>中键拖</b>平移 · <b>滚轮</b>缩放<br>' +
-    '拖拽时按住 <b>Alt</b> 关闭吸附 · <b>Del</b> 删选中 · <b>Ctrl+Z</b> 撤销';
+    '拖拽时按住 <b>Alt</b> 关闭吸附 · <b>Del</b> 删选中 · <b>Ctrl+Z</b> 撤销<br>' +
+    '<b>选择</b>工具在空地拖 = 框选多个；<b>Ctrl+C/V</b> 复制粘贴 · <b>Ctrl+D</b> 克隆';
 }
 
 /* ============ 导出 ============ */
@@ -1073,6 +1173,10 @@ addEventListener('keydown', e => {
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); return; }
   if (e.key === 'Tab') { e.preventDefault(); setView2d(!view2d); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redoStep() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); dupSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); copySel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') { e.preventDefault(); pasteSel(); return; }
+  if (e.key === 'Escape') { selIds = []; selId = null; rebuild(); renderInsp(); syncVCB(); return; }
   const kmap = { 1: 'select', 2: 'room', 3: 'push', 4: 'box', 5: 'spawn', 6: 'lamp', 7: 'hole' };
   if (kmap[e.key]) setTool(kmap[e.key]);
 });
