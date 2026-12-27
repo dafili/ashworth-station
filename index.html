@@ -405,6 +405,11 @@
   color:#c4cad1;font-family:inherit;font-size:11.5px;letter-spacing:.1em;cursor:pointer}
 #launch .plaza-act button:hover{border-color:#d9a441;color:#ffe6a8}
 #launch .plaza-act button.pri{border-color:#d9a441;color:#ffe6a8}
+#launch .plaza-act button[disabled]{opacity:.5;cursor:default;border-color:rgba(255,255,255,.1)}
+#launch .plaza-act button[disabled]:hover{border-color:rgba(255,255,255,.1);color:inherit}
+#launch .plaza-act button.ok{border-color:rgba(120,200,140,.55);color:#9ad9a8}
+#launch .plaza-act button.wait{border-color:rgba(217,164,65,.45);color:#e8c98a}
+#launch .plaza-act button.no{border-color:rgba(220,120,120,.5);color:#e6a2a2}
 #launch .plaza-empty{grid-column:1/-1;padding:26px;border:1px dashed rgba(255,255,255,.16);color:#8b929a;font-size:12.5px;letter-spacing:.08em;text-align:center;line-height:1.9}
 #launch .plaza-io{margin-top:12px;padding:14px;border:1px solid rgba(217,164,65,.4);background:rgba(10,14,20,.8)}
 #launch .plaza-io[hidden]{display:none}
@@ -446,7 +451,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-3e6ffd05</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button><button type="button" class="mode-card" data-plaza="1"><span class="mc-no">04</span><span class="mc-txt"><b class="mc-name">地图广场</b><small class="mc-desc">官方 8 张 + 你造的图，一键开打；摆好一张生成分享码，发给朋友他也能打。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261227-12c55e76</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1326,7 +1331,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261227-3e6ffd05';
+const DEMO_VER='build 20261227-12c55e76';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1846,9 +1851,11 @@ function chooseSetup(){
       meta.innerHTML='<b>'+esc(o.name)+'</b><small>'+esc(o.official?(o.size+' · '+T('官方图','official map')):(o.size+' · '+nobs+' '+T('个障碍','obstacles')+' · '+T('我的','mine')))+'</small>';
       el.appendChild(meta);
       var act=document.createElement('div'); act.className='plaza-act';
+      var sub=o.mine?plazaSubButton(o.id):null;
       act.innerHTML='<button type="button" class="pri" data-act="plaza-play" data-id="'+esc(o.id)+'" data-mine="'+(o.mine?1:0)+'">'+T('开打','Play')+'</button>'+
         '<button type="button" data-act="plaza-edit" data-id="'+esc(o.id)+'" data-mine="'+(o.mine?1:0)+'">'+T('编辑','Edit')+'</button>'+
-        (o.mine?'<button type="button" data-act="plaza-share" data-id="'+esc(o.id)+'">'+T('分享码','Share code')+'</button>':'');
+        (o.mine?'<button type="button" data-act="plaza-share" data-id="'+esc(o.id)+'">'+T('分享码','Share code')+'</button>':'')+
+        (sub?'<button type="button" class="'+sub.cls+'" data-act="plaza-submit" data-id="'+esc(o.id)+'"'+(sub.dis?' disabled':'')+'>'+sub.label+'</button>':'');
       el.appendChild(act);
       return el;
     }
@@ -1864,6 +1871,7 @@ function chooseSetup(){
         var r=mine[ks[j]]; if(!r||!r.play)continue;
         grid.appendChild(plazaCard({id:r.id||ks[j],name:r.name||ks[j],size:r.size||'',play:r.play,mine:true}));
       }
+      try{ plazaRefreshSubs(); }catch(e){}
       if(!ks.length){
         var e=document.createElement('div'); e.className='plaza-empty';
         e.textContent=T('还没有你造的图。右上点「造一张」进编辑器，摆完障碍保存，回来这里就能开打；点「分享码」把图发给朋友，他粘一下也能打。',
@@ -1872,7 +1880,7 @@ function chooseSetup(){
       }
     }
     function openPlaza(){ renderPlaza(); setStep(4); }
-    try{ window.__PLAZA__={open:openPlaza,render:renderPlaza,mine:plazaMine,code:plazaCode}; }catch(e){}
+    try{ window.__PLAZA__={open:openPlaza,render:renderPlaza,mine:plazaMine,code:plazaCode,subs:plazaSubs,refresh:plazaRefreshSubs,submit:plazaSubmit}; }catch(e){}
     /* 深链自启：必须放在 MINE_KEY 赋值之后，否则首帧读不到自制图 */
     try{ if(/[?&]plaza=1/.test(location.search)) openPlaza(); }catch(e){}    function plazaBanner(hide){
       var io=root.querySelector('#plazaIO'); if(!io)return null;
@@ -1898,6 +1906,76 @@ function chooseSetup(){
       try{ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(ta.value); }catch(e){}
       ioMsg(T('分享码已生成并选中，复制发给朋友；他在广场点「导入分享码」粘进来就能打。',
         'Share code generated and selected — send it over; your friend pastes it under “Import code” and can play.'));
+    }
+    /* ── 上架官方：真提交到站点同源接口，回执存本地，靠 /status 回显审核结果 ── */
+    function plazaSubs(){
+      try{ var o=JSON.parse(localStorage.getItem('ashworthMapSubmit')||'{}'); return (o&&typeof o==='object')?o:{}; }catch(e){ return {}; }
+    }
+    function plazaSubSet(id,rec){
+      var all=plazaSubs(); if(rec)all[id]=rec; else delete all[id];
+      try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all)); }catch(e){}
+      return all;
+    }
+    function plazaSubButton(id){
+      var s=plazaSubs()[id], st=(s&&s.status)||'';
+      if(st==='approved')return {label:T('已上架','Live'),dis:1,cls:'ok'};
+      if(st==='pending')return {label:T('审核中','In review'),dis:1,cls:'wait'};
+      if(st==='rejected')return {label:T('重交一版','Resubmit'),dis:0,cls:'no'};
+      return {label:T('上架官方','Submit to official'),dis:0,cls:''};
+    }
+    function plazaSubmit(id){
+      var rec=plazaMine()[id]; if(!rec||!rec.play){ fail('这张图的数据读不出来'); return; }
+      if(location.protocol==='file:'){ ioMsg('这份页面是本地文件打开的，交不上去；走 https://siege.dafili.cn 再点。',true); return; }
+      var s=plazaSubs()[id];
+      if(s&&s.status==='pending'&&(Date.now()-(s.at||0))<6*3600e3){ ioMsg('这张图已经在审核队列里了，别重复交。'); return; }
+      var btn=root.querySelector('[data-act="plaza-submit"][data-id="'+id+'"]');
+      if(btn){ btn.disabled=true; btn.textContent='…'; }
+      var ctl=('AbortController' in window)?new AbortController():null;
+      var tm=ctl?setTimeout(function(){ ctl.abort(); },9000):null;
+      fetch('/api/map-submit',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+        body:JSON.stringify({code:plazaCode(rec),name:rec.name||rec.id,size:rec.size||''}),
+        signal:ctl?ctl.signal:undefined})
+      .then(function(r){ return r.json().then(function(j){ return {s:r.status,j:j}; },function(){ return {s:r.status,j:null}; }); })
+      .then(function(x){
+        if(tm)clearTimeout(tm);
+        if(x.s===200&&x.j&&x.j.ok){
+          plazaSubSet(id,{receipt:x.j.receipt,status:'pending',at:Date.now(),checkedAt:Date.now(),name:rec.name||rec.id});
+          renderPlaza();
+          ioMsg(T('你的地图已经提交，等待官方审核。过了我重截一张缩略图放到「官方」栏，没通过会写在这里。',
+            'Submitted — waiting for official review. If it passes I re-shoot a thumbnail and put it on the official shelf.'));
+        }else{
+          renderPlaza();
+          ioMsg(T('提交没成：','Submit failed: ')+((x.j&&x.j.error)||('HTTP '+x.s))+'。可以先用「分享码」手动发给我。',true);
+        }
+      })
+      .catch(function(e){
+        if(tm)clearTimeout(tm); renderPlaza();
+        ioMsg('提交没成：'+((e&&e.name==='AbortError')?'等了 9 秒没回音':((e&&e.message)||'网络断了'))+'。可以先用「分享码」手动发给我。',true);
+      });
+    }
+    function plazaRefreshSubs(){
+      var subs=plazaSubs(), ks=Object.keys(subs), open=0;
+      for(var i=0;i<ks.length&&open<6;i++){
+        var s=subs[ks[i]]; if(!s||!s.receipt||s.status!=='pending')continue;
+        if(Date.now()-(s.checkedAt||0)<90e3)continue;
+        open++;
+        (function(id,rec){
+          var all0=plazaSubs(); if(all0[id]){ all0[id].checkedAt=Date.now(); try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all0)); }catch(e){} }
+          fetch('/api/map-submit/status?receipt='+encodeURIComponent(rec),{cache:'no-store'})
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              if(!j||!j.ok)return;
+              var all=plazaSubs(), cur=all[id]||{};
+              if(j.status==='approved'){ cur.status='approved'; cur.mapId=j.mapId||cur.mapId; }
+              else if(j.status==='rejected'){ cur.status='rejected'; cur.note=j.note||''; }
+              else cur.status='pending';
+              all[id]=cur; try{ localStorage.setItem('ashworthMapSubmit',JSON.stringify(all)); }catch(e){}
+              renderPlaza();
+              if(cur.status==='approved')ioMsg(T('你交的图过审了，已经在「官方」栏。','Approved — it is on the official shelf now.'));
+              else if(cur.status==='rejected')ioMsg(T('这版没收：','Rejected: ')+(cur.note||'按意见改一版再交'),true);
+            }).catch(function(){});
+        })(ks[i],s.receipt);
+      }
     }
     function plazaImportCode(){
       var ta=root.querySelector('#plazaIOText'); if(!ta)return;
@@ -1963,6 +2041,7 @@ function chooseSetup(){
             (t.getAttribute('data-mine')==='1'?'&edit=1':''),'_blank');
           return; }
         if(a==='plaza-share'){ plazaShareCode(t.getAttribute('data-id')); return; }
+        if(a==='plaza-submit'){ plazaSubmit(t.getAttribute('data-id')); return; }
       }
       if(t.hasAttribute('data-opt')){
         var k=t.getAttribute('data-opt'), v=t.getAttribute('data-val');
