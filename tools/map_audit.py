@@ -2,7 +2,7 @@
 """tools/map_audit.py — 丧尸围城地图体检器（只读）。
 
 读 tools/mapdata.json（由 tools/extract_maps.js 求值 maps/*.js 得到），对每张图算
-可走栅格 + 连通性 + 实体重叠，输出问题清单，并写出给 tools/mapviz.html 用的掩码。
+可走栅格 + 连通性 + 实体重叠，输出问题清单（给 CI 做上闸，不再生成可视化页面）。
 
 判据全部对齐引擎真实行为（index.html）：
   · 障碍推出用 resolveObstacles()：圆 vs 圆 / 圆 vs 轴对齐盒，玩家移动半径 0.38
@@ -365,8 +365,7 @@ def audit_map(m, cat):
         "name": m["name"],
         "version": m["version"],
         "hasBuild": m["hasBuild"],
-        # 原始 data 一并带上：tools/mapviz.html 的编辑器要拿 play.floor / env / visual
-        # 才能原样重建草稿并喂给 index.html?draft=1 试玩
+        # 原始 data 一并带上：问题清单要能定位到具体障碍，屏幕外的读者也看得懂
         "data": data,
         "bounds": {k: round(pb[k], 2) for k in ("minX", "maxX", "minZ", "maxZ")},
         "enemyBounds": {k: round(eb[k], 2) for k in ("minX", "maxX", "minZ", "maxZ")},

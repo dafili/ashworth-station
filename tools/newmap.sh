@@ -10,10 +10,9 @@
 #   maps/catalog.js 追加一行 {id/name/size/blurb}，否则选图屏看不到这张图
 #
 # 骨架里 build 是 null ⇒ index.html 会退化成程序化空地（沥青地面 + 车道线 + 波纹钢围栏），
-# 碰撞永远只认 play.obstacles，所以先跑通、再进 tools/mapviz.html?edit=1 拖障碍。
+# 碰撞永远只认 play.obstacles，所以先跑通、再手写 obstacles。
 #
-# 默认随后跑一遍 ./tools/mapcheck.sh --strict（体检 + 重建 mapviz.html），
-# 编辑器左栏会立刻出现这张新图。
+# 默认随后跑一遍 ./tools/mapcheck.sh --strict（抽数据 + 体检）。
 set -euo pipefail
 
 die() { printf 'newmap: %s\n' "$*" >&2; exit 1; }
@@ -92,8 +91,8 @@ data = {
 head = (
     f"/* maps/{mid}.js — {name}：只有地图数据（骨架由 tools/newmap.sh 生成）。\n"
     "   build: null ⇒ index.html 退化成程序化空地（沥青地面 + 车道线 + 波纹钢围栏）；\n"
-    "   碰撞永远只认 play.obstacles，所以先跑通再进 tools/mapviz.html?edit=1 拖障碍。\n"
-    "   编辑器导出的 <id>.play.js 贴回这里覆盖 play 段即可。 */\n"
+    "   碰撞永远只认 play.obstacles，所以先跑通再手写 obstacles。\n"
+    "   早期编辑器（mapviz / mapcraft）已下线，源码只在 git 历史里。 */\n"
 )
 body = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 js = (
@@ -133,12 +132,10 @@ print(f"  已登记 {cat}")
 PYEOF
 
 if [ "$CHECK" = "1" ]; then
-  say "体检 + 重建编辑器"
+  say "体检"
   ./tools/mapcheck.sh --strict
 fi
 
 say "下一步"
-printf '  1. 上线前先本机看：./tools/mapcheck.sh --serve  →  http://127.0.0.1:8802/tools/mapviz.html?edit=1\n'
-printf '  2. 线上编辑器（先发车才有这张图）：https://siege.dafili.cn/tools/mapviz.html?edit=1\n'
-printf '  3. 拖完障碍点「导出 play」→ 把 %s.play.js 的 play 段贴回 maps/%s.js\n' "$ID" "$ID"
-printf '  4. ./tools/mapcheck.sh --strict && ./ship.sh -m "feat(map): %s" -t map-%s\n' "$ID" "$ID"
+printf '  1. 手写或改 play.obstacles（碰撞只认这里），改完 ./tools/mapcheck.sh --strict\n'
+printf '  2. ./ship.sh -m "feat(map): %s" -t map-%s 发车\n' "$ID" "$ID"
