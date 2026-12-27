@@ -13,7 +13,9 @@
 #             SHIP_REMOTE / SHIP_REMOTE_DIR  默认 aliyun / /etc/nginx/conf.d/_siege
 #
 #   上传清单 = FILES(4 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
-#              vendor/mqtt.js + zombies/** + characters/** + weapons/**；多一个少一个都会在「清单外线上文件」里点名。
+#              vendor/mqtt.js + zombies/** + characters/** + weapons/** +
+#              tools/mapviz_app.html（地图编辑器，要跟 index.html 同源才能试玩草稿）；
+#              多一个少一个都会在「清单外线上文件」里点名。
 #
 # 约定来自 AGENTS.md：不直推 main、每次改都 bump `build YYYYMMDD-xxxxxxxx`、
 # main == https://siege.dafili.cn/ 的线上内容。
@@ -113,6 +115,13 @@ fi
 # vendor 只传列在清单里的文件（three/zombie/survivor 等已在线上，不重复推）
 VENDOR_FILES=(vendor/mqtt.js)
 for f in "${VENDOR_FILES[@]}"; do
+  [ -f "$f" ] || die "本地缺 $f"
+  UPLOAD_FILES+=("$f")
+done
+# 地图编辑器：挂到 /tools/ 下。页面自包含（数据内嵌），只引用 ../index.html?draft=1，
+# 必须和 index.html 同源，否则「试玩」传不了 localStorage 草稿。
+TOOLS_FILES=(tools/mapviz_app.html)
+for f in "${TOOLS_FILES[@]}"; do
   [ -f "$f" ] || die "本地缺 $f"
   UPLOAD_FILES+=("$f")
 done
@@ -238,6 +247,12 @@ fi
 for f in "${VENDOR_FILES[@]}"; do
   scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
 done
+if [ "${#TOOLS_FILES[@]}" -gt 0 ]; then
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/tools'"
+  for f in "${TOOLS_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
 if [ "${#SHOTS_FILES[@]}" -gt 0 ]; then
   ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$REMOTE_DIR/$SHOTS_DIR'"
   for f in "${SHOTS_FILES[@]}"; do
