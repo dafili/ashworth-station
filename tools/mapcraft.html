@@ -308,15 +308,15 @@ let selIds = [];            // 多选集合；selId 仍是「主选」，给右�
 let clip = null;            // Ctrl+C 的剪贴板 {items, lamps, n}
 
 function sizeOf(p) {
-  return { w: p.maxX - p.minX, d: p.maxZ - p.minZ, h: p.h };
+  return { w: p.maxX - p.minX, d: p.maxZ - p.minZ, h: p.h, y0: p.y0 || 0 };
 }
 /* 所有盒子共用一个单位立方体，位置/尺寸全靠 position+scale。
    以前每个盒子一份 BoxGeometry，拖拽时 pointermove 里 rebuild() 全量 dispose 再新建，
    盒子一多就一顿一顿（几十个盒子 = 每帧几百次几何体重建 + 显存重传）。 */
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 function applyPartXform(m, p) {
-  const { w, d, h } = sizeOf(p);
-  m.position.set((p.minX + p.maxX) / 2, h / 2, (p.minZ + p.maxZ) / 2);
+  const { w, d, h, y0 } = sizeOf(p);
+  m.position.set((p.minX + p.maxX) / 2, y0 + h / 2, (p.minZ + p.maxZ) / 2);
   m.scale.set(Math.max(w, 0.02), Math.max(h, 0.02), Math.max(d, 0.02));
 }
 function makeMesh(p) {
@@ -502,12 +502,13 @@ function redoStep() {
 }
 
 /* ============ 建对象 ============ */
-function addPart(minX, maxX, minZ, maxZ, h, kind) {
+function addPart(minX, maxX, minZ, maxZ, h, kind, y0) {
   const p = {
     id: 'p' + (seq++),
     minX: +minX.toFixed(3), maxX: +maxX.toFixed(3),
     minZ: +minZ.toFixed(3), maxZ: +maxZ.toFixed(3),
-    h: +h.toFixed(3), kind: kind || 'wall'
+    h: +h.toFixed(3), kind: kind || 'wall',
+    y0: +(y0 || 0).toFixed(3)
   };
   if (p.maxX - p.minX < 0.05 || p.maxZ - p.minZ < 0.05) return null;
   parts.push(p);
@@ -796,11 +797,11 @@ cv.addEventListener('pointerup', ev => {
     const cutA = Math.max(segMin, lo), cutB = Math.min(segMax, hi);
     if (cutB - cutA < 0.3) { toast('沿墙拖一段才算开洞（至少 0.3 m）'); return; }
     snapshot();
-    const keep = { h: p.h, kind: p.kind, tex: p.tex };
+    const keep = { h: p.h, kind: p.kind, tex: p.tex, y0: p.y0 || 0 };
     const mk = (a, b) => {
       const q = d.axis === 'x'
-        ? addPart(a, b, p.minZ, p.maxZ, keep.h, keep.kind)
-        : addPart(p.minX, p.maxX, a, b, keep.h, keep.kind);
+        ? addPart(a, b, p.minZ, p.maxZ, keep.h, keep.kind, keep.y0)
+        : addPart(p.minX, p.maxX, a, b, keep.h, keep.kind, keep.y0);
       if (q && keep.tex) q.tex = keep.tex;
       return q;
     };
@@ -937,6 +938,7 @@ function renderInsp() {
     <div class="f"><label>宽</label><input id="oW" type="number" step="0.05" value="${w.toFixed(2)}"></div>
     <div class="f"><label>深</label><input id="oD" type="number" step="0.05" value="${d.toFixed(2)}"></div>
     <div class="f"><label>高</label><input id="oH" type="number" step="0.05" value="${p.h.toFixed(2)}"></div>
+    <div class="f"><label>离地Y</label><input id="oY" type="number" step="0.1" value="${(p.y0 || 0).toFixed(2)}"></div>
     <div class="f"><label>贴图</label>
       <select id="oTex">${texOptions(p.tex)}</select></div>
     <div class="btns"><button type="button" id="btnDup">复制一个</button><button type="button" id="btnDel" class="del">删掉</button></div>
@@ -948,6 +950,7 @@ function renderInsp() {
   num('oW', v => { if (v > 0.05) { const cx = (p.minX + p.maxX) / 2; p.minX = +(cx - v / 2).toFixed(3); p.maxX = +(cx + v / 2).toFixed(3); } });
   num('oD', v => { if (v > 0.05) { const cz = (p.minZ + p.maxZ) / 2; p.minZ = +(cz - v / 2).toFixed(3); p.maxZ = +(cz + v / 2).toFixed(3); } });
   num('oH', v => { if (v > 0.05) p.h = +v.toFixed(3); });
+  num('oY', v => { p.y0 = +(isFinite(v) ? Math.max(0, v) : 0).toFixed(3); });
   document.getElementById('btnDel').onclick = delSel;
   document.getElementById('btnDup').onclick = dupSel;
   document.getElementById('oTex').onchange = e => {
@@ -1022,7 +1025,7 @@ function dupSel() {
   snapshot();
   const made = [];
   for (const p of src) {
-    const q = addPart(p.minX + 0.5, p.maxX + 0.5, p.minZ + 0.5, p.maxZ + 0.5, p.h, p.kind);
+    const q = addPart(p.minX + 0.5, p.maxX + 0.5, p.minZ + 0.5, p.maxZ + 0.5, p.h, p.kind, p.y0 || 0);
     if (q) { if (p.tex) q.tex = p.tex; made.push(q.id); }
   }
   selIds = made; selId = made.length ? made[made.length - 1] : null;
@@ -1119,6 +1122,7 @@ function playData() {
       obstacles: parts.map(p => ({
         type: 'box', kind: p.kind,
         minX: p.minX, maxX: p.maxX, minZ: p.minZ, maxZ: p.maxZ, h: p.h,
+        ...(p.y0 ? { y0: p.y0 } : {}),
         ...(p.tex ? { tex: p.tex } : {})
       })),
       /* 本地拖进来的图（local:名）只活在编辑器的 localStorage 里，
