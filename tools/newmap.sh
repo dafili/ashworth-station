@@ -39,7 +39,7 @@ cd "$ROOT"
 OUT="maps/$ID.js"
 [ -e "$OUT" ] && die "$OUT 已存在，换个 id（或先删掉它）"
 
-if [[ -d /root/work/node/bin ]]; then export PATH="/root/work/node/bin:$PATH"; fi
+# node 不在这里找：体检子脚本 tools/mapcheck.sh 自己探测（command -v node）。
 export PATH="$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 PY="$(command -v python3)"
 

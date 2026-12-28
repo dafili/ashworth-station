@@ -8,9 +8,12 @@
 #   --no-deploy  只走 git（合并完就停，不碰服务器）
 #   --dry-run    只打印将要做什么，不改文件、不推、不发
 #
-#   环境变量：SHIP_ARCHIVE        线上现文件备份根，默认 /var/backups/siege
-#             SHIP_ARCHIVE_KEEP   只留最近 N 个日期目录，默认 3；0 = 完全不备份
-#             SHIP_REMOTE / SHIP_REMOTE_DIR  默认 aliyun / /etc/nginx/conf.d/_siege
+#   环境变量（部署相关，一个都不写死；不设 = 只走 git，不碰服务器）：
+#             SHIP_REMOTE          ssh 目标（~/.ssh/config 别名或 user@host），部署必填
+#             SHIP_REMOTE_DIR      线上站点根目录，部署必填
+#             SHIP_ARCHIVE         线上现文件备份根，留空 = 不备份
+#             SHIP_ARCHIVE_KEEP    只留最近 N 个日期目录，默认 3；0 = 完全不备份
+#             SHIP_PRUNE_TOOL      远端日内快照轮换脚本的绝对路径，留空 = 不轮换
 #
 #   上传清单 = FILES(3 页) + ASSETS(manifest/图标/分享图) + maps/*.js + shots/* +
 #              vendor/mqtt.js + zombies/** + characters/** + weapons/**；
@@ -22,11 +25,12 @@ set -euo pipefail
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REMOTE="${SHIP_REMOTE:-aliyun}"
-REMOTE_DIR="${SHIP_REMOTE_DIR:-/etc/nginx/conf.d/_siege}"
-# 备份一律落在 /var/backups（2026-12-22 起）：不再往 nginx 的 conf.d 里养 _siege_archive。
-ARCHIVE_BASE="${SHIP_ARCHIVE:-/var/backups/siege}"
+REMOTE="${SHIP_REMOTE:-}"
+REMOTE_DIR="${SHIP_REMOTE_DIR:-}"
+# 备份根、远端轮换脚本路径都只从环境变量来：仓库是公开的，不写死任何真实主机/路径。
+ARCHIVE_BASE="${SHIP_ARCHIVE:-}"
 ARCHIVE_KEEP="${SHIP_ARCHIVE_KEEP:-3}"   # 只保留最近 N 个日期目录，0 = 不做备份
+PRUNE_TOOL="${SHIP_PRUNE_TOOL:-}"
 SITE="https://siege.dafili.cn"
 FILES=(index.html admin.html 2d.html)
 # 页面之外的零散站点资源（2d.html 引用的 manifest/图标 + 分享图）：之前不在上传清单里
@@ -63,6 +67,12 @@ done
 [ -n "$TOPIC" ] || die '缺 -t 主题，例如 -t launch-card-hover'
 SLUG="$(printf '%s' "$TOPIC" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9.-' '-' | sed 's/^-*//; s/-*$//')"
 [ -n "$SLUG" ] || die "主题 $TOPIC 里没有可用作分支名的字符"
+
+# 部署参数全部来自环境变量（仓库公开，不写死主机/路径）：开工前先查，别等合并完才死。
+if [ "$DEPLOY" = "1" ] && [ "$DRY" = "0" ]; then
+  [ -n "$REMOTE" ]     || die "部署需要 SHIP_REMOTE（ssh 目标，例如 ~/.ssh/config 里的别名）"
+  [ -n "$REMOTE_DIR" ] || die "部署需要 SHIP_REMOTE_DIR（线上站点根目录）"
+fi
 
 cd "$REPO_DIR"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
@@ -155,7 +165,7 @@ if [ "$DRY" = "1" ]; then
   printf '   [dry-run] 分支 agent/nime-%s\n' "$SLUG"
   printf '   [dry-run] 会改 index.html 的 DEMO_VER，然后 add/commit/push/PR/合并\n'
   [ "$DEPLOY" = "1" ] && printf '   [dry-run] 合并后 scp %s → %s:%s 并回读 sha256 + 公网逐字节\n' \
-    "${UPLOAD_FILES[*]}" "$REMOTE" "$REMOTE_DIR"
+    "${UPLOAD_FILES[*]}" "${REMOTE:-<SHIP_REMOTE 未设>}" "${REMOTE_DIR:-<SHIP_REMOTE_DIR 未设>}"
   exit 0
 fi
 
@@ -204,16 +214,18 @@ fi
 STAMP_TS="$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)"
 ARCHIVE_DIR="$ARCHIVE_BASE/$(TZ=Asia/Shanghai date +%Y%m%d)"
 
-if [ "$ARCHIVE_KEEP" = "0" ]; then
-  say "跳过备份（SHIP_ARCHIVE_KEEP=0）"
+if [ "$ARCHIVE_KEEP" = "0" ] || [ -z "$ARCHIVE_BASE" ]; then
+  say "跳过备份（SHIP_ARCHIVE 未设或 SHIP_ARCHIVE_KEEP=0）"
 else
   say "备份线上现文件 → $ARCHIVE_DIR（保留最近 $ARCHIVE_KEEP 份）"
   ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p '$ARCHIVE_DIR' && cd '$REMOTE_DIR' && n=0; for f in ${UPLOAD_FILES[*]}; do if [ -f \"\$f\" ]; then mkdir -p '$ARCHIVE_DIR'/\"\$(dirname \"\$f\")\"; cp -p \"\$f\" '$ARCHIVE_DIR/'\"\$f\".bak_ship-$STAMP_TS; n=\$((n+1)); fi; done; echo \"ARCHIVE \$n file(s)\""
-  # 轮换：只留最近 ARCHIVE_KEEP 个日期目录，旧的直接删（阿里云只留现役）
+  # 轮换：只留最近 ARCHIVE_KEEP 个日期目录，旧的直接删（线上只留现役）
   KEEP_PLUS="$((ARCHIVE_KEEP + 1))"
   ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$ARCHIVE_BASE' 2>/dev/null || exit 0; ls -1dt */ 2>/dev/null | tail -n +$KEEP_PLUS | xargs -r rm -rf; echo \"ARCHIVE 现存 \$(ls -1d */ 2>/dev/null | wc -l) 份\""
   # 日内轮换：一天发多次版就攒多批全量快照（12-27 一天 232 份 / 383 MB）⇒ 每个日期目录只留最后 3 批
-  ssh "${SSH_OPTS[@]}" "$REMOTE" "/usr/bin/python3 /usr/local/bin/siege-archive-prune --base '$ARCHIVE_BASE' --keep 3 --apply"
+  if [ -n "$PRUNE_TOOL" ]; then
+    ssh "${SSH_OPTS[@]}" "$REMOTE" "/usr/bin/python3 '$PRUNE_TOOL' --base '$ARCHIVE_BASE' --keep 3 --apply"
+  fi
 fi
 
 say "上传"

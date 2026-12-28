@@ -86,10 +86,14 @@ build stamp -> commit -> PR -> merge -> scp to the box -> byte-compare the publi
 ```
 
 It branches as `agent/nime-<topic>`, opens the PR, merges it, then backs up the live files to
-`/var/backups/siege/<date>/` (keeps the newest 3 date dirs — `SHIP_ARCHIVE_KEEP`, `0` disables the
-backup entirely — and inside each day keeps only the last 3 snapshot batches), uploads, re-reads the
+`$SHIP_ARCHIVE/<date>/` (`SHIP_ARCHIVE_KEEP` keeps the newest 3 date dirs, `0` disables the backup
+entirely, and inside each day only the last 3 snapshot batches survive), uploads, re-reads the
 remote `sha256` and fetches every shipped file from the public site three times to prove the bytes
 match. `--no-deploy` stops after the merge, `--dry-run` prints the plan and touches nothing.
+
+Deploy targets are not hardcoded: export `SHIP_REMOTE` (an ssh alias or `user@host`),
+`SHIP_REMOTE_DIR` (site root on the box) and `SHIP_ARCHIVE` (backup root) before deploying, plus
+`SHIP_PRUNE_TOOL` (absolute path of the on-box daily snapshot rotation script) if you use one.
 
 The upload list is the pages (`index.html`, `admin.html`, `2d.html`), the loose
 assets (`manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`,
