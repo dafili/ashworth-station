@@ -1349,6 +1349,11 @@ Object.assign(__I18N_DICT,{"雨夜加油站": "Rainy Night Gas Station", "守住
 Object.assign(__I18N_DICT,{"冰封物流仓库": "Frozen Warehouse", "守住冷库": "Hold the cold store", "冷库里涌上来了": "They're coming out of the cold aisles", "守好冷库": "Guard the cold store", "冷库还守得住，喘口气。": "The cold store still holds — take a breath.", "操作被中断，冷库里还在等你。": "Session interrupted — the cold store is still waiting.", "冷库安全": "Cold store secured", "最后一波退了，灯还亮着，冷库还在你手里。": "The last wave is over. The lamps are still on, and the cold store is still yours.", "冷库失守": "Cold store lost", "失去冷库": "Cold store lost", "它们从货架通道里涌上来，比你清剿得还快。": "They pour up the racking aisles faster than you can clear them.", "冰封物流仓库：高位货架排成十字主通道，托盘垛与冷柜岛当掩体，顶部冷白灯架照出冰面反光——三面来怪的寒夜清场。": "Frozen Warehouse: high-bay racks cut crossing aisles, pallet stacks and freezer islands give cover, and cold-white lamps above glint off the ice — a freezing night fight from three sides."});
 Object.assign(__I18N_DICT,{"SIEGE · 丧尸围城": "SIEGE · Zombie Siege", "丧尸围城": "Zombie Siege", "丧尸围城 2D 版": "Zombie Siege 2D", "地铁爆发": "Subway Outbreak", "WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制": "WASD move · Mouse aim · LMB fire · R reload · ESC pause · F9 record", "手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制": "Mobile: drag left half to move · drag right half to look · tap to fire · red dot (top-left) to record", "阿什沃斯站：地铁爆发": "Ashworth Station: Subway Outbreak"});
 Object.assign(__I18N_DICT,{"个人竞技": "Solo"});
+/* 超市 / 诊所 / 烂尾楼 / 公园：面板文案英文（之前只有中文，EN 模式下暂停/胜利/失败面板会漏中文） */
+Object.assign(__I18N_DICT,{"北环超市": "North Ring Supermarket","守住卖场": "Hold the supermarket","卷带门开了": "Roll-up door open","最后清场": "Final sweep","守好卖场": "Guard the supermarket","卖场还守得住，喘口气。": "The store still holds — take a breath.","操作被中断，卖场在等你。": "Session interrupted — the store is still waiting.","卖场安全": "Store secured","清场完成": "Sweep complete","最后一波退了，灯还亮着，卖场还是你的。": "The last wave broke, the lights are still on — the store is still yours.","卖场失守": "Store lost","失去卖场": "Lost the store","它们从货架通道里压过来，比你清剿得还快。": "They push through the aisles faster than you can clear them."});
+Object.assign(__I18N_DICT,{"废弃诊所": "Abandoned Clinic","守住诊所": "Hold the clinic","走廊里涌上来了": "They're coming up the corridor","守好诊所": "Guard the clinic","诊室还守得住，喘口气。": "The exam rooms still hold — take a breath.","操作被中断，走廊的灯还亮着。": "Session interrupted — the corridor lights are still on.","诊所安全": "Clinic secured","最后一波退了，雾还没散，诊所还在你手里。": "The last wave broke, the fog hasn't lifted — the clinic is still yours.","诊所失守": "Clinic lost","失去诊所": "Lost the clinic","它们从走廊和车道两头压上来，比你清剿得还快。": "They come up the corridor and in from the ambulance bay at once, faster than you can clear them."});
+Object.assign(__I18N_DICT,{"废弃烂尾楼": "Half-built Tower","守住烂尾楼": "Hold the shell","楼里涌上来了": "They're coming up through the floors","守好烂尾楼": "Guard the shell","楼板还撑得住，喘口气。": "The slabs still hold — take a breath.","操作被中断，烂尾楼在等你。": "Session interrupted — the tower is still waiting.","烂尾楼安全": "Tower secured","最后一波退了，楼还立着，还是你的。": "The last wave broke — the tower is still standing, still yours.","烂尾楼失守": "Tower lost","失去烂尾楼": "Lost the tower","它们从电梯井和脚手架后压上来，比你清剿得还快。": "They come up the lift shaft and from behind the scaffolding faster than you can clear them."});
+Object.assign(__I18N_DICT,{"雨夜旧城公园": "Rain-soaked Old-town Park","守住公园": "Hold the park","雨里涌上来了": "They're coming out of the rain","守好公园": "Guard the park","园子还守得住，喘口气。": "The park still holds — take a breath.","操作被中断，公园在等你。": "Session interrupted — the park is still waiting.","公园安全": "Park secured","最后一波退了，灯还亮着，公园还是你的。": "The last wave broke, the lamps are still on — the park is still yours.","公园失守": "Park lost","失去公园": "Lost the park","它们从三个门同时压上来，比你清剿得还快。": "They come through all three gates at once, faster than you can clear them."});
 var __I18N_KEYS=Object.keys(__I18N_DICT).sort(function(a,b){return b.length-a.length;});
 var __I18N_TPL=[
   [/第 (\d+) 波 清空/g,'Wave $1 cleared'],
@@ -1943,7 +1948,7 @@ const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
 const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))))) ;
+const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (MAP.id === 'unfinished' ? '废弃烂尾楼' : (MAP.id === 'ashworth-park' ? '雨夜旧城公园' : (OPEN_LOT ? '开阔场地' : (MAP.name || ''))))))))))) ;
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
@@ -1986,11 +1991,28 @@ const WORDS = IS_STATION ? {
   pauseKick:'废弃诊所', pauseSub:'诊室还守得住，喘口气。', suspendSub:'操作被中断，走廊的灯还亮着。',
   winKick:'诊所安全', winTitle:'守住了', winSub:'最后一波退了，雾还没散，诊所还在你手里。',
   loseKick:'诊所失守', loseTitle:'失去诊所', loseSub:'它们从走廊和车道两头压上来，比你清剿得还快。'
+} : (MAP.id === 'unfinished') ? {
+  defend:'守住烂尾楼', wave2:'楼里涌上来了', finalWave:'最后一夜', lotWave:'守好烂尾楼',
+  pauseKick:'废弃烂尾楼', pauseSub:'楼板还撑得住，喘口气。', suspendSub:'操作被中断，烂尾楼在等你。',
+  winKick:'烂尾楼安全', winTitle:'守住了', winSub:'最后一波退了，楼还立着，还是你的。',
+  loseKick:'烂尾楼失守', loseTitle:'失去烂尾楼', loseSub:'它们从电梯井和脚手架后压上来，比你清剿得还快。'
+} : (MAP.id === 'ashworth-park') ? {
+  defend:'守住公园', wave2:'雨里涌上来了', finalWave:'最后一夜', lotWave:'守好公园',
+  pauseKick:'雨夜旧城公园', pauseSub:'园子还守得住，喘口气。', suspendSub:'操作被中断，公园在等你。',
+  winKick:'公园安全', winTitle:'守住了', winSub:'最后一波退了，灯还亮着，公园还是你的。',
+  loseKick:'公园失守', loseTitle:'失去公园', loseSub:'它们从三个门同时压上来，比你清剿得还快。'
+} : (LANG === 'en') ? {
+  /* 新图兜底（英文）：按地图自己的名字生成，不再退回货场。 */
+  defend:'Hold '+(MAP.name||MAP.id), wave2:'They are coming in', finalWave:'Last wave', lotWave:'Hold '+(MAP.name||MAP.id),
+  pauseKick:(MAP.name||MAP.id), pauseSub:'Still holding — take a breath.', suspendSub:'Session interrupted — '+(MAP.name||MAP.id)+' is still waiting for you.',
+  winKick:'Secured', winTitle:'You held', winSub:'The last wave broke. '+(MAP.name||MAP.id)+' is still yours.',
+  loseKick:'Overrun', loseTitle:'Lost '+(MAP.name||MAP.id), loseSub:'They came from every side faster than you could clear them.'
 } : {
-  defend:'守住货场', wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好货场',
-  pauseKick:'开阔货场', pauseSub:'货场还守得住，喘口气。', suspendSub:'操作被中断，货场在等你。',
-  winKick:'货场安全', winTitle:'守住了', winSub:'最后一波退了，货场还在你手里。',
-  loseKick:'货场失守', loseTitle:'失去货场', loseSub:'它们从四面围上来，比你清剿得还快。'
+  /* 新图兜底（中文）：同样按地图名生成，不再硬写「货场」/「开阔货场」。 */
+  defend:'守住'+(MAP_SUB||'阵地'), wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好'+(MAP_SUB||'阵地'),
+  pauseKick:(MAP_SUB||MAP_LABEL||'战场'), pauseSub:(MAP_SUB||'这里')+'还守得住，喘口气。', suspendSub:'操作被中断，'+(MAP_SUB||'这里')+'在等你。',
+  winKick:(MAP_SUB||'阵地')+'安全', winTitle:'守住了', winSub:'最后一波退了，'+(MAP_SUB||'阵地')+'还在你手里。',
+  loseKick:(MAP_SUB||'阵地')+'失守', loseTitle:'失去'+(MAP_SUB||'阵地'), loseSub:'它们从四面围上来，比你清剿得还快。'
 };
 const HS = buildHandshake(MODKIT, MAP, ZOMBIE_MOD);
 
