@@ -77,6 +77,15 @@ fi
 cd "$REPO_DIR"
 git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "不是 git 仓库: $REPO_DIR"
 
+# 必须先同步 main 再生成上线清单：同一版里新增的文件（maps/<新图>.js、shots/<新图>.jpg）
+# 若清单在 merge 之前就定死，新文件会被静默漏传、线上 404（2026-12-28 ashworth-park 实测）。
+BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
+[ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
+
+say "同步 main"
+git fetch --prune origin main >/dev/null
+git merge --ff-only origin/main >/dev/null || die "本地 main 与 origin/main 分叉，先手工处理"
+
 # 上线清单 = 三个页面 + maps/*.js 全目录 + shots/ 缩略图 + vendor 下新增件（index.html 与 maps/ 一起才是完整站点）
 UPLOAD_FILES=("${FILES[@]}")
 MAP_NAMES=()
@@ -143,13 +152,6 @@ for f in "${ASSETS[@]}"; do
     printf '   注意：本地缺 %s，本次不传\n' "$f" >&2
   fi
 done
-BRANCH_CUR="$(git rev-parse --abbrev-ref HEAD)"
-[ "$BRANCH_CUR" = "main" ] || die "当前在 $BRANCH_CUR，先 git checkout main"
-
-say "同步 main"
-git fetch --prune origin main >/dev/null
-git merge --ff-only origin/main >/dev/null || die "本地 main 与 origin/main 分叉，先手工处理"
-
 BASE_STAMP="$(git show HEAD:index.html | grep -o "const DEMO_VER='[^']*'" | head -1 | sed "s/const DEMO_VER='//; s/'$//")"
 [ -n "$BASE_STAMP" ] || die "HEAD 的 index.html 里找不到 DEMO_VER"
 
