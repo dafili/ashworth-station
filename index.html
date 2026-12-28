@@ -2030,8 +2030,12 @@ function mapCatalog(){
 }
 function mapBlurb(id){
   var c = window.__MAP_CATALOG__ || [];
-  for (var i = 0; i < c.length; i++) if (c[i] && c[i].id === id && c[i].blurb) return c[i].blurb;
-  return '自定义地图 · ' + id;
+  for (var i = 0; i < c.length; i++) {
+    if (!c[i] || c[i].id !== id) continue;
+    if (LANG === 'en' && c[i].blurbEn) return c[i].blurbEn;
+    if (c[i].blurb) return c[i].blurb;
+  }
+  return (LANG === 'en' ? 'Custom map · ' : '自定义地图 · ') + id;
 }
 function mapSize(d){
   if (d && d.size) return d.size;   /* catalog 条目：选图屏不读 play，尺寸预先算好 */
