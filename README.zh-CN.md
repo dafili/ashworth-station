@@ -84,9 +84,13 @@ zombies/<id>/
 ```
 
 分支名 `agent/nime-<topic>`，脚本自己开 PR、合并，然后把线上旧文件备份到
-`/var/backups/siege/<日期>/`（`SHIP_ARCHIVE_KEEP` 控制留几个日期目录，默认 3，`0` = 不备份；
+`$SHIP_ARCHIVE/<日期>/`（`SHIP_ARCHIVE_KEEP` 控制留几个日期目录，默认 3，`0` = 不备份；
 每个日期内只留最后 3 批快照），再上传、回读远端 `sha256`，并对 `/`、`/admin.html`、`/2d.html`
 连打三次证明字节一致。`--no-deploy` 只走到合并，`--dry-run` 只看计划不动手。
+
+部署目标不写死在仓库里：跑之前先 export `SHIP_REMOTE`（ssh 别名或 `user@host`）、
+`SHIP_REMOTE_DIR`（线上站点根目录）与 `SHIP_ARCHIVE`（备份根）；要日内快照轮换再加
+`SHIP_PRUNE_TOOL`（远端轮换脚本的绝对路径）。
 
 ## 许可
 
