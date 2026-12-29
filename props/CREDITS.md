@@ -7,12 +7,13 @@
 | 文件 | 用途（对应 `MAP.obstacles` kind） | 导出 GLB 实测 X×Y×Z（读 accessor POSITION） | y0 | mesh（≤3） | GLB 统计 |
 |---|---|---|---|---|---|
 | `vending-machine.sculta` / `.glb` / `.preview.png` | `vending-machine`（售货机，2 台） | 1.000 × 1.200 × 1.200，正面 -Y | 0.000 | 3（base / front / shell） | 3 mesh / 0 tex / 876 tris / 45,188 B |
-| `nightstand.sculta` / `.glb` / `.preview.png` | `nightstand`（客房床头柜，1 件） | 0.800 × 1.200 × 0.800（无台灯/灯罩），正面 -Y | 0.000 | 3（body / legs / trim） | 3 mesh / 0 tex / 652 tris / 33,492 B |
+| `nightstand.sculta` / `.glb` / `.preview.png` | `nightstand`（客房床头柜，1 件） | 0.800 × 1.200 × 0.800（无台灯/灯罩；柜体 0.10–1.15 + 台面 1.15–1.20，抽屉饰板/旋钮在正面 -Y），正面 -Y | 0.000 | 3（body / legs / trim） | 3 mesh / 0 tex / 438 tris / 26,596 B |
 | `ac-unit.sculta` / `.glb` / `.preview.png` | `ac-unit`（空调外机，2 台） | 0.800 × 1.000 × 0.800（含风扇面 -Y） | 0.000 | 3（base / fan / shell） | 3 mesh / 0 tex / 684 tris / 35,244 B |
 
 - 三件导出外框均**等于**对应障碍 `w×d×h`（误差 <0.005 m）且 `y0=0`；校验脚本为 `sculta-props.md` §6 的 accessor min/max 读法，原始输出见 `review/run-<时间戳>/props_bbox.txt`。
 - 底脚（nightstand `legs` / ac-unit `base`）落在 z=0..0.10，不是悬空。
-- 修法记录：`bevel(vertical, r, 1)` 在 cut(cyl)/add 与边界共面时会把 bbox 撑大（+0.012/侧），改为 2 段；`move()` 是 min-corner 定位；`add()` 合并 bbox，突出的部件并入 bbox 更大的 part；vending 顶板改 box 尺寸补偿 shell 前伸 0.005；nightstand 去掉台灯灯罩、lampstem 放背面不突出、lampbase 并入 trim 并裁到 body 内。
+- 修法记录：`bevel(vertical, r, 1)` 在 cut(cyl)/add 与边界共面时会把 bbox 撑大（+0.012/侧），改为 2 段；`move()` 是 min-corner 定位；`add()` 合并 bbox，突出的部件并入 bbox 更大的 part；vending 顶板改 box 尺寸补偿 shell 前伸 0.005。
+- **nightstand v3（审核 v2 反馈：台面悬空 33 cm 修复）**：`_body = box(0.74, 0.72, 1.05) | bevel(vertical, 0.010, 2) | align_z0(0.10)`，柜体 z=0.10–1.15 直接接到 0.10 的 `legs` 上；`_top = box(0.80, 0.80, 0.05) | align_z0(1.15)`（z=1.15–1.20）压在柜体上沿，无悬空；`lampstem`/`lampbase` 已删除（不再有伸进空气的部件）；`trim` 改为两块贴正面的抽屉饰板（0.012 厚，z=0.93–1.12）+ 旋钮，均在 0.800×1.200×0.800 包络内。实测 bbox 0.800×1.200×0.800、y0=0、438 tris、26,596 B，`--strict` 通过、watertight。
 
 ## 生成命令（可复现）
 
