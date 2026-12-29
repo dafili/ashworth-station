@@ -47,12 +47,11 @@
 ,{"type":"box","kind":"office-wall","minX":-5.2,"maxX":-4.8,"minZ":-6.0,"maxZ":2.6,"y0":0,"h":2.8}
 ,{"type":"box","kind":"office-wall","minX":-5.2,"maxX":-2.0,"minZ":-6.0,"maxZ":-5.6,"y0":0,"h":2.8}
 ,{"type":"box","kind":"office-wall","minX":0.5,"maxX":4.4,"minZ":-6.0,"maxZ":-5.6,"y0":0,"h":2.8}
-,{"type":"box","kind":"office-wall","minX":4.0,"maxX":4.4,"minZ":-5.6,"maxZ":-4.4,"y0":0,"h":2.8}
-,{"type":"box","kind":"office-wall","minX":4.0,"maxX":4.4,"minZ":-3.2,"maxZ":0.0,"y0":0,"h":2.8}
+,{"type":"box","kind":"office-wall","minX":4.0,"maxX":4.4,"minZ":-5.6,"maxZ":0.0,"y0":0,"h":2.8}
 ,{"type":"box","kind":"office-wall","minX":4.0,"maxX":4.4,"minZ":1.9,"maxZ":3.6,"y0":0,"h":2.8}
 ,{"type":"box","kind":"mattress-pile","minX":-1.6,"maxX":1.4,"minZ":-1.8,"maxZ":1.2,"y0":0,"h":1.1}
 ,{"type":"box","kind":"vending-machine","minX":-1.2,"maxX":-0.2,"minZ":3.6,"maxZ":4.8,"y0":0,"h":1.2}
-,{"type":"box","kind":"ice-machine","minX":3.4,"maxX":4.8,"minZ":-4.2,"maxZ":-3.0,"y0":0,"h":1.35}
+,{"type":"box","kind":"ice-machine","minX":3.4,"maxX":4.0,"minZ":-4.6,"maxZ":-3.4,"y0":0,"h":1.35}
 ,{"type":"box","kind":"dumpster","minX":13.6,"maxX":13.8,"minZ":6.6,"maxZ":7.6,"y0":0,"h":1.3}
 ,{"type":"box","kind":"bed","minX":-11.5,"maxX":-8.9,"minZ":-14.4,"maxZ":-13.5,"y0":0,"h":1.0}
 ,{"type":"box","kind":"nightstand","minX":-5.2,"maxX":-4.4,"minZ":-14.2,"maxZ":-13.4,"y0":0,"h":1.2}
@@ -230,15 +229,11 @@ function oCx(o){return(o.minX+o.maxX)/2;}
 function oCz(o){return(o.minZ+o.maxZ)/2;}
 function oW(o){return o.maxX-o.minX;}
 function oD(o){return o.maxZ-o.minZ;}
-var PROP_SPEC={'vending-machine':{w:1.0,d:1.2,h:1.2,ry:Math.PI}
-,'nightstand':{w:0.8,d:0.8,h:1.2,ry:0}
-,'ac-unit':{w:0.78,d:0.78,h:1.0,ry:0}
-}
-;function bVending(o){var sp=PROP_SPEC['vending-machine'],w=oW(o),d=oD(o),h=o.h;var alongZ=d>=w;U_props.push({kind:'vending-machine',x:oCx(o),y:o.y0||0,z:oCz(o),ry:(alongZ?Math.PI:Math.PI/2)+sp.ry,sx:(alongZ?w:d)/sp.w,sy:h/sp.h,sz:(alongZ?d:w)/sp.d}
+function bVending(o){var alongZ=oD(o)>=oW(o);U_props.push({kind:'vending-machine',x:oCx(o),y:o.y0||0,z:oCz(o),ry:alongZ?Math.PI/2:Math.PI}
 );}
-function bNightstand(o){var sp=PROP_SPEC['nightstand'],w=oW(o),d=oD(o),h=o.h;U_props.push({kind:'nightstand',x:oCx(o),y:o.y0||0,z:oCz(o),ry:0,sx:w/sp.w,sy:Math.min(1,h/sp.h),sz:d/sp.d}
+function bNightstand(o){U_props.push({kind:'nightstand',x:oCx(o),y:o.y0||0,z:oCz(o),ry:0}
 );}
-function bAc(o){var sp=PROP_SPEC['ac-unit'],w=oW(o),d=oD(o),h=o.h;U_props.push({kind:'ac-unit',x:oCx(o),y:o.y0||0,z:oCz(o),ry:0,sx:w/sp.w,sy:h/sp.h,sz:d/sp.d}
+function bAc(o){U_props.push({kind:'ac-unit',x:oCx(o),y:o.y0||0,z:oCz(o),ry:0}
 );}
 function bMattress(o){var cx=oCx(o),cz=oCz(o),w=oW(o),d=oD(o),h=o.h;var mat=nrm(std({map:rndTex(T.fabric,2,1.6),color:0xc9c0b0,roughness:.95,metalness:.0}
 ),.35);var mat2=nrm(std({map:rndTex(T.fabric,2,1.6),color:0x8a9aa8,roughness:.95,metalness:.0}
@@ -307,7 +302,7 @@ function buildObstacleHits(){var O=(MAP.obstacles||[]),hitMat=bas({visible:false
 else{g=new THREE.BoxGeometry(o.maxX-o.minX,h,o.maxZ-o.minZ);m=new THREE.Mesh(g,hitMat);m.position.set((o.minX+o.maxX)/2,y0+h/2,(o.minZ+o.maxZ)/2);}
 m.userData.hitKind=o.kind;m.updateMatrixWorld(true);world.add(m);addHit(m);}
 }
-function buildProps(){var P=U_props||[];if(!P.length||typeof document==='undefined')return;import('../vendor/jsm/loaders/GLTFLoader.js').then(function(mod){var loader=new mod.GLTFLoader();P.forEach(function(p){loader.load('./props/'+p.kind+'.glb',function(g){var root=g.scene||g.scenes[0];if(!root)return;root.name='prop-'+p.kind;root.position.set(p.x,p.y,p.z);root.rotation.y=p.ry||0;if(p.sx||p.sy||p.sz)root.scale.set(p.sx||1,p.sy||1,p.sz||1);root.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material&&o.material.map)o.material.map.anisotropy=1;o.updateMatrix();}
+function buildProps(){var P=U_props||[];if(!P.length||typeof document==='undefined')return;import('../vendor/jsm/loaders/GLTFLoader.js').then(function(mod){var loader=new mod.GLTFLoader();P.forEach(function(p){loader.load('./props/'+p.kind+'.glb',function(g){var root=g.scene||g.scenes[0];if(!root)return;root.name='prop-'+p.kind;root.position.set(p.x,p.y,p.z);root.rotation.y=p.ry||0;root.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material&&o.material.map)o.material.map.anisotropy=1;o.updateMatrix();}
 }
 );world.add(root);if(U.propRoots===undefined)U.propRoots=[];U.propRoots.push(root);}
 ,undefined,function(){}

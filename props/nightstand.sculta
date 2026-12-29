@@ -1,32 +1,28 @@
 # nightstand.sculta — Sculta 0.6.0 (MIT)
-# Ashworth Motel prop: motel-room bedside cabinet (床头柜)
+# Ashworth Motel prop: motel-room bedside cabinet (床头柜，无台灯)
 # Obstacle contract: {type:'box', kind:'nightstand', w:0.80, d:0.80, h:1.20, y0:0}
 # Sculta Z-up => X 0.80, Y 0.80, Z 1.20; origin centred in X/Y, base flush at z=0.
 units("m")
 
-_body = box(0.74, 0.72, 0.72) | align_z0(0.10) | bevel(vertical, 0.010, 1)
+_body = box(0.74, 0.72, 0.72) | bevel(vertical, 0.010, 2) | align_z0(0.10)
 _carcass = _body
   | cut(box(0.66, 0.03, 0.010), at=(0, -0.36, 0.34))
   | cut(box(0.66, 0.03, 0.010), at=(0, -0.36, 0.58))
 _top = box(0.80, 0.80, 0.05) | align_z0(1.15)
-_leg_a = box(0.06, 0.06, 0.10) | align_z0(0.10) | move(0.32, 0.31, 0)
-_leg_b = box(0.06, 0.06, 0.10) | align_z0(0.10) | move(-0.32, 0.31, 0)
-_leg_c = box(0.06, 0.06, 0.10) | align_z0(0.10) | move(0.32, -0.31, 0)
-_leg_d = box(0.06, 0.06, 0.10) | align_z0(0.10) | move(-0.32, -0.31, 0)
+_leg_a = box(0.06, 0.06, 0.10) | align_z0(0) | move(0.32, 0.31, 0)
+_leg_b = box(0.06, 0.06, 0.10) | align_z0(0) | move(-0.32, 0.31, 0)
+_leg_c = box(0.06, 0.06, 0.10) | align_z0(0) | move(0.32, -0.31, 0)
+_leg_d = box(0.06, 0.06, 0.10) | align_z0(0) | move(-0.32, -0.31, 0)
 
-_knob0 = cyl(0.022, 0.04, axis=y) | move(0, -0.385, 0.46)
-_knob = _knob0 | add(cyl(0.022, 0.04, axis=y), at=(0, -0.385, 0.70))
-_lampbase = cyl(0.07, 0.03, axis=z) | move(0.18, 0.06, 1.19)
-_lampstem = cyl(0.014, 0.26, axis=z) | move(0.18, 0.06, 1.335)
-_shade = cyl(0.11, 0.16, axis=z) | move(0.18, 0.06, 1.50)
-_shade = _shade | cut(cyl(0.09, 0.17, axis=z), at=(0.18, 0.06, 1.50))
+_knob0 = cyl(0.022, 0.04, axis=y) | move(0, -0.38, 0.46)
+_knob = _knob0 | add(cyl(0.022, 0.04, axis=y), at=(0, -0.38, 0.70))
+_lampbase = cyl(0.07, 0.015, axis=z) | move(0.18, 0.06, 1.185)
+_lampstem = cyl(0.014, 0.11, axis=z) | move(0.18, 0.06, 1.09)
 
-body = _carcass | add(_top)
-trim = _knob | add(_lampbase) | add(_lampstem)
+body = _carcass | add(_top) | add(_knob) | add(_lampstem)
+trim = _lampbase
 legs = _leg_a | add(_leg_b) | add(_leg_c) | add(_leg_d)
-shade = _shade
 
 body = body | mat("stand_wood",  color=(0.42, 0.29, 0.18), metallic=0.05, roughness=0.72)
 trim = trim | mat("stand_brass", color=(0.58, 0.44, 0.20), metallic=0.50, roughness=0.38)
 legs = legs | mat("stand_iron",  color=(0.15, 0.15, 0.16), metallic=0.10, roughness=0.75)
-shade = shade | mat("stand_shade", color=(0.78, 0.64, 0.38), metallic=0.0, roughness=0.85)
