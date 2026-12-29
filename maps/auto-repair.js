@@ -254,14 +254,11 @@ X.box.box(wr.x0,3.34,(wr.z0+wr.z1)/2,0.03,0.03,wr.z1-wr.z0,0,0,0,0x8a8f94);X.box
 function buildObstInt(){var i;[[-13.1,-10.8],[-8.9,-10.8]].forEach(function(c,ci){var cx=c[0],cz=c[1];bx(1.8,0.26,3.6,MT.metalDark,cx,0.13,cz);bx(1.66,0.9,3.46,std({map:rndTex(T.metal,1,2),color:0x6c747b,roughness:.55,metalness:.5}
 ),cx,0.68,cz);bx(1.7,0.06,3.4,MT.hazard,cx,1.17,cz);X.box.box(cx-0.85,1.24,cz,0.05,0.14,3.44,0,0,0,0xc59a2e);X.box.box(cx+0.85,1.24,cz,0.05,0.14,3.44,0,0,0,0xc59a2e);[[-0.82,-1.7],[0.82,-1.7],[-0.82,1.7],[0.82,1.7]].forEach(function(p){var post=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.3,0.14),MT.steel);post.position.set(cx+p[0],1.2,cz+p[1]);world.add(post);X.box.box(cx+p[0],2.38,cz+p[1],0.24,0.1,0.24,0,0,0,0x2d3338);}
 );X.cyl.box(cx,0.62,cz-1.1,0.09,0.8,0.09,0,0,0,0x8a9298);X.cyl.box(cx,0.62,cz+1.1,0.09,0.8,0.09,0,0,0,0x8a9298);X.box.box(cx,0.1,cz-1.62,1.5,0.16,0.16,0,0,0,0x1d2124);X.box.box(cx,0.1,cz+1.62,1.5,0.16,0.16,0,0,0,0x1d2124);if(ci===0)fix(cx,2.4,cz,0xa8c8ff,4,6);}
-);X.box.box(-11.0,0.5,-11.6,0.34,1.0,0.26,0,0,0,0x39403f);X.box.box(-11.0,0.94,-11.45,0.26,0.22,0.04,0,0,0,0x8a9198);var psx=-5.5,psz=-12.7;[0.12,0.78,1.44,2.1].forEach(function(sy,si2){bx(2.2,0.06,0.6,MT.steel,psx,sy,psz);for(var k=0;k<5;k++){if(si2===3&&k%2===1)continue;var col=[0x7a6a4a,0x4c5a62,0x6a4a3a,0x53604e,0x5c5660][(k+si2)%5];X.box.box(psx-0.82+k*0.41,sy+0.16,psz+0.04,0.34,0.26+((k+si2)%3)*0.04,0.42,0,0,0,col);}
-}
-);[[-1.06,0],[1.06,0],[-1.06,-0.28],[1.06,-0.28],[0,-0.28]].forEach(function(p){X.box.box(psx+p[0],1.1,psz+p[1],0.08,2.2,0.08,0,0,0,0x424a50);}
-);bx(2.26,0.16,0.66,MT.hazard,psx,2.26,psz);var wbx=4.4,wbz=-12.7;bx(2.4,0.1,0.6,MT.wood,wbx,0.95,wbz);bx(2.36,0.06,0.56,MT.metalDark,wbx,0.86,wbz);[[-1.08,-0.22],[1.08,-0.22],[-1.08,0.22],[1.08,0.22]].forEach(function(p){X.box.box(wbx+p[0],0.43,wbz+p[1],0.1,0.86,0.1,0,0,0,0x3c4348);}
-);X.box.box(wbx,0.24,wbz,2.2,0.05,0.5,0,0,0,0x4a5158);X.box.box(3.5,1.06,wbz,0.22,0.16,0.2,0,0,0,0x2f363b);X.box.box(3.5,1.14,wbz-0.02,0.3,0.06,0.08,0,0,0,0x3d454b);bx(0.42,0.22,0.24,MT.paintR,4.9,1.11,wbz+0.02);X.box.box(4.9,1.24,wbz+0.02,0.46,0.04,0.28,0,0,0,0x2a2f33);bx(1.5,0.7,0.05,std({map:rndTex(T.metal,2,1),color:0x5a6268,roughness:.6,metalness:.45}
-),wbx,1.85,-12.96);for(var w2=0;w2<7;w2++)X.box.box(3.8+w2*0.2,1.85,-12.92,0.04,0.34+(w2%3)*0.06,0.03,0,0,0,0x9aa2a8);fix(4.4,2.1,-12.4,0xffd9a0,6,6);bx(0.6,0.92,1.4,std({color:0x8a3526,roughness:.52,metalness:.18}
-),7.7,0.6,-10.5);for(var dr=0;dr<5;dr++){X.box.box(7.39,0.28+dr*0.17,-10.5,0.03,0.13,1.26,0,0,0,0x9c4534);X.box.box(7.37,0.28+dr*0.17,-10.5,0.03,0.03,0.62,0,0,0,0xc9ced2);}
-bx(0.66,0.05,1.46,MT.woodDark,7.7,1.08,-10.5);bx(0.56,0.09,1.34,MT.wood,7.7,1.15,-10.5);X.cyl.box(7.72,1.26,-10.9,0.07,0.16,0.07,0,0,0,0xb9c0c4);X.box.box(7.72,1.22,-10.1,0.3,0.24,0.3,0,0,0,0x4a5158);[[-7.6,-6.0],[-0.8,-6.0],[4.4,-6.0],[-7.6,-1.6]].forEach(function(c){var px=c[0],pz=c[1];bx(0.8,0.28,0.8,std({color:0x767b7e,roughness:.92,metalness:.03}
+);X.box.box(-11.0,0.5,-11.6,0.34,1.0,0.26,0,0,0,0x39403f);X.box.box(-11.0,0.94,-11.45,0.26,0.22,0.04,0,0,0,0x8a9198);U.props=[{kind:'part-shelf',x:-5.5,y:0,z:-12.7,ry:0}
+,{kind:'workbench',x:4.4,y:0,z:-12.7,ry:0}
+,{kind:'tool-cabinet',x:7.7,y:0,z:-10.5,ry:MP}
+];bx(1.5,0.7,0.05,std({map:rndTex(T.metal,2,1),color:0x5a6268,roughness:.6,metalness:.45}
+),4.4,1.85,-12.96);for(var w2=0;w2<7;w2++)X.box.box(3.8+w2*0.2,1.85,-12.92,0.04,0.34+(w2%3)*0.06,0.03,0,0,0,0x9aa2a8);fix(4.4,2.1,-12.4,0xffd9a0,6,6);[[-7.6,-6.0],[-0.8,-6.0],[4.4,-6.0],[-7.6,-1.6]].forEach(function(c){var px=c[0],pz=c[1];bx(0.8,0.28,0.8,std({color:0x767b7e,roughness:.92,metalness:.03}
 ),px,0.14,pz);bx(0.56,3.32,0.56,MT.steel,px,1.94,pz);X.box.box(px,1.94,pz-0.3,0.72,3.32,0.05,0,0,0,0x4d565d);X.box.box(px,1.94,pz+0.3,0.72,3.32,0.05,0,0,0,0x4d565d);X.box.box(px,0.62,pz,0.6,0.4,0.6,0,0,0,0xb08a24);X.box.box(px,3.2,pz,0.8,0.24,0.8,0,0,0,0x4d565d);}
 );bx(0.86,0.06,0.56,MT.paintB,-4.4,0.34,-8.4);bx(0.86,0.06,0.56,MT.paintB,-4.4,0.98,-8.4);[[-0.4,-0.24],[0.4,-0.24],[-0.4,0.24],[0.4,0.24]].forEach(function(p){X.box.box(-4.4+p[0],0.66,-8.4+p[1],0.05,0.68,0.05,0,0,0,0x3c4348);}
 );X.box.box(-4.4,1.06,-8.4,0.1,0.06,0.5,0,0,0,0x2a2f33);for(var tr2=0;tr2<4;tr2++)X.tire.box(-4.4,0.66+(tr2>1?0.64:0),-8.4+(tr2%2)*0.0,0.3,0.3,0.3,0,0,0,0x15181b);bx(0.4,0.24,0.34,MT.paintR,-4.4,0.5,-8.4);[[0.13,0],[0.5,0],[0.87,0]].forEach(function(p,pi){bx(1.8,0.13,1.6,MT.wood,-3.1,p[0],-2.8);if(pi<2){for(var bk=0;bk<3;bk++)X.box.box(-3.8+bk*0.7,p[0]+0.2,-2.8,0.14,0.14,1.4,0,0,0,0x7a6242);}
@@ -358,7 +355,15 @@ if(!fxReduced()&&!U.frozen){for(i=0;i<U.beams.length;i++){b=U.beams[i];var a=MS(
 }
 for(i=0;i<U.puddles.length;i++){b=U.puddles[i];b.o.material.opacity=0.62+0.2*MS(t*0.6+b.ph);b.o.position.x+=MS(t*0.13+b.ph)*0.0006;}
 }
-function buildAutoRepairFx(ctx){buildAutoRepair(ctx);buildInsts();buildWalls();buildObstInt();buildObstYard();buildExtras();buildObstacleHits();buildAutoFx();X.box.flush();X.cyl.flush();X.tire.flush();bxFlush();if(U.tubeRow&&SM_FX){U.tubeRow.t=0.4;}
+function buildProps(){var P=U.props||[];if(!P.length||typeof document==='undefined')return;import('../vendor/jsm/loaders/GLTFLoader.js').then(function(mod){var loader=new mod.GLTFLoader();P.forEach(function(p){loader.load('./props/'+p.kind+'.glb',function(g){var root=g.scene||g.scenes[0];if(!root)return;root.name='prop-'+p.kind;root.position.set(p.x,p.y,p.z);root.rotation.y=p.ry||0;root.traverse(function(o){if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material&&o.material.map)o.material.map.anisotropy=1;o.updateMatrix();}
+}
+);world.add(root);if(U.propRoots===undefined)U.propRoots=[];U.propRoots.push(root);}
+,undefined,function(){}
+);}
+);}
+).catch(function(){}
+);}
+function buildAutoRepairFx(ctx){buildAutoRepair(ctx);buildInsts();buildWalls();buildObstInt();buildObstYard();buildExtras();buildObstacleHits();buildProps();buildAutoFx();X.box.flush();X.cyl.flush();X.tire.flush();bxFlush();if(U.tubeRow&&SM_FX){U.tubeRow.t=0.4;}
 U.tick=tickAuto;var mo=null;if(typeof MutationObserver!=='undefined'){mo=new MutationObserver(function(){if(fxReduced()){frzFx(true);}
 else{frzFx(false);}
 }
