@@ -55,7 +55,7 @@ sed -n '1,120p' maps/README.md # 只读：地图约定与验收口径
 - `function addHit(m)`、`hitTargets.length=0; fixtures.length=0`（OPEN_LOT 分支，`build(ctx)` 调用点与注入表）
 - `SM_FX` / `updateSupermarketFX` / `freezeFX`（`reduced-effects`）
 - `window.__awmp`（自动化探针：`map()`, `hitTargets()`, `player`, `renderer`, `getState()`, `fire()`, `THREE`, `scene`, `camera`）
-- `OPEN_LOT`、`mapSha`、`MAP_SUB`（新地图 = OPEN_LOT 分支）
+- `OPEN_LOT`、`mapSha`、`MAP_SUB`（新地图 = OPEN_LOT 分支；`MAP_LABEL`/`MAP_SUB` 取自 `maps/catalog.js` 的 `name`/`sub`/`subEn`，新图登记 catalog 即自动同步，不再硬编码）
 - 碰撞常量：玩家 r=0.38、僵尸 r=0.50、STEP_UP 0.55、障碍默认 h=2.6 / y0=0
 
 验收工具（`tools/`）：

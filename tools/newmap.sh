@@ -3,11 +3,14 @@
 #
 #   ./tools/newmap.sh <id> "名字" 36x30
 #   ./tools/newmap.sh <id> "名字" 36x30 "一句选图屏文案"
+#   ./tools/newmap.sh <id> "名字" 36x30 "文案" --sub "中文短名" --sub-en "English short name" --blurb-en "English blurb"
 #   ./tools/newmap.sh <id> "名字" 36x30 --no-check     只写文件，不跑体检
 #
 # 产出：
 #   maps/<id>.js    地图模块骨架（空场地：平整地面 + 四边刷怪区 + 出生点，无遮挡）
-#   maps/catalog.js 追加一行 {id/name/size/blurb}，否则选图屏看不到这张图
+#   maps/catalog.js 追加一行 {id/name/size/sub/subEn/blurb/blurbEn}，否则选图屏看不到这张图；
+#                   sub / subEn 是游戏内标题条、暂停与胜负面板用的短名（新图上架自动同步），
+#                   不传就退回名字本身，建议中文界面用 --sub 写中文短名。
 #
 # 骨架里 build 是 null ⇒ index.html 会退化成程序化空地（沥青地面 + 车道线 + 波纹钢围栏），
 # 碰撞永远只认 play.obstacles，所以先跑通、再手写 obstacles。
@@ -22,14 +25,24 @@ say() { printf '== %s\n' "$*"; }
 
 ID="$1"; NAME="$2"; SIZE="$3"; shift 3
 BLURB=""
+BLURB_EN=""
+SUB=""
+SUB_EN=""
 CHECK=1
-for a in "$@"; do
-  case "$a" in
-    --no-check) CHECK=0 ;;
-    -*) die "未知参数 $a" ;;
-    *) BLURB="$a" ;;
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --no-check) CHECK=0; shift ;;
+    --sub) [ $# -ge 2 ] || die "--sub 需要参数（中文短名）"; SUB="$2"; shift 2 ;;
+    --sub-en) [ $# -ge 2 ] || die "--sub-en 需要参数（英文短名）"; SUB_EN="$2"; shift 2 ;;
+    --blurb-en) [ $# -ge 2 ] || die "--blurb-en 需要参数（英文文案）"; BLURB_EN="$2"; shift 2 ;;
+    -*) die "未知参数 $1" ;;
+    *)
+      [ -z "$BLURB" ] || die "多余参数 $1（文案只能给一条）"
+      BLURB="$1"; shift ;;
   esac
 done
+SUB="${SUB:-$NAME}"
+SUB_EN="${SUB_EN:-$NAME}"
 
 [[ "$ID" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "id 只能是小写字母/数字/连字符：$ID"
 [ "$ID" != "catalog" ] || die "catalog 是保留名"
@@ -43,10 +56,12 @@ OUT="maps/$ID.js"
 export PATH="$PATH:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 PY="$(command -v python3)"
 
-"$PY" - "$ID" "$NAME" "$SIZE" "$BLURB" "$OUT" <<'PYEOF'
+"$PY" - "$ID" "$NAME" "$SIZE" "$BLURB" "$BLURB_EN" "$SUB" "$SUB_EN" "$OUT" <<'PYEOF'
 import json, os, re, sys
 
-mid, name, size, blurb, out = sys.argv[1:6]
+mid, name, size, blurb, blurb_en, sub, sub_en, out = sys.argv[1:9]
+if not re.search(r"[\u4e00-\u9fff]", sub):
+    print(f"  ! --sub 没给中文短名（当前 {sub!r}），中文界面标题条会显示英文名")
 m = re.match(r"^\s*([0-9.]+)\s*[x×X]\s*([0-9.]+)\s*$", size)
 if not m:
     sys.exit("newmap: 尺寸写成 36x30 这种（宽x深，米）")
@@ -116,7 +131,9 @@ cat = "maps/catalog.js"
 src = open(cat, encoding="utf-8").read()
 row = {"id": mid, "name": name,
        "size": f"{W:g} × {D:g} m",
-       "blurb": blurb or "新场地：空白水泥地，先跑通再拖障碍。"}
+       "sub": sub, "subEn": sub_en,
+       "blurb": blurb or "新场地：空白水泥地，先跑通再拖障碍。",
+       "blurbEn": blurb_en or "New site: bare concrete — get it running, then add cover."}
 line = "  " + json.dumps(row, ensure_ascii=False) + "\n"
 end = src.rindex("];")
 prev = src[:end].rstrip()
@@ -128,7 +145,7 @@ with open(cat, "w", encoding="utf-8") as f:
     f.write(src)
 
 print(f"  已写 {out}（{os.path.getsize(out)} B，{W:g}×{D:g} m，3 个刷怪区，0 障碍）")
-print(f"  已登记 {cat}")
+print(f"  已登记 {cat}（sub={sub} / subEn={sub_en}）")
 PYEOF
 
 if [ "$CHECK" = "1" ]; then
