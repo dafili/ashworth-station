@@ -1,0 +1,31 @@
+# ac-unit.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Motel prop: window-style condenser unit (空调外机)
+# Obstacle contract: {type:'box', kind:'ac-unit', w:0.80, d:0.80, h:1.00, y0:0}
+# Sculta Z-up => X 0.80, Y 0.80, Z 1.00; origin centred in X/Y, base flush at z=0.
+units("m")
+
+_body = box(0.78, 0.78, 0.90) | bevel(vertical, 0.012, 2) | align_z0(0.10)
+_carcass = _body
+  | cut(cyl(0.26, 0.05, axis=y), at=(-0.06, -0.40, 0.60))
+_top = box(0.80, 0.80, 0.04) | align_z0(0.96)
+_skid_a = box(0.74, 0.08, 0.10) | align_z0(0) | move(0, 0.30, 0)
+_skid_b = box(0.74, 0.08, 0.10) | align_z0(0) | move(0, -0.30, 0)
+
+_fan = cyl(0.24, 0.03, axis=y) | move(-0.06, -0.385, 0.60)
+_grille0 = box(0.50, 0.02, 0.02) | move(-0.06, -0.385, 0.42)
+_grille = _grille0
+  | add(box(0.50, 0.02, 0.02), at=(-0.06, -0.385, 0.50))
+  | add(box(0.50, 0.02, 0.02), at=(-0.06, -0.385, 0.58))
+  | add(box(0.50, 0.02, 0.02), at=(-0.06, -0.385, 0.66))
+  | add(box(0.50, 0.02, 0.02), at=(-0.06, -0.385, 0.74))
+  | add(box(0.50, 0.02, 0.04), at=(-0.06, -0.385, 0.84))
+_pipe = cyl(0.028, 0.165, axis=z) | move(0.28, 0.22, 0.9175)
+_pipe = _pipe | add(cyl(0.028, 0.10, axis=y), at=(0.28, 0.30, 0.97))
+
+shell = _carcass | add(_top) | add(_fan)
+base  = _skid_a | add(_skid_b)
+fan   = _grille | add(_pipe)
+
+shell = shell | mat("ac_paint",  color=(0.60, 0.61, 0.58), metallic=0.12, roughness=0.58)
+base  = base  | mat("ac_iron",   color=(0.16, 0.17, 0.18), metallic=0.10, roughness=0.75)
+fan   = fan   | mat("ac_steel",  color=(0.36, 0.38, 0.40), metallic=0.50, roughness=0.40)

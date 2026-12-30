@@ -1,0 +1,28 @@
+# nightstand.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Motel prop: motel-room bedside cabinet (床头柜，无台灯)
+# Obstacle contract: {type:'box', kind:'nightstand', w:0.80, d:0.80, h:1.20, y0:0}
+# Sculta Z-up => X 0.80, Y 0.80, Z 1.20; origin centred in X/Y, base flush at z=0.
+units("m")
+
+_body = box(0.74, 0.72, 1.05) | bevel(vertical, 0.010, 2) | align_z0(0.10)
+_carcass = _body
+  | cut(box(0.66, 0.03, 0.010), at=(0, -0.36, 0.56))
+  | cut(box(0.66, 0.03, 0.010), at=(0, -0.36, 0.88))
+_top = box(0.80, 0.80, 0.05) | align_z0(1.15)
+_leg_a = box(0.06, 0.06, 0.10) | align_z0(0) | move(0.32, 0.31, 0)
+_leg_b = box(0.06, 0.06, 0.10) | align_z0(0) | move(-0.32, 0.31, 0)
+_leg_c = box(0.06, 0.06, 0.10) | align_z0(0) | move(0.32, -0.31, 0)
+_leg_d = box(0.06, 0.06, 0.10) | align_z0(0) | move(-0.32, -0.31, 0)
+
+_knob0 = cyl(0.022, 0.04, axis=y) | move(0, -0.38, 0.62)
+_knob = _knob0 | add(cyl(0.022, 0.04, axis=y), at=(0, -0.38, 0.94))
+_plate0 = box(0.30, 0.012, 0.18) | align_z0(0.93) | move(0, -0.36, 0)
+_plate1 = box(0.30, 0.012, 0.12) | align_z0(1.0) | move(0, -0.36, 0)
+
+body = _carcass | add(_top) | add(_knob)
+trim = _plate0 | add(_plate1)
+legs = _leg_a | add(_leg_b) | add(_leg_c) | add(_leg_d)
+
+body = body | mat("stand_wood",  color=(0.42, 0.29, 0.18), metallic=0.05, roughness=0.72)
+trim = trim | mat("stand_brass", color=(0.58, 0.44, 0.20), metallic=0.50, roughness=0.38)
+legs = legs | mat("stand_iron",  color=(0.15, 0.15, 0.16), metallic=0.10, roughness=0.75)
