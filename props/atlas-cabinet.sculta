@@ -1,0 +1,35 @@
+# atlas-cabinet.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Repair Yard prop: wide drawer cabinet (Atlas 工具/抽屉柜)
+# Obstacle contract: {type:'box', kind:'atlas-cabinet', w:2.00, d:1.00, h:1.15, y0:0}
+# Sculta Z-up => X 2.00, Y 1.00, Z 1.15; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (ten drawer fronts, two columns x five rows).
+units("m")
+
+# ---------- painted steel shell ----------
+_body = box(1.94, 0.92, 1.05) | bevel(vertical, 0.008, 1) | align_z0(0.06)
+_top  = box(2.00, 1.00, 0.05) | align_z0(1.10)
+
+# drawer fronts sit 20 mm proud of the carcass; 12 mm reveals form the seams.
+# depth 0.025 centred at y=-0.4675 => y -0.480..-0.455 (5 mm into the carcass).
+_drawer = box(0.90, 0.025, 0.185) | move(-0.465, -0.4675, 0.191)
+_drawers = _drawer
+  | add(box(0.90, 0.025, 0.185), at=[(0.465, -0.4675, 0.191), (-0.465, -0.4675, 0.388), (0.465, -0.4675, 0.388), (-0.465, -0.4675, 0.585), (0.465, -0.4675, 0.585), (-0.465, -0.4675, 0.782), (0.465, -0.4675, 0.782), (-0.465, -0.4675, 0.979), (0.465, -0.4675, 0.979)])
+
+# ---------- cast-iron base: recessed plinth + four levelling pads ----------
+_plinth = box(1.84, 0.84, 0.05) | align_z0(0.03)
+_pad0 = cyl(0.045, 0.04, segs=16, axis=z) | move(-0.82, -0.34, 0.02)
+_pads = _pad0
+  | add(cyl(0.045, 0.04, segs=16, axis=z), at=[(0.82, -0.34, 0.02), (-0.82, 0.34, 0.02), (0.82, 0.34, 0.02)])
+
+# ---------- bright steel hardware: ten bar pulls, flush with the 1.00 m depth ----------
+_pull = box(0.34, 0.025, 0.022) | move(-0.465, -0.4875, 0.191)
+_pulls = _pull
+  | add(box(0.34, 0.025, 0.022), at=[(0.465, -0.4875, 0.191), (-0.465, -0.4875, 0.388), (0.465, -0.4875, 0.388), (-0.465, -0.4875, 0.585), (0.465, -0.4875, 0.585), (-0.465, -0.4875, 0.782), (0.465, -0.4875, 0.782), (-0.465, -0.4875, 0.979), (0.465, -0.4875, 0.979)])
+
+shell = _body | add(_top) | add(_drawers)
+base  = _plinth | add(_pads)
+steel = _pulls
+
+shell = shell | mat("atlas_paint", color=(0.20, 0.29, 0.35), metallic=0.12, roughness=0.55)
+base  = base  | mat("atlas_iron",  color=(0.16, 0.17, 0.18), metallic=0.08, roughness=0.76)
+steel = steel | mat("atlas_steel", color=(0.58, 0.60, 0.61), metallic=0.50, roughness=0.36)
