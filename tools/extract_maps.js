@@ -89,7 +89,7 @@ try {
   const s = stub();
   vm.createContext(s);
   vm.runInContext(fs.readFileSync(path.join(MAPS, 'catalog.js'), 'utf8'), s, { filename: 'catalog.js' });
-  catalog = (s.window.__MAP_CATALOG__ || []).map((c) => ({ id: c.id, name: c.name, size: c.size, blurb: c.blurb }));
+  catalog = (s.window.__MAP_CATALOG__ || []).map((c) => ({ id: c.id, name: c.name, size: c.size, sub: c.sub, subEn: c.subEn, blurb: c.blurb, blurbEn: c.blurbEn }));
 } catch (e) {
   errors.push({ file: 'catalog.js', error: String(e && e.message || e) });
 }

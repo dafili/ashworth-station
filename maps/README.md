@@ -19,7 +19,7 @@
 | 路径 | 必交 | 要求 |
 |---|---|---|
 | `maps/<id>.js` | 是 | 地图模块：`data`（碰撞与刷怪）+ 可选 `build(ctx)`（外观） |
-| `maps/catalog.js` 一行 | 是 | `{id,name,size,blurb,blurbEn}`；用 `tools/newmap.sh` 起手会自动登记 |
+| `maps/catalog.js` 一行 | 是 | `{id,name,size,sub,subEn,blurb,blurbEn}`；用 `tools/newmap.sh` 起手会自动登记（`--sub` / `--sub-en` 写游戏内短名） |
 | `shots/<id>.jpg` | 是 | 选图屏卡面：**960 × 540**、≤ 160 KB（现有 8 张 31–128 KB） |
 | 贴图 | 否 | 只准两种来源：`ctx.mkTex()` 运行时程序化生成，或仓库内 `tex/` 下的本地文件 |
 
@@ -36,6 +36,7 @@
 - `id`：`^[a-z0-9][a-z0-9-]*$`，小写字母 / 数字 / 连字符；`catalog` 是保留名。
 - 文件名、`catalog.id`、`shots/<id>.jpg`、分支名 `map-<id>` **四处必须一字不差**（`newmap.sh` 会拦住非法 id）。
 - `name`：英文专名（选图屏上显示），例 `Frozen Warehouse`。
+- `sub` / `subEn`：游戏内标题条、暂停与胜负面板显示的短名（中文 / 英文），**必交**。中文写贴近场景的 4–6 字（例 `雨夜加油站`），英文写对应短名（例 `Rainy Night Gas Station`）。`index.html` 直接读这两个字段，不再按 id 硬编码；缺了会退回 `name`，体检报 `MAP_SUB_MISSING` / `MAP_SUBEN_MISSING`。
 - `blurb`：**35–70 汉字**（现有 8 张是 38–69），一句话说清「场地 + 主要掩体 + 怪从哪来」。别写形容词堆砌，玩家看的是这句。
 - `blurbEn`：`blurb` 的英文版，**必交**。界面语言是英文时选图屏显示这一条，缺了中文会被留在英文界面里。写法：一大写字母开头、一句话、以句号收尾，30–60 词，别逐字直译中文，把场地 / 掩体 / 怪从哪来照样说清。
 
@@ -182,7 +183,7 @@
 
 ```bash
 # 1. 生成骨架（自动登记 catalog，写完立刻跑一次体检）
-./tools/newmap.sh my-yard "My Yard" 36x30 "一句选图屏文案"
+./tools/newmap.sh my-yard "My Yard" 36x30 "一句选图屏文案" --sub "我的院子" --sub-en "My Yard"
 
 # 2. 手写 play.obstacles 与 build，随时自查（--strict 必须绿）
 ./tools/mapcheck.sh --strict

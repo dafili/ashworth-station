@@ -417,7 +417,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261230-e66bb940</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261230-852ab101</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1327,7 +1327,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261230-e66bb940';
+const DEMO_VER='build 20261230-852ab101';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1948,8 +1948,14 @@ catch (e) {
 const MAP = makeMap(MAP_MOD ? MAP_MOD.data : PICKED);
 /* 非车站地图（如 shipment）走程序化地形 + spawnZones 刷怪；车站仍走原硬搭内景。 */
 const OPEN_LOT = (MAP.id !== 'ashworth-station');
-const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP.id);
-const MAP_SUB = (MAP.id === 'ashworth-station') ? '北行站台' : (MAP.id === 'shipment' ? '集装箱货场' : (MAP.id === 'backyard' ? '联排后院' : (MAP.id === 'supermarket' ? '北环超市' : (MAP.id === 'rooftop' ? '站前天台' : (MAP.id === 'gas-station' ? '雨夜加油站' : (MAP.id === 'frozen-warehouse' ? '冰封物流仓库' : (MAP.id === 'clinic' ? '废弃诊所' : (MAP.id === 'unfinished' ? '废弃烂尾楼' : (MAP.id === 'library' ? '白昼旧图书馆' : (MAP.id === 'ashworth-park' ? '雨夜旧城公园' : (OPEN_LOT ? '开阔场地' : (MAP.name || '')))))))))))) ;
+/* 地图名与短名一律取自 maps/catalog.js（sub / subEn），新图上架只要登记 catalog 就自动同步，
+   这里不再按 id 硬编码，也不再回退「开阔场地」。 */
+const MAP_CAT = ((window.__MAP_CATALOG__ || []).filter(function (c) { return c && c.id === MAP.id; })[0]) || {};
+const MAP_LABEL = (MAP.id === 'ashworth-station') ? '阿什沃斯站' : (MAP.name || MAP_CAT.name || MAP.id);
+const MAP_SUB = (LANG === 'en')
+  ? (MAP_CAT.subEn || MAP_CAT.name || MAP.name || MAP.id)
+  : (MAP_CAT.sub || MAP_CAT.name || MAP.name || MAP.id);
+
 /* 非车站地图（shipment）复用同一套面板，但文案不能带车站词：按地图取词。 */
 const IS_STATION = (MAP.id === 'ashworth-station');
 const WORDS = IS_STATION ? {
@@ -2008,11 +2014,11 @@ const WORDS = IS_STATION ? {
   winKick:'公园安全', winTitle:'守住了', winSub:'最后一波退了，灯还亮着，公园还是你的。',
   loseKick:'公园失守', loseTitle:'失去公园', loseSub:'它们从三个门同时压上来，比你清剿得还快。'
 } : (LANG === 'en') ? {
-  /* 新图兜底（英文）：按地图自己的名字生成，不再退回货场。 */
-  defend:'Hold '+(MAP.name||MAP.id), wave2:'They are coming in', finalWave:'Last wave', lotWave:'Hold '+(MAP.name||MAP.id),
-  pauseKick:(MAP.name||MAP.id), pauseSub:'Still holding — take a breath.', suspendSub:'Session interrupted — '+(MAP.name||MAP.id)+' is still waiting for you.',
-  winKick:'Secured', winTitle:'You held', winSub:'The last wave broke. '+(MAP.name||MAP.id)+' is still yours.',
-  loseKick:'Overrun', loseTitle:'Lost '+(MAP.name||MAP.id), loseSub:'They came from every side faster than you could clear them.'
+  /* 新图兜底（英文）：用 catalog 的 subEn / name 生成，不再退回货场或开阔场地。 */
+  defend:'Hold '+(MAP_SUB||MAP.name||MAP.id), wave2:'They are coming in', finalWave:'Last wave', lotWave:'Hold '+(MAP_SUB||MAP.name||MAP.id),
+  pauseKick:(MAP_SUB||MAP.name||MAP.id), pauseSub:'Still holding — take a breath.', suspendSub:'Session interrupted — '+(MAP_SUB||MAP.name||MAP.id)+' is still waiting for you.',
+  winKick:'Secured', winTitle:'You held', winSub:'The last wave broke. '+(MAP_SUB||MAP.name||MAP.id)+' is still yours.',
+  loseKick:'Overrun', loseTitle:'Lost '+(MAP_SUB||MAP.name||MAP.id), loseSub:'They came from every side faster than you could clear them.'
 } : {
   /* 新图兜底（中文）：同样按地图名生成，不再硬写「货场」/「开阔货场」。 */
   defend:'守住'+(MAP_SUB||'阵地'), wave2:'敌人涌入', finalWave:'最后一波', lotWave:'守好'+(MAP_SUB||'阵地'),
