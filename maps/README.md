@@ -36,7 +36,7 @@
 - `id`：`^[a-z0-9][a-z0-9-]*$`，小写字母 / 数字 / 连字符；`catalog` 是保留名。
 - 文件名、`catalog.id`、`shots/<id>.jpg`、分支名 `map-<id>` **四处必须一字不差**（`newmap.sh` 会拦住非法 id）。
 - `name`：英文专名（选图屏上显示），例 `Frozen Warehouse`。
-- `sub` / `subEn`：游戏内标题条、暂停与胜负面板显示的短名（中文 / 英文），**必交**。中文写贴近场景的 4–6 字（例 `雨夜加油站`），英文写对应短名（例 `Rainy Night Gas Station`）。`index.html` 直接读这两个字段，不再按 id 硬编码；缺了会退回 `name`，体检报 `MAP_SUB_MISSING` / `MAP_SUBEN_MISSING`。
+- `sub` / `subEn`：游戏内标题条、暂停与胜负面板显示的短名（中文 / 英文），**必交**。中文写贴近场景的 4–6 字（例 `雨夜加油站`），英文写对应短名（例 `Rainy Night Gas Station`）。`index.html` 直接读这两个字段，不再按 id 硬编码；缺了会退回 `name`，体检直接 `err`（`MAP_SUB_MISSING` / `MAP_SUBEN_MISSING`），`--strict` 过不了。
 - `blurb`：**35–70 汉字**（现有 8 张是 38–69），一句话说清「场地 + 主要掩体 + 怪从哪来」。别写形容词堆砌，玩家看的是这句。
 - `blurbEn`：`blurb` 的英文版，**必交**。界面语言是英文时选图屏显示这一条，缺了中文会被留在英文界面里。写法：一大写字母开头、一句话、以句号收尾，30–60 词，别逐字直译中文，把场地 / 掩体 / 怪从哪来照样说清。
 

@@ -350,10 +350,10 @@ def audit_map(m, cat):
     # catalog 缺短名（游戏内标题条/暂停/胜负面板读 sub / subEn，缺了退回 name）
     if cat:
         if not (cat.get("sub") or "").strip():
-            add("warn", "MAP_SUB_MISSING",
+            add("err", "MAP_SUB_MISSING",
                 "catalog 缺 sub（中文短名），中文界面会退回 map name")
         if not (cat.get("subEn") or "").strip():
-            add("warn", "MAP_SUBEN_MISSING",
+            add("err", "MAP_SUBEN_MISSING",
                 "catalog 缺 subEn（英文短名），英文界面会退回 map name")
 
     # catalog 尺寸对不上
