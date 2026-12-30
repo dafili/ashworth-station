@@ -104,6 +104,15 @@ if [ -d zombies ]; then
     UPLOAD_FILES+=("$f")
   done < <(find zombies -type f | LC_ALL=C sort)
 fi
+# 硬表面道具：props/ 下所有文件（<kind>.glb，Sculta 产出；含 CREDITS.md / LICENSE.sculta / *.sculta 源）
+# 漏传时道具加载 404，地图上的柜子/机架会静默消失，因此必须随清单上传并参与 sha256 回读。
+PROP_FILES=()
+if [ -d props ]; then
+  while IFS= read -r f; do
+    PROP_FILES+=("$f")
+    UPLOAD_FILES+=("$f")
+  done < <(find props -type f | LC_ALL=C sort)
+fi
 # 人物样式：characters/ 下所有文件（characters/<id>/model.glb / LICENSE / CREDITS.md / character.json / thumb.png）
 # 漏传时 preloadCharacterModels 404，线上远端 avatar 会静默退回 survivor，因此必须随清单上传并参与 sha256 回读。
 CHARACTER_FILES=()
@@ -252,6 +261,14 @@ if [ "${#CHARACTER_FILES[@]}" -gt 0 ]; then
   while IFS= read -r cd; do CHHERE="$CHHERE '$REMOTE_DIR/$cd'"; done < <(find characters -type d | LC_ALL=C sort)
   ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $CHHERE"
   for f in "${CHARACTER_FILES[@]}"; do
+    scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
+  done
+fi
+if [ "${#PROP_FILES[@]}" -gt 0 ]; then
+  PHERE=""
+  while IFS= read -r pd; do PHERE="$PHERE '$REMOTE_DIR/$pd'"; done < <(find props -type d | LC_ALL=C sort)
+  ssh "${SSH_OPTS[@]}" "$REMOTE" "mkdir -p $PHERE"
+  for f in "${PROP_FILES[@]}"; do
     scp -q "${SSH_OPTS[@]}" "$f" "$REMOTE:$REMOTE_DIR/$f"
   done
 fi
