@@ -1,0 +1,49 @@
+# repair-workbench.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Repair Yard prop: steel workbench with low-profile vise and lower shelf (维修工作台)
+# Obstacle contract: {type:'box', kind:'repair-workbench', w:2.00, d:0.80, h:0.90, y0:0}
+# Sculta Z-up => X 2.00, Y 0.80, Z 0.90; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (two drawers, vise toward the front); overall top = 0.90 m (vise jaw).
+units("m")
+
+# ---------- painted steel frame, top slab, lower shelf ----------
+_leg = box(0.07, 0.07, 0.80) | align_z0(0.03)
+_L0 = _leg | move(-0.93, -0.33, 0)
+_L1 = _leg | move( 0.93, -0.33, 0)
+_L2 = _leg | move(-0.93,  0.33, 0)
+_L3 = _leg | move( 0.93,  0.33, 0)
+
+_apron = box(1.86, 0.06, 0.10) | align_z0(0.70)
+_A0 = _apron | move(0, -0.33, 0)
+_A1 = _apron | move(0,  0.33, 0)
+
+_top = box(2.00, 0.80, 0.05) | align_z0(0.79) | bevel(top_rim, 0.004, 1)
+_shelf = box(1.80, 0.62, 0.04) | align_z0(0.28)
+
+_drawer = box(0.66, 0.025, 0.08) | align_z0(0.71) | move(-0.34, -0.3625, 0)
+_D0 = _drawer
+_D1 = box(0.66, 0.025, 0.08) | align_z0(0.71) | move(0.34, -0.3625, 0)
+
+# ---------- cast-iron feet ----------
+_foot = box(0.10, 0.10, 0.04) | align_z0(0)
+_F0 = _foot | move(-0.93, -0.33, 0)
+_F1 = _foot | move( 0.93, -0.33, 0)
+_F2 = _foot | move(-0.93,  0.33, 0)
+_F3 = _foot | move( 0.93,  0.33, 0)
+
+# ---------- steel hardware: compact bench vise (top exactly 0.90) + two drawer pulls ----------
+_vbase = box(0.24, 0.16, 0.02) | align_z0(0.835) | move(0.60, -0.24, 0)
+_vfix  = box(0.05, 0.17, 0.05) | align_z0(0.85) | move(0.50, -0.24, 0)
+_vmov  = box(0.05, 0.17, 0.05) | align_z0(0.85) | move(0.70, -0.24, 0)
+_vscrew = cyl(0.014, 0.26, segs=16, axis=x) | move(0.82, -0.24, 0.875)
+_vhandle = cyl(0.008, 0.20, segs=12, axis=y) | move(0.94, -0.24, 0.875)
+
+_pull = box(0.20, 0.025, 0.02) | move(-0.34, -0.385, 0.75)
+_pull1 = box(0.20, 0.025, 0.02) | move(0.34, -0.385, 0.75)
+
+shell = _L0 | add(_L1) | add(_L2) | add(_L3) | add(_A0) | add(_A1) | add(_top) | add(_shelf) | add(_D0) | add(_D1)
+base  = _F0 | add(_F1) | add(_F2) | add(_F3)
+steel = _vbase | add(_vfix) | add(_vmov) | add(_vscrew) | add(_vhandle) | add(_pull) | add(_pull1)
+
+shell = shell | mat("bench_paint", color=(0.28, 0.31, 0.33), metallic=0.12, roughness=0.55)
+base  = base  | mat("bench_iron",  color=(0.16, 0.16, 0.17), metallic=0.08, roughness=0.76)
+steel = steel | mat("bench_steel", color=(0.55, 0.57, 0.58), metallic=0.50, roughness=0.38)
