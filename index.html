@@ -417,7 +417,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261231-177bc69e</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261231-50b1d5f4</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -469,7 +469,7 @@
     <div class="keys">
       <span><b>WASD</b>移动</span><span><b>SHIFT</b>冲刺</span><span><b>SPACE</b>跳跃</span>
       <span><b>鼠标</b>瞄准</span><span><b>左键</b>开火</span><span><b>右键</b>开镜</span>
-      <span><b>R</b>换弹</span><span><b>1 2 3</b>换武器</span><span><b>ESC</b>暂停</span><span><b>V</b>人称</span>
+      <span><b>R</b>换弹</span><span><b>1 2 3</b>换武器</span><span><b>ESC</b>暂停</span>
     </div>
     <div class="diff" role="group" aria-label="难度">
       <button type="button" class="chip on" id="dCasual" aria-pressed="true">简单</button>
@@ -1328,7 +1328,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261231-177bc69e';
+const DEMO_VER='build 20261231-50b1d5f4';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -6226,9 +6226,6 @@ const player={
 };
 const EYE=1.68;
 const keys={};
-/* 联机第三人称（V 切换）：房主端第一人称看不到自己的角色模型，切肩后镜头退到身后、自身 avatar 可见。 */
-let camThird=false;
-const CAM3_DIST=2.9,CAM3_SIDE=0.62,CAM3_UP=0.34;
 let curWeapon='pistol';
 let aiming=false,firing=false;
 let recoilP=0,recoilY=0,recoilVP=0,recoilVY=0;
@@ -6240,13 +6237,6 @@ let waveNum=0,waveKills=0,waveShots=0,waveHits=0,score=0;
    PvP 死斗：房主权威。这里只放共享状态与出生点表，网络结算在 NET LAYER 里。
    DM.on 在启动台选了「死斗竞技」时为 true（window.__SETUP__.dm）。 */
 const DM_MODE=!!(window.__SETUP__&&window.__SETUP__.dm);
-/* 联机第三人称开关（V）：第一人称隐藏自身 avatar，肩后视角下显示；单机保持第一人称不变。 */
-function setCamThird(on){
-  camThird=!!on;
-  try{if(gunRoot)gunRoot.visible=!camThird;}catch(e){}
-  try{const selfAv=(Net&&Net.pid)?Net.avatars[Net.pid]:null;if(selfAv&&selfAv.g&&NETRP[Net.pid])selfAv.g.visible=!!NETRP[Net.pid].alive&&camThird;}catch(e){}
-  return camThird;
-}
 const DM_CFG=BRIDGE.dm||{killsToWin:15,timeLimit:180,respawn:3,protect:1.5,snapHz:18,countdown:3};
 const DM={on:DM_MODE,phase:'lobby',mid:0,timeLeft:0,limit:DM_CFG.killsToWin||15,
   scores:{},deaths:{},feed:[],dead:false,respawnAt:0,protectUntil:0,winner:null,
@@ -6823,32 +6813,14 @@ function updatePlayer(dt){
   const motion=prefs.reducedEffects?0:1,sh=player.shake*motion;
   touchAimAssist(dt);
 
-  if(camThird){
-    /* 肩后视角：以视点为起点沿视线后退，遇到墙/障碍就收近，不穿墙。 */
-    const ty=player.yaw+recoilY*0.017, tp=player.pitch+recoilP*0.017;
-    const fx=-Math.sin(ty), fy=Math.sin(tp), fz=-Math.cos(ty);
-    const rx=Math.cos(ty), rz=Math.sin(ty);
-    let dist=CAM3_DIST;
-    const c0=MAP.clampPlayer(player.pos.x-fx*dist,player.pos.z-fz*dist,0.3,player.y+0.4);
-    const cd=Math.hypot(c0.x-(player.pos.x-fx*dist),c0.z-(player.pos.z-fz*dist));
-    if(cd>0.05)dist=Math.max(0.6,dist*(1-cd/Math.max(dist,0.01)));
-    camera.position.set(
-      player.pos.x-fx*dist+rx*CAM3_SIDE,
-      EYE+player.y+CAM3_UP-fy*dist,
-      player.pos.z-fz*dist+rz*CAM3_SIDE
-    );
-    camera.lookAt(player.pos.x,player.pos.y+1.25,player.pos.z);
-    camera.rotateZ(-0.045);
-  }else{
-    camera.position.set(
-      player.pos.x+Math.sin(player.bob)*0.028*player.bobAmt*motion+rand(-sh,sh)*0.12,
-      EYE+player.y+Math.abs(Math.cos(player.bob))*0.035*player.bobAmt*motion+rand(-sh,sh)*0.12,
-      player.pos.z
-    );
-    /* Pitch/yaw recoil remains part of aiming; only cosmetic motion is reduced. */
-    camera.rotation.set(player.pitch+recoilP*0.017,player.yaw+recoilY*0.017,
-      (Math.sin(player.bob)*0.006*player.bobAmt+recoilY*0.004)*motion);
-  }
+  camera.position.set(
+    player.pos.x+Math.sin(player.bob)*0.028*player.bobAmt*motion+rand(-sh,sh)*0.12,
+    EYE+player.y+Math.abs(Math.cos(player.bob))*0.035*player.bobAmt*motion+rand(-sh,sh)*0.12,
+    player.pos.z
+  );
+  /* Pitch/yaw recoil remains part of aiming; only cosmetic motion is reduced. */
+  camera.rotation.set(player.pitch+recoilP*0.017,player.yaw+recoilY*0.017,
+    (Math.sin(player.bob)*0.006*player.bobAmt+recoilY*0.004)*motion);
 
   const wantFov=aiming?((WDEF[curWeapon].adsFov||57)):(sprinting&&sp>3?80:74);
   if(Math.abs(camera.fov-wantFov)>0.05){
@@ -7173,7 +7145,6 @@ window.addEventListener('keydown',e=>{
   if(k==='2')switchWeapon('smg');
   if(k==='3')switchWeapon('shotgun');
   if(k===' '){e.preventDefault();if(player.onGround){player.vy=7.1;player.onGround=false;}}
-  if(k==='v'){e.preventDefault();setCamThird(!camThird);}
   if(k==='escape')pause();
 });
 window.addEventListener('keyup',e=>{keys[keyOf(e)]=false;});
@@ -7977,7 +7948,7 @@ async function netCreateRoom(){
   Net.pid='h'+Math.random().toString(36).slice(2,7);Net.hostId=Net.pid;
   Net.nameDupChecked=false;
   for(const k in NETRP)delete NETRP[k];
-  NETRP[Net.pid]={id:Net.pid,name:nm,color:Net.color,slot:0,x:0,z:30,jy:0,yaw:0,hp:100,alive:true,char:_charPick(Net.char).id};
+  NETRP[Net.pid]={id:Net.pid,name:nm,color:Net.color,slot:0,x:0,z:30,jy:0,yaw:0,hp:100,alive:true};
   const code=genCode();Net.room=code;Net.inLobby=true;
   nSetStat('正在建房…');
   let cred;
@@ -7999,7 +7970,7 @@ async function netJoinRoom(){
   Net.pid='p'+Math.random().toString(36).slice(2,7);Net.hostId='';
   Net.nameDupChecked=false;
   for(const k in NETRP)delete NETRP[k];
-  NETRP[Net.pid]={id:Net.pid,name:nm,color:Net.color,slot:0,x:0,z:30,jy:0,yaw:0,hp:100,alive:true,char:_charPick(Net.char).id};
+  NETRP[Net.pid]={id:Net.pid,name:nm,color:Net.color,slot:0,x:0,z:30,jy:0,yaw:0,hp:100,alive:true};
   Net.inLobby=true;nSetStat('正在验证房间 '+code+' …');
   let cred;
   try{
@@ -8793,21 +8764,10 @@ function avPoseRifle(a,dt){
 }
 function netUpdateAvatars(dt){
   for(const id in Net.avatars){if(!NETRP[id])netDropAvatar(id);}
-  const selfAv=(Net.pid&&netActive())?netEnsureAvatar(Net.pid):null;
   for(const id in NETRP){
-    const isSelf=(id===Net.pid);
-    if(isSelf&&!selfAv)continue;
-    const p=NETRP[id];const a=isSelf?selfAv:netEnsureAvatar(id);
+    if(id===Net.pid)continue;
+    const p=NETRP[id];const a=netEnsureAvatar(id);
     a.g.visible=!!p.alive;
-    if(isSelf&&camThird){
-      /* 自己：第一人称下隐藏自身 avatar（防穿模），第三人称才显示并跟随本地真实位置。 */
-      if(a.spr)a.spr.visible=false;
-      a.g.position.set(player.pos.x,player.y||0,player.pos.z);
-      a.g.rotation.y=player.yaw+Math.PI;
-      a.lx=a.g.position.x;a.lz=a.g.position.z;a.init=true;
-      continue;
-    }
-    if(isSelf){a.g.visible=false;if(a.spr)a.spr.visible=false;continue;}
     /* 死斗名牌抗穿墙：只有真看得见这个人才显示头顶名牌，否则等于隔墙报点。
        名片刻意用了 depthTest:false（防止被自己身体挡住），代价就是会穿透墙体，
        所以遮挡判定只能在这里做：每 100 ms 从相机向名牌打一条射线，命中墙就藏起来。
@@ -8962,8 +8922,7 @@ function netGameStart(){
   if(gameState==='playing')return;
   try{startGame();}catch(e){}
   netSpawnSelf();nHideLobby();
-  netEnsureAvatar(Net.pid);
-  if(!Net.isHost){try{setCamThird(true);}catch(e){}try{requestLook();}catch(e){}}
+  if(!Net.isHost)try{requestLook();}catch(e){}
 }
 function netHostStart(){
   if(!Net.isHost)return;
@@ -8971,8 +8930,6 @@ function netHostStart(){
   for(const id in NETRP){NETRP[id].hp=100;NETRP[id].alive=true;}
   try{startGame();}catch(e){}
   netSpawnSelf();nHideLobby();
-  netEnsureAvatar(Net.pid);
-  try{setCamThird(true);}catch(e){}
   try{requestLook();}catch(e){}
   netSendCtl('playing');netSendSnap();
 }
@@ -9150,8 +9107,6 @@ function dmHostStart(){
   }
   try{startGame();}catch(e){}
   netSpawnSelf();
-  netEnsureAvatar(Net.pid);
-  try{setCamThird(true);}catch(e){}
   const me=NETRP[Net.pid];
   DM.protectUntil=(me&&me.protectUntil)||(performance.now()+protect*1000);
   DM.dead=false;player.hp=100;hudHP();
@@ -9181,8 +9136,6 @@ function dmClientStart(m){
   DM.protectUntil=performance.now()+(DM_CFG.protect||1.5)*1000;
   try{startGame();}catch(e){}
   netSpawnSelf();
-  netEnsureAvatar(Net.pid);
-  try{setCamThird(true);}catch(e){}
   player.hp=100;DM.dead=false;hudHP();
   nHideLobby();
   try{requestLook();}catch(e){}
@@ -9417,8 +9370,6 @@ function netLeaveRoom(){
   clearInterval(Net.hostTimer);Net.hostTimer=null;
   clearTimeout(Net.connTimer);Net.connTimer=null;
   for(const k in NETRP)delete NETRP[k];
-  for(const k in Net.avatars)netDropAvatar(k);
-  try{if(camThird)setCamThird(false);}catch(e){}
   Net.mode='solo';Net.room='';Net.pid='';Net.isHost=false;Net.hostId='';Net.connected=false;Net.mq=null;Net.inLobby=false;
   nBackToConfig('');
 }
@@ -9477,7 +9428,7 @@ function netLeaveRoom(){
 /* ---------- 调试探针：默认关，URL 带 ?probe=1 才挂（不参与玩法逻辑） ---------- */
 if(new URLSearchParams(location.search).get('probe')==='1'){
     window.__awmp={Net:Net,NETRP:NETRP,DM:DM,avatars:function(){return Net.avatars;},player:player,camera:camera,scene:scene,renderer:renderer,THREE:THREE,weapons:weapons,
-    netEnsureAvatar:function(id){return netEnsureAvatar(id);},setCamThird:function(on){return setCamThird(on);},getCamThird:function(){return camThird;},setState:function(s){gameState=s;},getState:function(){return gameState;},netApplySnap:netApplySnap,
+    netEnsureAvatar:function(id){return netEnsureAvatar(id);},setState:function(s){gameState=s;},getState:function(){return gameState;},netApplySnap:netApplySnap,
     dmDamage:dmDamage,dmKill:dmKill,dmHostStart:dmHostStart,dmEnd:dmEnd,netSpawnSelf:netSpawnSelf,netUpdateAvatars:netUpdateAvatars,dmSpawnPoint:dmSpawnPoint,dmSpawnPoints:dmSpawnPoints,dmFree:dmFree,dmHasLOS:dmHasLOS,dmTagSeen:dmTagSeen,coopSpawnPoint:coopSpawnPoint,map:function(){return MAP;},hitTargets:function(){return hitTargets;},fire:fire};
   window.__avFire=function(id){var a=Net.avatars[id];if(a&&a.gun){a.forceFire=true;a.flashT=0.085;a.recoilT=0.13;if(a.flashMat)a.flashMat.opacity=1;return 'ok';}return 'no';};
   window.__voice={Voice:Voice,start:vStart,stop:vStop,play:vPlay,ind:vInd};
