@@ -417,7 +417,7 @@
 <body class="booting">
 <!-- 启动台首屏骨架：静态预渲染，浏览器一解析就能画出来（CSS 在 head 的 #launch-style）；
      launchInit() 发现它就直接复用，只往后补第 2/3 步，不再整段 innerHTML -->
-<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261231-288e3988</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
+<div id="launch" data-step="1" data-mode="solo"><div class="lwrap"><section class="ls-step" data-step="1"><canvas class="ls-scene" id="lsScene" aria-hidden="true"></canvas><div class="ls-vig"></div><div class="ls-hero"><h1>丧尸围城</h1><p class="ls-sub">阿什沃斯站：地铁爆发</p><div class="modes"><button type="button" class="mode-card on" data-pick-mode="solo"><span class="mc-no">01</span><span class="mc-txt"><b class="mc-name">个人竞技</b><small class="mc-desc">孤身守站，波次一波比一波狠。适合先摸清地图和手感。</small></span></button><button type="button" class="mode-card" data-pick-mode="coop"><span class="mc-no">02</span><span class="mc-txt"><b class="mc-name">团队合作</b><small class="mc-desc">2–4 人联机，房主当主机，走本站中继。创建房间把房号发给队友。</small></span></button><button type="button" class="mode-card" data-pick-mode="dm"><span class="mc-no">03</span><span class="mc-txt"><b class="mc-name">死斗竞技</b><small class="mc-desc">2–4 人真人混战，先到 15 杀或限时结束。无僵尸，只看枪法。</small></span></button></div></div><div class="ls-bottom"><div class="ls-foot">WASD 移动 · 鼠标瞄准 · 左键开火 · R 换弹 · ESC 暂停 · F9 录制<br>手机：左半屏拖动走位 · 右半屏拖动转视角 · 点按开火 · 左上角红点录制<br><span class="ver-stamp" id="verStamp">build 20261231-13147313</span><p class="ls-alt"><a href="./2d.html">丧尸围城 2D 版</a></p></div><button type="button" class="ls-deploy" data-act="deploy">部署</button></div></section></div></div>
 <canvas id="c"></canvas>
 
 <div class="lay" id="vig"></div>
@@ -1328,7 +1328,7 @@ const BRIDGE = makeBridge(MODKIT);
    团队合作多一档「网络环境」（创建房间 / 加入房号 / 代号；中继固定走本站，不开放自定义）。
    点开始直接进站，不多一步。纯 DOM，不引用 boot() 内部变量，故可在模块顶层 await 阶段调用。
    ?ui=off 跳过启动台（自动化截图/直连用）；?map=<id> 预选地图；?char=<id> 预选角色。 */
-const DEMO_VER='build 20261231-288e3988';
+const DEMO_VER='build 20261231-13147313';
 
 /* ================= I18N (zh/en) — runtime translator =================
    最小 diff：不改各调用点，只在渲染后按字典替换中文文案。
@@ -1493,7 +1493,10 @@ function chooseSetup(){
       else if(BRIDGE.defaultCharacter)D.char=BRIDGE.defaultCharacter.id;
       else if(chars.length)D.char=chars[0].id;
     }
-    if(D.char&&BRIDGE.charById&&!BRIDGE.charById(D.char)&&BRIDGE.defaultCharacter)D.char=BRIDGE.defaultCharacter.id;
+    if(D.char&&BRIDGE.charById&&!BRIDGE.charById(D.char)){
+      if(BRIDGE.defaultCharacter)D.char=BRIDGE.defaultCharacter.id;
+      else D.char=null;
+    }
 
     /* CSS 已在 <head> 的 <style id="launch-style"> 里，首帧就能画；这里只在缺失时兜底建一个空壳（close() 仍要移除它） */
     var st=document.getElementById('launch-style');
@@ -7611,7 +7614,7 @@ function startGame(){
   hudAmmo();hudHP();hudKills();topWave('待命');
   gameState='playing';
   elScreens.classList.add('hide');elHud.classList.add('on');
-  const _cn=BRIDGE.charById(Net.char);
+  const _cn=_charPick(Net.char);
   showBanner(MAP_LABEL+(ngP>0?(' · 新游戏+ '+ngP):'')+(_cn?(' · '+_cn.name):''),MAP_SUB,3);
   SFX.deploy();deployDone=true;
 }
@@ -7786,8 +7789,9 @@ const Net={mode:'solo',room:'',pid:'',name:'幸存者',color:PLAYER_COLORS[0],
   fx:[],pk:[],trainMode:null};
 const NETRP={};              // id -> {id,name,color,x,z,jy,yaw,hp,alive}
 __NET=Net;                   // 供 hudKills 早调用路径使用（见上文 var __NET）
-/* 调试窗口：浏览器控制台 / 自动化测试里看房间状态与 avatar 图层用，不参与逻辑 */
 /* ---------- 角色选择（register API 产出的 characters，出生流程用）---------- */
+/* 未注册 id（旧房间/旧缓存/别人客户端里的已下线角色）统一回退默认角色；无角色表时 null（旧行为，纯色方块/队色） */
+function _charPick(id){return BRIDGE.charById(id)||BRIDGE.defaultCharacter||null;}
 function charChoices(){return (BRIDGE.characters||[]).map(function(c){return {id:c.id,name:(LANG==='en'&&c.nameEn)?c.nameEn:c.name};});}
 function _charValid(id){return !!(id&&BRIDGE.charById(id));}
 function loadCharChoice(){
@@ -7979,7 +7983,7 @@ async function netJoinRoom(){
   if(!(await netConnect(netClientReady,cred))){const se=nEl('nl-stat');const m=(se&&se.textContent)||'连接失败';Net.mode='solo';Net.inLobby=false;nBackToConfig(m);return;}
 }
 
-function buildJoinMsg(){return {id:Net.pid,name:Net.name,color:Net.color,char:Net.char,hs:HS};}
+function buildJoinMsg(){var _jc=_charPick(Net.char);return {id:Net.pid,name:Net.name,color:Net.color,char:(_jc?_jc.id:null),hs:HS};}
 const PEER_HS={},PEER_NEG={};
 /* ---------- 订阅就绪 ---------- */
 function netHostReady(){
@@ -8128,8 +8132,8 @@ function netOnMessage(topic,payload){
 function netHostMsg(sub,m){
   if(sub==='join'){
     if(m&&m.id){
-      if(!NETRP[m.id])NETRP[m.id]={id:m.id,name:m.name||'队友',color:(m.color!=null?m.color:PLAYER_COLORS[Object.keys(NETRP).length%4]),char:(m.char||null),slot:dmNextSlot(),x:0,z:30,jy:0,yaw:0,hp:100,alive:true};
-      else {NETRP[m.id].name=m.name||NETRP[m.id].name;if(m.char!=null)NETRP[m.id].char=m.char;if(NETRP[m.id].slot==null)NETRP[m.id].slot=dmNextSlot();}
+      if(!NETRP[m.id])NETRP[m.id]={id:m.id,name:m.name||'队友',color:(m.color!=null?m.color:PLAYER_COLORS[Object.keys(NETRP).length%4]),char:(_charPick(m.char)?_charPick(m.char).id:null),slot:dmNextSlot(),x:0,z:30,jy:0,yaw:0,hp:100,alive:true};
+      else {NETRP[m.id].name=m.name||NETRP[m.id].name;if(m.char!=null)NETRP[m.id].char=(_charPick(m.char)?_charPick(m.char).id:null);if(NETRP[m.id].slot==null)NETRP[m.id].slot=dmNextSlot();}
       PEER_HS[m.id]=m.hs||null;var _ng=negotiate(HS,m.hs);PEER_NEG[m.id]=_ng;if(!_ng.ok)console.warn('[modkit] 队友 '+m.id+' 握手不通过：'+_ng.reason);
       if(DM.on&&DM.hasStarted){dmEvictBotForJoin();
         const np=NETRP[m.id];
@@ -8352,8 +8356,8 @@ function netApplySnap(m){
   if(m.r){
     for(let i=0;i<m.r.length;i++){
       const row=m.r[i],id=row[0];
-      if(!NETRP[id])NETRP[id]={id:id,name:row[1],color:row[2],char:(row[3]||null),slot:(row[4]!=null?(row[4]|0):0),x:0,z:30,jy:0,yaw:0,hp:100,alive:row[5]!==0};
-      else{NETRP[id].name=row[1];NETRP[id].color=row[2];if(row[3]!=null)NETRP[id].char=row[3];
+      if(!NETRP[id])NETRP[id]={id:id,name:row[1],color:row[2],char:(_charPick(row[3])?_charPick(row[3]).id:null),slot:(row[4]!=null?(row[4]|0):0),x:0,z:30,jy:0,yaw:0,hp:100,alive:row[5]!==0};
+      else{NETRP[id].name=row[1];NETRP[id].color=row[2];if(row[3]!=null)NETRP[id].char=(_charPick(row[3])?_charPick(row[3]).id:null);
         if(row[4]!=null)NETRP[id].slot=(row[4]|0); if(row[5]!=null)NETRP[id].alive=row[5]!==0;}
       if(row.length>8){if(row[6]!=null)NETRP[id].x=row[6];if(row[7]!=null)NETRP[id].z=row[7];if(row[8]!=null)NETRP[id].yaw=row[8];}
     }
@@ -8508,7 +8512,7 @@ function netEnsureAvatar(id){
   if(Net.avatars[id])return Net.avatars[id];
   const p=NETRP[id]||{};
   const teamCol=(p.color!=null?p.color:0x66ccff);   /* 队色：只染名牌，保持阵营可读 */
-  const ch=BRIDGE.charById(p.char);                  /* 角色 mod：可选，未装则 null（=旧行为） */
+  const ch=_charPick(p.char);                       /* 角色 mod：未注册 id 回退默认，无角色表时 null（=旧行为） */
   const pm=ch?ch.preserveMaterials:false;            /* 材质保留：true=全部保留原始 PBR；数组=按材质名白名单保留 */
   const keepMat=(pm===true)?function(){return true;}:((Array.isArray(pm)&&pm.length)?function(m){return pm.indexOf(m.name)>=0;}:null);
   const pal=ch?BRIDGE.resolvePalette(ch):null;
