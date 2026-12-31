@@ -21,7 +21,6 @@ A fork of [AUAggy/ashworth-station](https://github.com/AUAggy/ashworth-station) 
 - Plug-in zombie style packs (`zombies/`) and character packs (`characters/`), hashed into the multiplayer handshake
 - First-person weapon models (`weapons/*.glb`) with a procedural fallback when a model is missing
 - 2D endless build (`2d.html`), standalone single file, waves until you die
-- Config panel `admin.html` that reads/writes `live.json`
 - Mobile touch HUD with a "rotate to landscape" overlay
 - Page build stamp `build YYYYMMDD-xxxxxxxx`
 
@@ -35,8 +34,7 @@ This repo is used by several agents/developers in parallel: `main` = the live `/
 |---|---|
 | `index.html` | The game itself — launcher, solo / co-op / deathmatch, all inline |
 | `2d.html` | The 2D endless build (`丧尸围城 2D 版`), self-contained single file |
-| `admin.html` | Config panel: logs in against `/api/auth`, reads and writes `live.json` |
-| `live.json` | Runtime config: networking / balance / characters (the box writes it atomically; the repo copy is only the initial value) |
+| `live.json` | Runtime config: networking / balance / characters (edit on the box; the repo copy is only the initial value) |
 | `maps/` | `catalog.js` (8 entries: id / name / size / blurb) + one `maps/<id>.js` per map (data + scene builder), loaded on demand as classic scripts |
 | `zombies/` | Zombie style catalog + per-style module (`<id>.js`) + external pack directories (`<id>/`) + the pack contract (`zombies/README.md`) |
 | `characters/` | Character packs (`characters/soldier/`: `model.glb`, `character.json`, `thumb.png`, `LICENSE`, `CREDITS.md`), loaded on demand |
@@ -95,7 +93,7 @@ Deploy targets are not hardcoded: export `SHIP_REMOTE` (an ssh alias or `user@ho
 `SHIP_REMOTE_DIR` (site root on the box) and `SHIP_ARCHIVE` (backup root) before deploying, plus
 `SHIP_PRUNE_TOOL` (absolute path of the on-box daily snapshot rotation script) if you use one.
 
-The upload list is the pages (`index.html`, `admin.html`, `2d.html`), the loose
+The upload list is the pages (`index.html`, `2d.html`), the loose
 assets (`manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`,
 `og-image.jpg`), `maps/*.js`, `shots/*`, `vendor/mqtt.js`, `zombies/**`, `characters/**` and
 `weapons/**`. Anything on the box that is not on the list gets printed as `清单外线上文件` after the
