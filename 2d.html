@@ -33,6 +33,7 @@
   .points{display:flex;align-items:baseline;gap:8px;margin-top:8px}
   .points b{font:800 30px/1 "Arial Black",Impact,sans-serif;color:var(--gold);text-shadow:0 0 14px rgba(233,198,120,.4)}
   .points span{font:700 10px/1 system-ui;letter-spacing:3px;color:#8d7a52}
+  .points.kills b{color:#ff9a7a;text-shadow:0 0 14px rgba(255,140,100,.4)}
 
   .hp-wrap{position:absolute;left:26px;bottom:30px;width:250px}
   .hp-top{display:flex;justify-content:space-between;font:700 10px/1 system-ui;letter-spacing:2px;color:#93a2b2;margin-bottom:6px}
@@ -281,6 +282,7 @@
   <div class="tl">
     <div class="round"><span id="roundNum">1</span><small>波</small></div>
     <div class="round-label">ROUND</div>
+    <div class="points kills"><b id="kills">0</b><span>KILLS</span></div>
     <div class="points"><b id="pts">500</b><span>POINTS</span></div>
     <div class="airhud" id="airHud"><b>✈ <span id="airN">0</span></b><i><span id="airBar"></span></i></div>
   </div>
@@ -438,6 +440,7 @@
    工具
    ============================================================ */
 const clamp=(v,a,b)=>v<a?a:(v>b?b:v);
+const SOLO_GRACE=5;
 const lerp=(a,b,t)=>a+(b-a)*t;
 const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
 const pick=a=>a[(Math.random()*a.length)|0];
@@ -678,6 +681,7 @@ const el={
   over:document.getElementById('over'),
   round:document.getElementById('roundNum'),
   pts:document.getElementById('pts'),
+  kills:document.getElementById('kills'),
   hpBar:document.getElementById('hpBar'),
   hpTxt:document.getElementById('hpTxt'),
   perks:document.getElementById('perks'),
@@ -2203,6 +2207,10 @@ async function joinRoom(code){
       /* 页面重新可见时立刻报到：避免后台定时器被节流后回来被判掉线变新兵 */
       document.addEventListener('visibilitychange',()=>{
         if(!document.hidden&&Net.mode==='client'&&state.running) sendJoin();
+        if(document.hidden&&Net.mode==='host'&&state.running&&!state.over){
+          toast('已切到后台 · 队友会感到节奏变慢，请尽快切回','bad');
+          if(Net.mq&&Net.connected) Net.mq.publish(T('ctl'),JSON.stringify({k:'toast',t:'房主切到后台了，战斗节奏会变慢',c:'bad'}),{qos:0});
+        }
       });
     }
   },{username:cred.username,password:cred.password});
@@ -2740,7 +2748,7 @@ function newGame(){
     p.weapons=[{id:pld,mag:WEAPONS[pld].mag,reserve:WEAPONS[pld].reserve},null];
     p.air=0; p.streak=0;
     p.perks={}; p.reloading=false; p.reloadT=0;
-    p.fireCd=0; p.lastHurt=-99; p.meleeCd=0; p.invuln=0;
+    p.fireCd=0; p.lastHurt=-99; p.meleeCd=0; p.invuln=(Net.mode==='solo'?SOLO_GRACE:0);
     p.points=500; p.kills=0; p.dead=false; p.deadT=0; p.held=false;
     p.muzzleT=0; p.repairT=0; p.moving=false;
     p.input={mx:0,my:0,sprint:false,repair:false,aim:0,shoot:false};
@@ -2818,9 +2826,9 @@ function gameOver(){
   state.running=false;
   state.mouse.down=false;
   el.sRound.textContent=state.round;
-  el.sKills.textContent=state.kills;
+  el.sKills.textContent=player.kills;
   el.sTime.textContent=fmtTime(state.time);
-  const entry={round:state.round,kills:state.kills,time:Math.floor(state.time),date:todayTag()};
+  const entry={round:state.round,kills:player.kills,time:Math.floor(state.time),date:todayTag()};
   const arr=saveScore(entry);
   renderScores(arr,arr.indexOf(entry));
   updateBestLine();
@@ -3145,10 +3153,11 @@ function showHint(html){
   }
 }
 
-const hudCache={round:-1,pts:-1,hp:-1,hpMax:-1,name:'',mag:-1,res:-1,slots:'',low:null,bossPct:-2,air:-1,streak:-1};
+const hudCache={round:-1,pts:-1,kills:-1,hp:-1,hpMax:-1,name:'',mag:-1,res:-1,slots:'',low:null,bossPct:-2,air:-1,streak:-1};
 
 function syncHUD(){
   if(hudCache.round!==state.round){ hudCache.round=state.round; el.round.textContent=state.round; }
+  if(hudCache.kills!==player.kills){ hudCache.kills=player.kills; el.kills.textContent=player.kills; }
   if(hudCache.pts!==player.points){ hudCache.pts=player.points; el.pts.textContent=Math.round(player.points); }
   const airN=Math.round(player.air||0);
   if(hudCache.air!==airN){ hudCache.air=airN; el.airN.textContent=airN; }
@@ -3972,6 +3981,13 @@ function frame(now){
    启动
    ============================================================ */
 function boot(){
+  // 整页缓存（离线可开）：必须走 HTTPS 或 localhost；file:// 或预览 iframe 里注册会失败，静默跳过
+  try{
+    if('serviceWorker'in navigator&&location.protocol==='https:'){
+      var _reg=function(){ navigator.serviceWorker.register('sw-2d.js',{scope:'./2d.html'}).catch(function(){}); };
+      if(document.readyState==='complete') _reg(); else window.addEventListener('load',_reg);
+    }
+  }catch(e){}
   buildGround();
   resize();
   resetInit();

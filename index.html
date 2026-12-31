@@ -2647,6 +2647,7 @@ let renderer;
 try{
   renderer=new THREE.WebGLRenderer({canvas:canvasEl,antialias:!COARSE&&QPREF!=='low',powerPreference:'high-performance'});
 }catch(err){
+  var _l=document.getElementById('launch'); if(_l) _l.remove();
   document.getElementById('panel').innerHTML=
     '<div class="kicker">阿什沃斯街</div><h1>无法启用 WEBGL</h1><div class="rule"></div>'+
     '<p class="sub">这个浏览器开不了 WebGL，站台画不出来。换一个浏览器，或者打开硬件加速后重新加载。还是不行？来报个错：'+
