@@ -308,7 +308,7 @@ ssh "${SSH_OPTS[@]}" "$REMOTE" "cd '$REMOTE_DIR' && find . -maxdepth 1 -type f |
   | while IFS= read -r extra; do printf '   + %s（线上有、清单里没有 → ship 不会更新它）\n' "$extra"; done || true
 
 say "公网逐字节（连打 3 次，取最后一次）"
-/usr/local/bin/python3 - "$SITE" "${ASSET_FILES[@]}" <<'PY'
+/usr/bin/python3 - "$SITE" "${ASSET_FILES[@]}" <<'PY'
 import sys, os, hashlib, urllib.request
 site = sys.argv[1].rstrip("/")
 assets = sys.argv[2:]
