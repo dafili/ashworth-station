@@ -1823,7 +1823,7 @@ function endRound(){
    ============================================================ */
 const BROKER_URL='wss://siege.dafili.cn/mqtt';
 const TOPIC_ROOT='nwzs3';
-const API_BASE=(location.origin&&location.origin!=='null'?location.origin:'')+'/mqtt-api';
+const API_BASE='https://siege.dafili.cn/mqtt-api';
 const _TK_S={id:'',exp:0,p:null};
 function _tkHex(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i++)s+=('0'+b[i].toString(16)).slice(-2);return s;}
 function _tkHdrs(opts){
