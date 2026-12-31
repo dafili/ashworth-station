@@ -32,12 +32,12 @@ ARCHIVE_BASE="${SHIP_ARCHIVE:-}"
 ARCHIVE_KEEP="${SHIP_ARCHIVE_KEEP:-3}"   # 只保留最近 N 个日期目录，0 = 不做备份
 PRUNE_TOOL="${SHIP_PRUNE_TOOL:-}"
 SITE="https://siege.dafili.cn"
-FILES=(index.html admin.html 2d.html)
+FILES=(index.html 2d.html)
 # 页面之外的零散站点资源（2d.html 引用的 manifest/图标 + 分享图）：之前不在上传清单里
 # ⇒ 改了也发不上去，线上会静默留旧版。
 ASSETS=(manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png og-image.jpg)
 # 线上自己产生的顶层文件（不由 ship 管，只在「清单外文件」检查里免报）：
-#   live.json   由 /api/live 原子写，仓库里那份只是初值
+#   live.json   线上手改，仓库里那份只是初值
 SERVER_ONLY=(live.json)
 MAPS_DIR=maps
 SHOTS_DIR=shots
@@ -206,7 +206,7 @@ New build: \`$NEW_STAMP\`
 Deployed with \`ship.sh\`; the merge commit is what \`$SITE\` serves after deploy.
 
 Verification: \`ship.sh\` re-reads the remote \`sha256\` and byte-compares the public
-\`index.html\` / \`admin.html\` / \`2d.html\` / \`maps/*.js\` against the merged working tree." 2>&1 | tail -1)"
+\`index.html\` / \`2d.html\` / \`maps/*.js\` against the merged working tree." 2>&1 | tail -1)"
 printf '   %s\n' "$PR_URL"
 
 say "合并 PR"
@@ -312,7 +312,7 @@ say "公网逐字节（连打 3 次，取最后一次）"
 import sys, os, hashlib, urllib.request
 site = sys.argv[1].rstrip("/")
 assets = sys.argv[2:]
-files = [("index.html", site + "/"), ("admin.html", site + "/admin.html"),
+files = [("index.html", site + "/"),
          ("2d.html", site + "/2d.html")]
 for a in assets:
     if os.path.exists(a):

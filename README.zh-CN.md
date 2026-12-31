@@ -21,7 +21,6 @@
 - 可插拔的丧尸样式包（`zombies/`）与人物样式包（`characters/`），都计入联机握手
 - 第一人称枪模（`weapons/*.glb`），模型缺失时退回程序化方块枪
 - 2D 版（`2d.html`）：自包含单文件，无尽波次打到死为止
-- 参数后台 `admin.html`，读写 `live.json`
 - 手机触屏 HUD，竖屏出「请横屏游玩」遮罩
 - 页面版本戳 `build YYYYMMDD-xxxxxxxx`
 
@@ -35,8 +34,7 @@
 |---|---|
 | `index.html` | 游戏本体：启动台 + 单人 / 联机合作 / 死斗，全部内联 |
 | `2d.html` | 丧尸围城 2D 版（无尽波次），自包含单文件 |
-| `admin.html` | 参数后台：经 `/api/auth` 登录后读写 `live.json` |
-| `live.json` | 运行期配置：联机 / 平衡数值 / 角色（线上由服务原子写入，仓库里这份只是初值） |
+| `live.json` | 运行期配置：联机 / 平衡数值 / 角色（线上手改，仓库里这份只是初值） |
 | `maps/` | `catalog.js`（8 条：id / name / size / blurb）+ 每张地图一个 `maps/<id>.js`（数据 + 建造函数），按需以经典脚本加载 |
 | `zombies/` | 丧尸样式目录 + 按需加载的样式模块（`<id>.js`）+ 外包包目录（`<id>/`）+ 包契约（`zombies/README.md`） |
 | `characters/` | 人物样式包（`characters/soldier/`：`model.glb`、`character.json`、`thumb.png`、`LICENSE`、`CREDITS.md`），按需加载 |
@@ -85,7 +83,7 @@ zombies/<id>/
 
 分支名 `agent/nime-<topic>`，脚本自己开 PR、合并，然后把线上旧文件备份到
 `$SHIP_ARCHIVE/<日期>/`（`SHIP_ARCHIVE_KEEP` 控制留几个日期目录，默认 3，`0` = 不备份；
-每个日期内只留最后 3 批快照），再上传、回读远端 `sha256`，并对 `/`、`/admin.html`、`/2d.html`
+每个日期内只留最后 3 批快照），再上传、回读远端 `sha256`，并对 `/`、`/2d.html`
 连打三次证明字节一致。`--no-deploy` 只走到合并，`--dry-run` 只看计划不动手。
 
 部署目标不写死在仓库里：跑之前先 export `SHIP_REMOTE`（ssh 别名或 `user@host`）、
