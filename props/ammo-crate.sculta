@@ -1,0 +1,20 @@
+units("m")
+
+# ammo-crate — 弹药箱堆 1.2 X x 0.7 D x 0.9 H (glTF X/Y/Z, Sculta Z-up: box(w,d,h))
+# 两只军绿钢箱叠放 + 箱体钢带 + 闩锁提手；全部收在 footprint x±0.6 / y±0.35 内
+_c0    = box(1.20, 0.70, 0.52) | align_z0(0.0)
+_c1    = box(1.08, 0.60, 0.38) | align_z0(0.52) | move(0.03, 0.02, 0)
+_band0 = box(1.20, 0.70, 0.05) | align_z0(0.24)
+_band1 = box(1.08, 0.60, 0.04) | align_z0(0.66) | move(0.03, 0.02, 0)
+_l0    = box(0.10, 0.04, 0.10) | move(-0.42, 0.33, 0.44)
+_l1    = box(0.10, 0.04, 0.10) | move(0.42, 0.33, 0.44)
+_hd    = box(0.16, 0.03, 0.05) | move(-0.30, -0.33, 0.24) | move(0.60, 0, 0)
+_hu    = box(0.16, 0.03, 0.05) | move(0.30, -0.33, 0.24)
+
+shell = _c0 | add(_c1)
+base  = _band0 | add(_band1)
+brass = _l0 | add(_l1) | add(_hd) | add(_hu)
+
+shell = shell | mat("crate_olive",  color=(0.28, 0.33, 0.22), metallic=0.12, roughness=0.56)
+base  = base  | mat("crate_iron",   color=(0.20, 0.21, 0.19), metallic=0.10, roughness=0.76)
+brass = brass | mat("crate_latch",  color=(0.55, 0.56, 0.54), metallic=0.55, roughness=0.38)

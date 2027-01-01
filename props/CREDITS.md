@@ -116,3 +116,44 @@ npm i --no-save sculta-3d@0.6.0
 - 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体（47 个 = 49 − 2 个低台）。
 - `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
 - 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 首行含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
+
+## Ashworth Ruin（`maps/ashworth-ruin.js`，2027-01-01）
+
+新增 3 件 Sculta 0.6.0 硬表面道具；导出 GLB 均为 3 mesh / 3 材质 / 0 贴图，逐 part `watertight=true / non_manifold=0 / nan_verts=0`（`eval --strict` 通过，parts=3）。本地坐标为 Sculta Z-up（X 宽、Y 深、Z 高），glTF 导出为 Y-up（X 宽、Y 高、Z 深）；原点在 X/Y 居中、底面落在 y=0。
+
+| 文件 | kind（用途） | 碰撞/尺寸契约 | glTF 实测 bbox（X × Y × Z） | y0 | 导出统计 |
+|---|---|---|---|---|---|
+| `field-bench.sculta` / `.glb` / `.preview.png` | `field-bench`（战地工作台：台面 + 抽屉 + 双侧板 + 下层架 + 台钳） | `{type:'box', kind:'field-bench', w:1.80, d:0.70, h:0.90, y0:0}` | 1.800 × 0.900 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 320 tris / 19,824 B |
+| `ammo-crate.sculta` / `.glb` / `.preview.png` | `ammo-crate`（弹药箱堆：军绿双箱叠放 + 钢带 + 闩锁提手） | `{type:'box', kind:'ammo-crate', w:1.20, d:0.70, h:0.90, y0:0}` | 1.200 × 0.900 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 104 tris / 12,072 B |
+| `ruin-locker.sculta` / `.glb` / `.preview.png` | `ruin-locker`（旧铁柜：锈蚀柜体 + 门缝 + 通风格栅 + 铰链把手） | `{type:'box', kind:'ruin-locker', w:1.00, d:0.60, h:1.90, y0:0}` | 1.000 × 1.900 × 0.600 | 0.000 | 3 mesh / 3 mat / 0 tex / 332 tris / 19,580 B |
+
+### field-bench
+
+- **kind / 碰撞契约**：`field-bench`（独立新 kind，不复用旧 `workbench`/`repair-workbench`）；`{type:'box', kind:'field-bench', w:1.80, d:0.70, h:0.90, y0:0}`。glTF 实测 bbox X 1.800 × Y 0.900 × Z 0.700，`y0 = 0.000`。
+- **parts**：`shell`（台面 + 抽屉）、`base`（双侧板 + 下层架）、`brass`（台钳 + 2 拉手）。
+- **金属度 / 粗糙度**：`bench_painted` metallic 0.12 / roughness 0.55；`bench_iron` 0.10 / 0.75；`bench_small_steel` 0.55 / 0.38。
+- **生成命令**（仓库根目录）：`node_modules/.bin/sculta eval --strict --scene --out props/field-bench.glb --render props/field-bench.preview.png --draw <tmp>/field-bench.svg --view quad --size 768 props/field-bench.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### ammo-crate
+
+- **kind / 碰撞契约**：`ammo-crate`（独立新 kind）；`{type:'box', kind:'ammo-crate', w:1.20, d:0.70, h:0.90, y0:0}`。glTF 实测 bbox X 1.200 × Y 0.900 × Z 0.700，`y0 = 0.000`。
+- **parts**：`shell`（下箱 1.20×0.70×0.52 + 上箱 1.08×0.60×0.38）、`base`（2 道钢带）、`brass`（2 闩锁 + 2 提手）。
+- **金属度 / 粗糙度**：`crate_olive` metallic 0.12 / roughness 0.56；`crate_iron` 0.10 / 0.76；`crate_latch` 0.55 / 0.38。
+- **生成命令**（仓库根目录）：`node_modules/.bin/sculta eval --strict --scene --out props/ammo-crate.glb --render props/ammo-crate.preview.png --draw <tmp>/ammo-crate.svg --view quad --size 768 props/ammo-crate.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### ruin-locker
+
+- **kind / 碰撞契约**：`ruin-locker`（独立新 kind）；`{type:'box', kind:'ruin-locker', w:1.00, d:0.60, h:1.90, y0:0}`。glTF 实测 bbox X 1.000 × Y 1.900 × Z 0.600，`y0 = 0.000`。
+- **parts**：`shell`（柜体 1.00×0.60×1.86）、`base`（铸铁踢脚）、`brass`（门缝 + 2 通风格栅 + 2 铰链 + 2 把手）。
+- **金属度 / 粗糙度**：`locker_steel` metallic 0.12 / roughness 0.55；`locker_iron` 0.10 / 0.75；`locker_trim` 0.55 / 0.38。
+- **生成命令**（仓库根目录）：`node_modules/.bin/sculta eval --strict --scene --out props/ruin-locker.glb --render props/ruin-locker.preview.png --draw <tmp>/ruin-locker.svg --view quad --size 768 props/ruin-locker.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### Ashworth Ruin 引擎侧接入
+
+- 仅 `maps/ashworth-ruin.js` 的 `buildProps()` 动态加载 `./props/{field-bench,ammo-crate,ruin-locker}.glb`；三处占位与 `MAP.obstacles` 的 `field-bench`（中心 11.8,5.65）/ `ammo-crate`（12.2,4.75）/ `ruin-locker`（12.1,0.7）bbox 中心 1:1，ry=0 不旋转。draw call 增量 3×3=+9 ≤ +12。
+- 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体（46 个 = 48 − 2 个低台）。
+- `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
+- 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
