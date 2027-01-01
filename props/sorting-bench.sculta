@@ -1,0 +1,53 @@
+# sorting-bench.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Parcel Depot prop: roller sorting bench with lower shelf (分拣台)
+# Obstacle contract: {type:'box', kind:'sorting-bench', w:2.00, d:0.80, h:0.90, y0:0}
+# Sculta Z-up => X 2.00, Y 0.80, Z 0.90; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (label plate on front apron); roller tops = 0.90 m.
+units("m")
+
+# ---------- painted steel frame: legs, top slab, shelf, skirts, aprons ----------
+_leg = box(0.08, 0.08, 0.75) | align_z0(0.04)
+_L0 = _leg | move(-0.94, -0.34, 0)
+_L1 = _leg | move( 0.94, -0.34, 0)
+_L2 = _leg | move(-0.94,  0.34, 0)
+_L3 = _leg | move( 0.94,  0.34, 0)
+
+_top = box(2.00, 0.80, 0.05) | align_z0(0.79) | bevel(top_rim, 0.004, 1)
+_shelf = box(1.86, 0.68, 0.035) | align_z0(0.26)
+_S0 = box(0.03, 0.70, 0.42) | align_z0(0.36) | move(-0.955, 0, 0)
+_S1 = box(0.03, 0.70, 0.42) | align_z0(0.36) | move( 0.955, 0, 0)
+_A0 = box(1.84, 0.05, 0.08) | align_z0(0.70) | move(0, -0.35, 0)
+_A1 = box(1.84, 0.05, 0.08) | align_z0(0.70) | move(0,  0.35, 0)
+_B0 = box(0.06, 0.72, 0.09) | align_z0(0.36) | move(-0.40, 0, 0)
+_B1 = box(0.06, 0.72, 0.09) | align_z0(0.36) | move( 0.40, 0, 0)
+
+# ---------- cast-iron feet ----------
+_foot = box(0.12, 0.12, 0.04) | align_z0(0)
+_F0 = _foot | move(-0.94, -0.34, 0)
+_F1 = _foot | move( 0.94, -0.34, 0)
+_F2 = _foot | move(-0.94,  0.34, 0)
+_F3 = _foot | move( 0.94,  0.34, 0)
+
+# ---------- steel rollers (r 0.032, top = 0.90) + guard rail + label plate ----------
+_roller = cyl(0.032, 0.72, segs=16, axis=y) | move(-0.80, 0, 0.868)
+_R = _roller
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move(-0.64, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move(-0.48, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move(-0.32, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move(-0.16, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.00, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.16, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.32, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.48, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.64, 0, 0.868))
+_R = _R | add(cyl(0.032, 0.72, segs=16, axis=y) | move( 0.80, 0, 0.868))
+_rail = box(1.70, 0.03, 0.03) | align_z0(0.86) | move(0, -0.375, 0)
+_plate = box(0.42, 0.012, 0.12) | move(0.55, -0.394, 0.735)
+
+shell = _L0 | add(_L1) | add(_L2) | add(_L3) | add(_top) | add(_shelf) | add(_S0) | add(_S1) | add(_A0) | add(_A1) | add(_B0) | add(_B1)
+base  = _F0 | add(_F1) | add(_F2) | add(_F3)
+steel = _R | add(_rail) | add(_plate)
+
+shell = shell | mat("bench_paint", color=(0.16, 0.30, 0.34), metallic=0.12, roughness=0.55)
+base  = base  | mat("bench_iron",  color=(0.15, 0.15, 0.16), metallic=0.08, roughness=0.76)
+steel = steel | mat("bench_steel", color=(0.55, 0.57, 0.58), metallic=0.50, roughness=0.38)

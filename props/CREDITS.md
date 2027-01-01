@@ -69,3 +69,50 @@ npm i --no-save sculta-3d@0.6.0
 
 - **原始统计（已保存）**：逐 part `--json` 输出位于 `<workdir tmp>\atlas-cabinet.stats.json`、`<workdir tmp>\repair-workbench.stats.json`、`<workdir tmp>\repair-parts-rack.stats.json`；GLB accessor 复核输出位于 `<workdir tmp>\glb-verify.txt`（三件均 meshes=3 / materials=3 / textures=0 / images=0）。
 - **许可硬拦记录**：已原样运行 `check_sculta_license.sh .tools/sculta/node_modules/sculta-3d` 并通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 首行含 “MIT License” 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
+
+## Ashworth Parcel Depot（`maps/parcel-depot.js`，2027-01-01）
+
+新增 3 件 Sculta 0.6.0 硬表面道具；导出 GLB 均为 3 mesh / 3 材质 / 0 贴图，逐 part `watertight=true / non_manifold=0 / nan_verts=0`（`eval --strict` 通过）。本地坐标为 Sculta Z-up（X 宽、Y 深、Z 高），glTF 导出为 Y-up（X 宽、Y 高、Z 深）；三件正面均朝本地 -Y，原点在 X/Y 居中、底面落在 y=0。
+
+| 文件 | kind（用途） | 碰撞/尺寸契约 | glTF 实测 bbox（X × Y × Z） | y0 | 导出统计 |
+|---|---|---|---|---|---|
+| `sorting-bench.sculta` / `.glb` / `.preview.png` | `sorting-bench`（滚筒分拣台，11 根辊筒 + 下层架 + 标签牌） | `{type:'box', kind:'sorting-bench', w:2.00, d:0.80, h:0.90, y0:0}` | 2.000 × 0.900 × 0.800 | 0.000 | 3 mesh / 3 mat / 0 tex / 1,112 tris / 59,420 B |
+| `cage-cart.sculta` / `.glb` / `.preview.png` | `cage-cart`（快递笼车，钢管框 + 四面钢丝网 + 4 脚轮） | `{type:'box', kind:'cage-cart', w:1.20, d:0.60, h:1.80, y0:0}` | 1.200 × 1.800 × 0.600 | 0.000 | 3 mesh / 3 mat / 0 tex / 2,688 tris / 132,208 B |
+| `parcel-locker.sculta` / `.glb` / `.preview.png` | `parcel-locker`（12 门包裹柜，3 列 × 4 行 + 键盘） | `{type:'box', kind:'parcel-locker', w:1.80, d:0.60, h:2.00, y0:0}` | 1.800 × 2.000 × 0.600 | 0.000 | 3 mesh / 3 mat / 0 tex / 586 tris / 53,404 B |
+
+### sorting-bench
+
+- **kind / 碰撞契约**：`sorting-bench`；`{type:'box', kind:'sorting-bench', w:2.00, d:0.80, h:0.90, y0:0}`。本地 X 2.00 × Y 0.80 × Z 0.90；glTF 实测 bbox X 2.000 × Y 0.900 × Z 0.800，`y0 = 0.000`；正面 -Y（前裙板标签牌）。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 1,112 tris / 59,420 B。parts：`shell` 248 faces（4 腿、台面板、下层架、2 侧裙板、2 前/后横档、2 纵撑，z 0.04–0.84），`base` 96 faces（4 铸铁脚座，z 0–0.04），`steel` 810 faces（11 根辊筒 r0.032 × 0.72，顶面精确 0.90；护栏 + 标签牌）。
+- **watertight**：`shell` / `base` / `steel` 全部 `watertight=true / non_manifold=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`bench_paint` metallic 0.12 / roughness 0.55（涂装钢板/台架）；`bench_iron` metallic 0.08 / roughness 0.76（铸铁脚座）；`bench_steel` metallic 0.50 / roughness 0.38（辊筒与牌件）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/sorting-bench.glb --render props/sorting-bench.preview.png --draw <tmp>/sorting-bench.svg --view quad --size 768 props/sorting-bench.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### cage-cart
+
+- **kind / 碰撞契约**：`cage-cart`；`{type:'box', kind:'cage-cart', w:1.20, d:0.60, h:1.80, y0:0}`。本地 X 1.20 × Y 0.60 × Z 1.80；glTF 实测 bbox X 1.200 × Y 1.800 × Z 0.600，`y0 = 0.000`；底框 + 脚轮触地，顶框精确 1.80。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 2,688 tris / 132,208 B。parts：`frame` 236 faces（4 立柱、顶框 4 边、底框 4 边、底板，z 0.12–1.80），`base` 212 faces（4 脚轮 r0.055 + 4 叉架，触地 z=0），`mesh` 2,240 faces（四面钢丝网：长边 5 竖 + 4 横、短边 3 竖 + 4 横，z 0.24–1.70）。
+- **watertight**：`frame` / `base` / `mesh` 全部 `watertight=true / non_manifold=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`cage_paint` metallic 0.12 / roughness 0.55（安全黄涂装框架）；`cage_iron` metallic 0.08 / roughness 0.76（脚轮与叉架）；`cage_wire` metallic 0.50 / roughness 0.40（镀锌钢丝）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/cage-cart.glb --render props/cage-cart.preview.png --draw <tmp>/cage-cart.svg --view quad --size 768 props/cage-cart.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### parcel-locker
+
+- **kind / 碰撞契约**：`parcel-locker`；`{type:'box', kind:'parcel-locker', w:1.80, d:0.60, h:2.00, y0:0}`。本地 X 1.80 × Y 0.60 × Z 2.00；glTF 实测 bbox X 1.800 × Y 2.000 × Z 0.600，`y0 = 0.000`；正面 -Y（12 门 + 拉手 + 标签牌 + 键盘）。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 586 tris / 53,404 B。parts：`shell` 262 faces（柜体、顶盖、两侧板、3 列 × 4 行门板，z 0.06–2.00），`base` 6 faces（铸铁踢脚底座，z 0–0.06），`steel` 254 faces（12 拉手 + 12 标签牌 + 键盘，y -0.30—-0.27）。
+- **watertight**：`shell` / `base` / `steel` 全部 `watertight=true / non_manifold=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`locker_paint` metallic 0.12 / roughness 0.55（墨绿涂装柜体）；`locker_iron` metallic 0.08 / roughness 0.76（底座）；`locker_steel` metallic 0.50 / roughness 0.38（拉手/牌/键盘）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/parcel-locker.glb --render props/parcel-locker.preview.png --draw <tmp>/parcel-locker.svg --view quad --size 768 props/parcel-locker.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### Parcel Depot 引擎侧接入
+
+- 仅 `maps/parcel-depot.js` 的 `buildProps()` 动态加载 `./props/{sorting-bench,cage-cart,parcel-locker}.glb`；三处占位与 `MAP.obstacles` 的 `sorting-bench` / `cage-cart` / `parcel-locker` 1:1（原地不旋转 0°，glTF Z 深 0.6 对齐数据层 Z 向 0.6）。
+- 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体（47 个 = 49 − 2 个低台）。
+- `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
+- 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 首行含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。

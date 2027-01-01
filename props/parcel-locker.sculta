@@ -1,0 +1,69 @@
+# parcel-locker.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Parcel Depot prop: 12-door parcel locker cabinet (包裹柜)
+# Obstacle contract: {type:'box', kind:'parcel-locker', w:1.80, d:0.60, h:2.00, y0:0}
+# Sculta Z-up => X 1.80, Y 0.60, Z 2.00; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (12 doors, handles, label plates).
+units("m")
+
+# ---------- painted steel carcass + top cap + 12 doors ----------
+_carcass = box(1.80, 0.56, 1.94) | align_z0(0.06) | move(0, 0.02, 0)
+_cap = box(1.80, 0.60, 0.06) | align_z0(1.94) | bevel(top_rim, 0.004, 1)
+_sideL = box(0.022, 0.60, 1.88) | align_z0(0.06) | move(-0.889, 0, 0)
+_sideR = box(0.022, 0.60, 1.88) | align_z0(0.06) | move( 0.889, 0, 0)
+
+# 3 columns x 4 rows of doors; door front at y = -0.288
+_door = box(0.54, 0.032, 0.42) | move(-0.575, -0.272, 0.31)
+_D = _door
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.000, -0.272, 0.31))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.575, -0.272, 0.31))
+_D = _D | add(box(0.54, 0.032, 0.42) | move(-0.575, -0.272, 0.765))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.000, -0.272, 0.765))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.575, -0.272, 0.765))
+_D = _D | add(box(0.54, 0.032, 0.42) | move(-0.575, -0.272, 1.22))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.000, -0.272, 1.22))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.575, -0.272, 1.22))
+_D = _D | add(box(0.54, 0.032, 0.42) | move(-0.575, -0.272, 1.675))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.000, -0.272, 1.675))
+_D = _D | add(box(0.54, 0.032, 0.42) | move( 0.575, -0.272, 1.675))
+
+# ---------- cast-iron plinth ----------
+_base = box(1.72, 0.50, 0.06) | align_z0(0) | move(0, 0.02, 0)
+
+# ---------- stainless hardware: 12 handles + 12 label plates + keypad ----------
+_handle = box(0.10, 0.026, 0.028) | move(-0.36, -0.287, 0.36)
+_H = _handle
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.215, -0.287, 0.36))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.79, -0.287, 0.36))
+_H = _H | add(box(0.10, 0.026, 0.028) | move(-0.36, -0.287, 0.815))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.215, -0.287, 0.815))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.79, -0.287, 0.815))
+_H = _H | add(box(0.10, 0.026, 0.028) | move(-0.36, -0.287, 1.27))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.215, -0.287, 1.27))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.79, -0.287, 1.27))
+_H = _H | add(box(0.10, 0.026, 0.028) | move(-0.36, -0.287, 1.725))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.215, -0.287, 1.725))
+_H = _H | add(box(0.10, 0.026, 0.028) | move( 0.79, -0.287, 1.725))
+
+_label = box(0.16, 0.012, 0.05) | move(-0.68, -0.291, 0.305)
+_LP = _label
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.105, -0.291, 0.305))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move( 0.47, -0.291, 0.305))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.68, -0.291, 0.76))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.105, -0.291, 0.76))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move( 0.47, -0.291, 0.76))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.68, -0.291, 1.215))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.105, -0.291, 1.215))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move( 0.47, -0.291, 1.215))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.68, -0.291, 1.67))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move(-0.105, -0.291, 1.67))
+_LP = _LP | add(box(0.16, 0.012, 0.05) | move( 0.47, -0.291, 1.67))
+
+_keypad = box(0.10, 0.022, 0.16) | move(0.845, -0.289, 1.27)
+
+shell = _carcass | add(_cap) | add(_sideL) | add(_sideR) | add(_D)
+base  = _base
+steel = _H | add(_LP) | add(_keypad)
+
+shell = shell | mat("locker_paint", color=(0.14, 0.29, 0.30), metallic=0.12, roughness=0.55)
+base  = base  | mat("locker_iron",  color=(0.15, 0.15, 0.16), metallic=0.08, roughness=0.76)
+steel = steel | mat("locker_steel", color=(0.56, 0.58, 0.59), metallic=0.50, roughness=0.38)
