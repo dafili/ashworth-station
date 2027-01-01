@@ -25,6 +25,11 @@
 
   /* ---------- HUD ---------- */
   #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #brightBtn{pointer-events:auto;padding:4px 10px;border-radius:12px;
+    border:1px solid rgba(255,255,255,.24);background:rgba(10,14,20,.66);color:#e9eff6;
+    font:800 11px/1.2 system-ui;letter-spacing:1px;touch-action:manipulation;cursor:pointer;margin:0 0 6px auto;display:block}
+  #brightBtn.on{border-color:var(--gold);color:#ffe6a8;background:rgba(200,54,42,.35)}
+
   .tl{position:absolute;left:26px;top:22px;display:flex;flex-direction:column;gap:6px}
   .round{font:900 62px/0.9 "Arial Black",Impact,sans-serif;color:#e8eef5;letter-spacing:-2px;
     text-shadow:0 0 18px rgba(200,54,42,.55),0 3px 0 rgba(0,0,0,.6)}
@@ -234,6 +239,7 @@
   .tbtn.on{background:rgba(200,54,42,.6);border-color:var(--gold)}
   .tbtn[data-act="talk"]{background:rgba(40,110,190,.55);border-color:#7fd0ff;grid-column:span 4;width:100%;border-radius:22px;height:clamp(36px,9vh,46px)}
   .tbtn[data-act="talk"].on{background:rgba(40,170,90,.75);border-color:#9dffbe}
+  .tbtn[data-act="bright"].on{background:rgba(200,54,42,.6);border-color:var(--gold);color:#ffe6a8}
   #fireBtn{position:absolute;right:14px;bottom:14px;width:clamp(80px,21vh,104px);height:clamp(80px,21vh,104px);border-radius:50%;
     border:2px solid #ff8a7a;background:radial-gradient(circle at 50% 42%,rgba(220,60,44,.55),rgba(150,30,22,.62));
     color:#fff;font:800 clamp(16px,4.4vh,20px)/1 system-ui;display:flex;align-items:center;justify-content:center;
@@ -294,6 +300,7 @@
   </div>
 
   <div class="br">
+    <button class="mini" id="brightBtn" type="button" aria-pressed="false">亮度</button>
     <div class="vbox" id="voiceBox"></div>
     <div class="wname" id="wname">M1911</div>
     <div class="ammo" id="ammoBox"><b id="mag">8</b><span class="sep">/</span><i id="res">80</i></div>
@@ -326,6 +333,7 @@
     <button class="tbtn" data-act="air">空袭</button>
     <button class="tbtn" data-act="pause">暂停</button>
     <button class="tbtn" data-act="mute">静音</button>
+    <button class="tbtn" data-act="bright" id="brightBtnTouch" aria-pressed="false">亮度</button>
   </div>
   <button id="autoTgl">自动</button>
   <button id="fireBtn">开火</button>
@@ -737,12 +745,19 @@ const setLobbyStat=(txt,cls)=>{
    ============================================================ */
 let VW=0,VH=0,DPR=1,scale=1,camX=0,camY=0;
 
+/* 可读性：亮度增强。HUD 是 DOM，不吃画布滤镜；光照暗角跟着减淡。 */
+let brightBoost=false;
+try{ brightBoost=localStorage.getItem('zs_bright')==='1'; }catch(e){}
+function applyBright(){
+  try{ cvs.style.filter=brightBoost?'brightness(1.28) contrast(1.06) saturate(1.05)':''; }catch(e){}
+}
 function resize(){
   VW=window.innerWidth; VH=window.innerHeight;
   DPR=Math.min(window.devicePixelRatio||1,2);
   cvs.width=Math.floor(VW*DPR); cvs.height=Math.floor(VH*DPR);
   cvs.style.width=VW+'px'; cvs.style.height=VH+'px';
   scale=clamp(Math.min(VH/820,VW/700),.55,3);
+  applyBright();
 }
 window.addEventListener('resize',resize);
 
@@ -965,6 +980,7 @@ window.addEventListener('keydown',e=>{
     cmd('x:'+Math.round(clamp(mw.x,60,WORLD.w-60))+','+Math.round(clamp(mw.y,60,WORLD.h-60)));
   }
   if(k==='KeyM'){ const m=Sfx.toggle(); toast(m?'已静音':'已开启声音'); }
+  if(k==='KeyB'){ toggleBright(); }
   if(k==='Escape'){
     if(Net.mode==='client'){ toast('联机中不能暂停'); return; }
     state.paused=!state.paused;
@@ -1075,6 +1091,7 @@ function setupTouch(){
       b.addEventListener('pointercancel',off);
       return;
     }
+    if(act==='bright'){ if(touchActs&&touchActs.bright) touchActs.bright(); return; }
     if(!state.running||state.over) return;
     if(state.paused&&act!=='pause') return;   /* 暂停中只允许「暂停」键继续取消暂停 */
     if(touchActs&&typeof touchActs[act]==='function') touchActs[act]();
@@ -1109,8 +1126,27 @@ setupTouch();
 })();
 showTouch(false);
 syncFireUI();
+function toggleBright(){
+  brightBoost=!brightBoost;
+  try{ localStorage.setItem('zs_bright',brightBoost?'1':'0'); }catch(err){}
+  syncBrightUI();
+  toast(brightBoost?'亮度增强：开':'亮度增强：关');
+}
+function syncBrightUI(){
+  for(const id of ['brightBtn','brightBtnTouch']){
+    const b=document.getElementById(id);
+    if(b){ b.classList.toggle('on',brightBoost); b.setAttribute('aria-pressed',brightBoost?'true':'false'); }
+  }
+  applyBright();
+}
+(function(){
+  const b=document.getElementById('brightBtn');
+  if(b) b.addEventListener('click',e=>{ e.preventDefault(); toggleBright(); });
+})();
+syncBrightUI();
 
 /* 自动/手动开火 UI 同步：手动时 body.manual-fire 显示「按住开火」键 */
+
 function syncFireUI(){
   document.body.classList.toggle('manual-fire', !touch.autoFire);
   const at=document.getElementById('autoTgl');
@@ -1135,7 +1171,8 @@ touchActs={
     if(Net.mode==='client'){ toast('联机中不能暂停'); return; }
     state.paused=!state.paused; state.keys={}; state.mouse.down=false;
   },
-  mute(){ const m=Sfx.toggle(); toast(m?'已静音':'已开启声音'); }
+  mute(){ const m=Sfx.toggle(); toast(m?'已静音':'已开启声音'); },
+  bright(){ toggleBright(); }
 };
 
 
@@ -3861,10 +3898,11 @@ function render(){
   const px=(player.x-camX)*scale-sx, py=(player.y-camY)*scale-sy;
   const rad=Math.max(VW,VH)*0.78;
   const lg=ctx.createRadialGradient(px,py,60,px,py,rad);
+  const dk=brightBoost?0.45:1;
   lg.addColorStop(0,'rgba(0,0,0,0)');
-  lg.addColorStop(.32,'rgba(2,4,8,.08)');
-  lg.addColorStop(.62,'rgba(2,4,8,.45)');
-  lg.addColorStop(1,'rgba(1,2,5,.86)');
+  lg.addColorStop(.32,'rgba(2,4,8,'+(.08*dk).toFixed(2)+')');
+  lg.addColorStop(.62,'rgba(2,4,8,'+(.45*dk).toFixed(2)+')');
+  lg.addColorStop(1,'rgba(1,2,5,'+(.86*dk).toFixed(2)+')');
   ctx.fillStyle=lg;
   ctx.fillRect(0,0,VW,VH);
 
