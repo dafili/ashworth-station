@@ -1,0 +1,77 @@
+# washer-bank.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Laundromat prop: row of 3 front-loading washers on a shared top slab (成排滚筒洗衣机)
+# Obstacle contract: {type:'box', kind:'washer-bank', w:2.40, d:1.00, h:0.90, y0:0}
+# Sculta Z-up => X 2.40, Y 1.00, Z 0.90; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (porthole doors + control bands); top slab surface = 0.90 m.
+units("m")
+
+# ---------- 3 washer bodies (0.78 wide, 0.03 gap): z 0.06..0.86, y -0.42..0.50 ----------
+_body = box(0.78, 0.92, 0.80) | align_z0(0.06) | bevel(vertical, 0.008, 1)
+_B0 = _body | move(-0.81, 0.04, 0)
+_B1 = _body | move( 0.00, 0.04, 0)
+_B2 = _body | move( 0.81, 0.04, 0)
+
+# shared top slab, full footprint 2.40 x 1.00, top exactly 0.90
+_top = box(2.40, 1.00, 0.04) | align_z0(0.86) | bevel(top_rim, 0.006, 1)
+
+# control bands on the upper front of each washer (z 0.70..0.84, y -0.45..-0.41)
+_band = box(0.70, 0.04, 0.14) | align_z0(0.70) | move(0, -0.43, 0) | bevel(top_rim, 0.003, 1)
+_P0 = _band | move(-0.81, 0, 0)
+_P1 = _band | move( 0.00, 0, 0)
+_P2 = _band | move( 0.81, 0, 0)
+
+# detergent drawers (proud of the band, y -0.475..-0.45)
+_drw = box(0.20, 0.025, 0.07) | move(-0.15, -0.4625, 0.77)
+_D0 = _drw | move(-0.81, 0, 0)
+_D1 = _drw | move( 0.00, 0, 0)
+_D2 = _drw | move( 0.81, 0, 0)
+
+# ---------- cast-iron feet (z 0..0.06) ----------
+_foot = box(0.10, 0.10, 0.06) | align_z0(0)
+_F00 = _foot | move(-1.13, -0.34, 0)
+_F01 = _foot | move(-0.49, -0.34, 0)
+_F02 = _foot | move(-1.13,  0.42, 0)
+_F03 = _foot | move(-0.49,  0.42, 0)
+_F10 = _foot | move(-0.32, -0.34, 0)
+_F11 = _foot | move( 0.32, -0.34, 0)
+_F12 = _foot | move(-0.32,  0.42, 0)
+_F13 = _foot | move( 0.32,  0.42, 0)
+_F20 = _foot | move( 0.49, -0.34, 0)
+_F21 = _foot | move( 1.13, -0.34, 0)
+_F22 = _foot | move( 0.49,  0.42, 0)
+_F23 = _foot | move( 1.13,  0.42, 0)
+
+# ---------- dark porthole glass (r 0.155, proud of the steel rim at y -0.488..-0.468) ----------
+_glass = cyl(0.155, 0.02, segs=24, axis=y) | move(0, -0.478, 0.40)
+_G0 = _glass | move(-0.81, 0, 0)
+_G1 = _glass | move( 0.00, 0, 0)
+_G2 = _glass | move( 0.81, 0, 0)
+
+# ---------- steel hardware: porthole rims (r 0.24), door latches, knobs, coin slots ----------
+_rim = cyl(0.24, 0.05, segs=24, axis=y) | move(0, -0.445, 0.40)
+_R0 = _rim | move(-0.81, 0, 0)
+_R1 = _rim | move( 0.00, 0, 0)
+_R2 = _rim | move( 0.81, 0, 0)
+
+_latch = box(0.05, 0.06, 0.12) | move(0.25, -0.45, 0.42)
+_LA0 = _latch | move(-0.81, 0, 0)
+_LA1 = _latch | move( 0.00, 0, 0)
+_LA2 = _latch | move( 0.81, 0, 0)
+
+_knob = cyl(0.035, 0.035, segs=14, axis=y) | move(0.24, -0.4575, 0.77)
+_K0 = _knob | move(-0.81, 0, 0)
+_K1 = _knob | move( 0.00, 0, 0)
+_K2 = _knob | move( 0.81, 0, 0)
+
+_slot = box(0.11, 0.02, 0.055) | move(0.07, -0.46, 0.77)
+_SL0 = _slot | move(-0.81, 0, 0)
+_SL1 = _slot | move( 0.00, 0, 0)
+_SL2 = _slot | move( 0.81, 0, 0)
+
+shell = _B0 | add(_B1) | add(_B2) | add(_top) | add(_P0) | add(_P1) | add(_P2) | add(_D0) | add(_D1) | add(_D2)
+dark  = _F00 | add(_F01) | add(_F02) | add(_F03) | add(_F10) | add(_F11) | add(_F12) | add(_F13) | add(_F20) | add(_F21) | add(_F22) | add(_F23) | add(_G0) | add(_G1) | add(_G2)
+steel = _R0 | add(_R1) | add(_R2) | add(_LA0) | add(_LA1) | add(_LA2) | add(_K0) | add(_K1) | add(_K2) | add(_SL0) | add(_SL1) | add(_SL2)
+
+shell = shell | mat("washer_paint", color=(0.60, 0.65, 0.59), metallic=0.12, roughness=0.55)
+dark  = dark  | mat("washer_iron",  color=(0.09, 0.10, 0.11), metallic=0.08, roughness=0.70)
+steel = steel | mat("washer_steel", color=(0.55, 0.57, 0.58), metallic=0.50, roughness=0.38)

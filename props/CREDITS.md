@@ -116,3 +116,55 @@ npm i --no-save sculta-3d@0.6.0
 - 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体（47 个 = 49 − 2 个低台）。
 - `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
 - 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 首行含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
+
+## Ashworth Laundromat（`maps/laundromat.js`，2027-01-01）
+
+新增 3 件 Sculta 0.6.0 硬表面道具；导出 GLB 均为 3 mesh / 3 材质 / 0 贴图，逐 part `watertight=true / non_manifold=0 / nan_verts=0`（`eval --strict` 通过，且用全新安装的 `sculta-3d@0.6.0` 重导与仓库内 `.glb` 逐字节一致）。本地坐标为 Sculta Z-up（X 宽、Y 深、Z 高），glTF 导出为 Y-up（X 宽、Y 高、Z 深）；`washer-bank` / `folding-table` 正面朝本地 -Y，`laundry-cart` 的推手在本地 +X（进深沿 Y 0.70）；三件原点均在 X/Y 居中、底面落在 y=0。
+
+| 文件 | kind（用途） | 碰撞/尺寸契约 | glTF 实测 bbox（X × Y × Z） | y0 | 导出统计 |
+|---|---|---|---|---|---|
+| `washer-bank.sculta` / `.glb` / `.preview.png` | `washer-bank`（3 台 0.78 宽滚筒洗衣机 + 共用顶板 + 控制带/皂液抽屉/圆门玻璃/钢件） | `{type:'box', kind:'washer-bank', w:2.40, d:1.00, h:0.90, y0:0}` | 2.400 × 0.900 × 1.000 | 0.000 | 3 mesh / 3 mat / 0 tex / 1,184 tris / 76,760 B |
+| `folding-table.sculta` / `.glb` / `.preview.png` | `folding-table`（叠衣台，顶板 + 4 腿 + 裙板 + 下层板 + 2 只洗衣篮 + 毛巾杆） | `{type:'box', kind:'folding-table', w:1.80, d:0.70, h:0.90, y0:0}` | 1.800 × 0.900 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 616 tris / 41,928 B |
+| `laundry-cart.sculta` / `.glb` / `.preview.png` | `laundry-cart`（布草推车，管框托盘 + 4 立柱 + 顶框 + 推手 + 4 脚轮 + 亚麻布袋/叠衣） | `{type:'box', kind:'laundry-cart', w:1.20, d:0.70, h:1.00, y0:0}` | 1.200 × 1.000 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 1,212 tris / 82,196 B |
+
+### washer-bank
+
+- **kind / 碰撞契约**：`washer-bank`；`{type:'box', kind:'washer-bank', w:2.40, d:1.00, h:0.90, y0:0}`。本地 X 2.40 × Y 1.00 × Z 0.90；glTF 实测 bbox X 2.400 × Y 0.900 × Z 1.000，`y0 = 0.000`；正面 -Y（滚筒圆门 + 控制带）；顶板面精确 0.90。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 1,184 tris / 76,760 B。parts：`shell` 236 faces（3 台机身 0.78 宽 z 0.06–0.86 + 顶板 2.40×1.00 z 0.86–0.90 + 3 控制带 + 3 皂液抽屉），`dark` 420 tris（12 铸铁脚 z 0–0.06 + 3 圆门玻璃 r0.155），`steel` 528 tris（3 圆门钢圈 r0.24 + 3 门闩 + 3 旋钮 + 3 投币口）。
+- **watertight**：`shell` / `dark` / `steel` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`washer_paint` metallic 0.12 / roughness 0.55（浅绿灰涂装）；`washer_iron` metallic 0.08 / roughness 0.70（铸铁脚/门玻璃座）；`washer_steel` metallic 0.50 / roughness 0.38（门圈/旋钮/投币口）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/washer-bank.glb --render props/washer-bank.preview.png --draw <tmp>/washer-bank.svg --view quad --size 768 props/washer-bank.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### folding-table
+
+- **kind / 碰撞契约**：`folding-table`；`{type:'box', kind:'folding-table', w:1.80, d:0.70, h:0.90, y0:0}`。本地 X 1.80 × Y 0.70 × Z 0.90；glTF 实测 bbox X 1.800 × Y 0.900 × Z 0.700，`y0 = 0.000`；正面 -Y（毛巾杆/标签牌）；台面顶精确 0.90。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 616 tris / 41,928 B。parts：`shell` 420 faces（顶板 1.80×0.70 z 0.86–0.90 + 4 腿 + 前后裙板 + 下层板 + 2 只洗衣篮），`base` 48 tris（4 个铸铁脚座 z 0–0.04），`steel` 148 tris（毛巾杆 r0.012 × 0.90 与 2 支架 + 标签牌）。
+- **watertight**：`shell` / `base` / `steel` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`table_paint` metallic 0.12 / roughness 0.55（台面与篮体）；`table_iron` metallic 0.08 / roughness 0.76（脚座）；`table_steel` metallic 0.50 / roughness 0.38（毛巾杆与牌件）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/folding-table.glb --render props/folding-table.preview.png --draw <tmp>/folding-table.svg --view quad --size 768 props/folding-table.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### laundry-cart
+
+- **kind / 碰撞契约**：`laundry-cart`；`{type:'box', kind:'laundry-cart', w:1.20, d:0.70, h:1.00, y0:0}`。本地 X 1.20 × Y 0.70 × Z 1.00；glTF 实测 bbox X 1.200 × Y 1.000 × Z 0.700，`y0 = 0.000`；推手在 +X 侧、顶框精确 1.00。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 1,212 tris / 82,196 B。parts：`frame` 776 faces（管框托盘 + 4 立柱 + 顶框 4 边 + 推手 x+0.58 + 护角 x-0.58，z 0.12–1.00），`base` 384 tris（4 脚轮 r0.045 + 4 叉架，触地 z=0），`linen` 52 faces（亚麻布袋 1.00×0.60 z 0.15–0.90 + 叠衣堆至 z 0.935）。
+- **watertight**：`frame` / `base` / `linen` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`cart_paint` metallic 0.12 / roughness 0.55（灰绿涂装管框）；`cart_iron` metallic 0.08 / roughness 0.76（脚轮叉架）；`cart_linen` metallic 0.04 / roughness 0.86（亚麻布袋与叠衣）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/laundry-cart.glb --render props/laundry-cart.preview.png --draw <tmp>/laundry-cart.svg --view quad --size 768 props/laundry-cart.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### Laundromat 引擎侧接入
+
+- 仅 `maps/laundromat.js` 的 `buildProps()` 动态加载 `./props/{washer-bank,folding-table,laundry-cart}.glb`，每种 kind 只挂 **1 件**（其余同 kind 仍走程序化 `buildWasherProc` / `buildTableProc` / `buildCartProc`）：
+  - `washer-bank`：数据层 5 件中取中心 (1.2, 2.5)（box 0..2.4 × 2..3）那件，`ry = π`（正面朝 -Z 面向中央通道）；其余 4 件程序化。
+  - `folding-table`：3 件中取中心 (0, -0.35)（box -0.9..0.9 × -0.7..0）那件，`ry = 0`（正面朝 +Z）；其余 2 件程序化。
+  - `laundry-cart`：2 件中取中心 (12.6, 6.35)（box 12..13.2 × 6..6.7，东翼）那件，`ry = 0`；其余 1 件程序化。
+- 三件在浏览器内实测 GLB 包围盒与对应 `MAP.obstacles` 逐轴偏差 0（x0/x1/y0/y1/z0/z1 全 0），未新增障碍、未改障碍尺寸（`mapSha` 冻结为 `1e443eea`）。
+- 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体，唯一 `addHit` 调用点；45 个命中体 = 47 障碍 − `drain-grate`(0.15) − `low-step`(0.25)。
+- 绘制开销：每件 3 mesh、0 geometry group ⇒ 每件 3 次 draw call；3 件全部入画时的理论上限 +9（实测出生点视角 222 vs 隐藏 props 216 → +6，该视角只有洗衣房 2 件入画；上限 +9 ≤ 约束 +12）。
+- `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
+- 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
