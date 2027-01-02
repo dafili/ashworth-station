@@ -1,0 +1,55 @@
+# laundry-cart.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Laundromat prop: tubular laundry cart with linen bag + push handle (洗衣车)
+# Obstacle contract: {type:'box', kind:'laundry-cart', w:1.20, d:0.70, h:1.00, y0:0}
+# Sculta Z-up => X 1.20, Y 0.70, Z 1.00; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y; push handle on +X reaches 1.00 m, linen bag in the frame.
+units("m")
+
+# ---------- painted tube frame: tray, 4 uprights, top rails, push handle, bumper ----------
+_tray = box(1.02, 0.62, 0.03) | align_z0(0.12) | bevel(vertical, 0.008, 1)
+
+_u = cyl(0.02, 0.84, segs=12) | align_z0(0.12)
+_U0 = _u | move(-0.52, -0.33, 0)
+_U1 = _u | move( 0.52, -0.33, 0)
+_U2 = _u | move(-0.52,  0.33, 0)
+_U3 = _u | move( 0.52,  0.33, 0)
+
+_RX0 = cyl(0.02, 1.04, segs=12, axis=x) | move(0, -0.33, 0.95)
+_RX1 = cyl(0.02, 1.04, segs=12, axis=x) | move(0,  0.33, 0.95)
+_RY0 = cyl(0.02, 0.66, segs=12, axis=y) | move(-0.52, 0, 0.95)
+_RY1 = cyl(0.02, 0.66, segs=12, axis=y) | move( 0.52, 0, 0.95)
+
+# push handle bar at x +0.58 (top = 1.00) + two connector stubs
+_H = cyl(0.02, 0.66, segs=12, axis=y) | move(0.58, 0, 0.98)
+_HC0 = cyl(0.018, 0.08, segs=12, axis=x) | move(0.545, -0.33, 0.968)
+_HC1 = cyl(0.018, 0.08, segs=12, axis=x) | move(0.545,  0.33, 0.968)
+
+# corner bumper bar at x -0.58 (reaches -0.60) + two connector stubs
+_BP = cyl(0.02, 0.66, segs=12, axis=y) | move(-0.58, 0, 0.70)
+_BC0 = cyl(0.018, 0.07, segs=12, axis=x) | move(-0.545, -0.33, 0.70)
+_BC1 = cyl(0.018, 0.07, segs=12, axis=x) | move(-0.545,  0.33, 0.70)
+
+# ---------- casters: 4 wheels (r 0.045, bottom z=0) + forks ----------
+_wheel = cyl(0.045, 0.05, segs=16, axis=y) | move(0, 0, 0.045)
+_W0 = _wheel | move(-0.44, -0.24, 0)
+_W1 = _wheel | move( 0.44, -0.24, 0)
+_W2 = _wheel | move(-0.44,  0.24, 0)
+_W3 = _wheel | move( 0.44,  0.24, 0)
+
+_fork = box(0.07, 0.045, 0.09) | align_z0(0.055)
+_FK0 = _fork | move(-0.44, -0.24, 0)
+_FK1 = _fork | move( 0.44, -0.24, 0)
+_FK2 = _fork | move(-0.44,  0.24, 0)
+_FK3 = _fork | move( 0.44,  0.24, 0)
+
+# ---------- linen: bag z 0.15..0.90 + folded laundry mound peeking out ----------
+_bag = box(1.00, 0.60, 0.75) | align_z0(0.15) | bevel(vertical, 0.025, 1)
+_mound = box(0.82, 0.42, 0.08) | align_z0(0.855) | bevel(top_rim, 0.015, 1) | move(0.02, 0, 0)
+
+frame = _tray | add(_U0) | add(_U1) | add(_U2) | add(_U3) | add(_RX0) | add(_RX1) | add(_RY0) | add(_RY1) | add(_H) | add(_HC0) | add(_HC1) | add(_BP) | add(_BC0) | add(_BC1)
+base  = _W0 | add(_W1) | add(_W2) | add(_W3) | add(_FK0) | add(_FK1) | add(_FK2) | add(_FK3)
+linen = _bag | add(_mound)
+
+frame = frame | mat("cart_paint", color=(0.36, 0.44, 0.40), metallic=0.12, roughness=0.55)
+base  = base  | mat("cart_iron",  color=(0.11, 0.11, 0.12), metallic=0.08, roughness=0.76)
+linen = linen | mat("cart_linen", color=(0.52, 0.56, 0.62), metallic=0.04, roughness=0.86)

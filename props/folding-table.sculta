@@ -1,0 +1,46 @@
+# folding-table.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Laundromat prop: steel folding table with lower shelf + two laundry baskets (折叠台)
+# Obstacle contract: {type:'box', kind:'folding-table', w:1.80, d:0.70, h:0.90, y0:0}
+# Sculta Z-up => X 1.80, Y 0.70, Z 0.90; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (towel rail + label plate); table top surface = 0.90 m.
+units("m")
+
+# ---------- table top, legs, aprons, lower shelf, baskets ----------
+_top = box(1.80, 0.70, 0.04) | align_z0(0.86) | bevel(top_rim, 0.006, 1)
+
+_leg = box(0.06, 0.06, 0.82) | align_z0(0.04) | bevel(vertical, 0.006, 1)
+_L0 = _leg | move(-0.83, -0.27, 0)
+_L1 = _leg | move( 0.83, -0.27, 0)
+_L2 = _leg | move(-0.83,  0.27, 0)
+_L3 = _leg | move( 0.83,  0.27, 0)
+
+_A0 = box(1.68, 0.03, 0.10) | align_z0(0.76) | move(0, -0.295, 0)
+_A1 = box(1.68, 0.03, 0.10) | align_z0(0.76) | move(0,  0.295, 0)
+_E0 = box(0.03, 0.54, 0.10) | align_z0(0.76) | move(-0.86, 0, 0)
+_E1 = box(0.03, 0.54, 0.10) | align_z0(0.76) | move( 0.86, 0, 0)
+
+_shelf = box(1.70, 0.60, 0.035) | align_z0(0.30)
+
+_BK0 = box(0.62, 0.44, 0.20) | align_z0(0.335) | bevel(vertical, 0.012, 1) | move(-0.42, 0, 0)
+_BK1 = box(0.50, 0.36, 0.15) | align_z0(0.335) | bevel(vertical, 0.012, 1) | move( 0.40, 0, 0)
+
+# ---------- cast-iron feet (z 0..0.04) ----------
+_foot = box(0.09, 0.09, 0.04) | align_z0(0)
+_F0 = _foot | move(-0.83, -0.27, 0)
+_F1 = _foot | move( 0.83, -0.27, 0)
+_F2 = _foot | move(-0.83,  0.27, 0)
+_F3 = _foot | move( 0.83,  0.27, 0)
+
+# ---------- steel: towel rail + brackets + label plate ----------
+_rail = cyl(0.012, 0.90, segs=12, axis=x) | move(-0.30, -0.33, 0.69)
+_BR0 = box(0.05, 0.03, 0.03) | move(-0.62, -0.31, 0.69)
+_BR1 = box(0.05, 0.03, 0.03) | move( 0.02, -0.31, 0.69)
+_plate = box(0.30, 0.016, 0.07) | move(0.55, -0.318, 0.795)
+
+shell = _top | add(_L0) | add(_L1) | add(_L2) | add(_L3) | add(_A0) | add(_A1) | add(_E0) | add(_E1) | add(_shelf) | add(_BK0) | add(_BK1)
+base  = _F0 | add(_F1) | add(_F2) | add(_F3)
+steel = _rail | add(_BR0) | add(_BR1) | add(_plate)
+
+shell = shell | mat("table_paint", color=(0.66, 0.68, 0.64), metallic=0.12, roughness=0.55)
+base  = base  | mat("table_iron",  color=(0.15, 0.15, 0.16), metallic=0.08, roughness=0.76)
+steel = steel | mat("table_steel", color=(0.55, 0.57, 0.58), metallic=0.50, roughness=0.38)
