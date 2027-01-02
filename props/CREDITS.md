@@ -168,3 +168,55 @@ npm i --no-save sculta-3d@0.6.0
 - 绘制开销：每件 3 mesh、0 geometry group ⇒ 每件 3 次 draw call；3 件全部入画时的理论上限 +9（实测出生点视角 222 vs 隐藏 props 216 → +6，该视角只有洗衣房 2 件入画；上限 +9 ≤ 约束 +12）。
 - `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
 - 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。
+
+## Ashworth Ruin（`maps/ashworth-ruin.js`，2027-01-02）
+
+新增 3 件 Sculta 0.6.0 硬表面道具；导出 GLB 均为 3 mesh / 3 材质 / 0 贴图，逐 part `watertight=true / non_manifold_edges=0 / boundary_edges=0 / nan_verts=0`（`eval --strict` 通过，`ok=true`，parts=3）。本地坐标为 Sculta Z-up（X 宽、Y 深、Z 高），glTF 导出为 Y-up（X 宽、Y 高、Z 深）；三件正面（抽屉/搭扣/柜门）朝本地 -Y（glTF +Z），原点在 X/Y 居中、底面落在 y=0。
+
+| 文件 | kind（用途） | 碰撞/尺寸契约 | glTF 实测 bbox（X × Y × Z） | y0 | 导出统计 |
+|---|---|---|---|---|---|
+| `field-bench.sculta` / `.glb` / `.preview.png` | `field-bench`（野战工作台：抽屉台面 + 下层板 + 2 只木箱 + 角铁） | `{type:'box', kind:'field-bench'}` 数据层占位 0.70(X) × 1.80(Z) × 0.90(H)；本地 X 1.80 × Y 0.70 × Z 0.90 | 1.800 × 0.900 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 928 tris / 67,828 B |
+| `ammo-crate.sculta` / `.glb` / `.preview.png` | `ammo-crate`（弹药箱：滑撬 + 箱体 + 顶筋 + 角护 + 搭扣/提手） | `{type:'box', kind:'ammo-crate'}` 数据层占位 1.20(X) × 0.70(Z) × 0.90(H)；本地 X 1.20 × Y 0.70 × Z 0.90 | 1.200 × 0.900 × 0.700 | 0.000 | 3 mesh / 3 mat / 0 tex / 684 tris / 56,992 B |
+| `ruin-locker.sculta` / `.glb` / `.preview.png` | `ruin-locker`（废弃储物柜：立柜 + 门板百叶 + 拉手 + 合页 + 挂锁 + 侧通风口） | `{type:'box', kind:'ruin-locker'}` 数据层占位 1.00(X) × 0.60(Z) × 1.90(H)；本地 X 1.00 × Y 0.60 × Z 1.90 | 1.000 × 1.900 × 0.600 | 0.000 | 3 mesh / 3 mat / 0 tex / 808 tris / 59,452 B |
+
+### field-bench
+
+- **kind / 碰撞契约**：`field-bench`；数据层占位 0.70(X) × 1.80(Z) × 0.90(H)，本地 X 1.80 × Y 0.70 × Z 0.90；glTF 实测 bbox X 1.800 × Y 0.900 × Z 0.700，`y0 = 0.000`；正面 -Y（抽屉面板/拉手/角铁）。摆放 `ry = -π/2`，长边（本地 X 1.80）转到世界 Z，与数据层 0.70(X) × 1.80(Z) 的障碍 footprint 逐轴 1:1。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 928 tris / 67,828 B。parts：`wood` 460 tris（台面板、4 腿、下层板、2 只木箱，z 0.06–0.90），`iron` 136 tris（抽屉滑轨/支架/下层横档，z 0–0.25），`steel` 332 tris（2 根抽屉拉手 + 角铁/包边，y -0.35—-0.31，z 0.705–0.898）。
+- **watertight**：`wood` / `iron` / `steel` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`bench_wood` metallic 0.04 / roughness 0.82（风化木）；`bench_iron` metallic 0.10 / roughness 0.70（铸铁支架）；`bench_steel` metallic 0.50 / roughness 0.38（拉手/角铁）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/field-bench.glb --render props/field-bench.preview.png --draw <tmp>/field-bench.svg --view quad --size 768 props/field-bench.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### ammo-crate
+
+- **kind / 碰撞契约**：`ammo-crate`；数据层占位 1.20(X) × 0.70(Z) × 0.90(H)，本地 X 1.20 × Y 0.70 × Z 0.90；glTF 实测 bbox X 1.200 × Y 0.900 × Z 0.700，`y0 = 0.000`；正面 -Y（搭扣/钢带/提手）。摆放 `ry = 0`，与数据层 footprint 逐轴 1:1。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 684 tris / 56,992 B。parts：`shell` 116 tris（箱体 + 箱盖，z 0.10–0.90），`dark` 344 tris（2 条滑撬 + 4 角护 + 边角包条，z 0–0.84），`steel` 224 tris（顶筋/钢带 + 正面搭扣与提手，y -0.35，z 0.643–0.86）。
+- **watertight**：`shell` / `dark` / `steel` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`crate_olive` metallic 0.06 / roughness 0.78（军绿涂装箱体）；`crate_iron` metallic 0.10 / roughness 0.72（滑撬/角护）；`crate_steel` metallic 0.50 / roughness 0.40（搭扣/钢带）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/ammo-crate.glb --render props/ammo-crate.preview.png --draw <tmp>/ammo-crate.svg --view quad --size 768 props/ammo-crate.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### ruin-locker
+
+- **kind / 碰撞契约**：`ruin-locker`；数据层占位 1.00(X) × 0.60(Z) × 1.90(H)，本地 X 1.00 × Y 0.60 × Z 1.90；glTF 实测 bbox X 1.000 × Y 1.900 × Z 0.600，`y0 = 0.000`；正面 -Y（柜门百叶/拉手/合页/挂锁）。摆放 `ry = 0`，与数据层 footprint 逐轴 1:1。
+- **导出统计**：3 mesh / 3 mat / 0 tex / 808 tris / 59,452 B。parts：`shell` 154 tris（柜体 + 柜门 + 百叶，z 0.06–1.90），`dark` 280 tris（底座/侧通风口/顶部压条/合页，z 0–1.76），`steel` 374 tris（门拉手 + 挂锁 + 门闩，y -0.30—-0.276，z 0.295–1.84）。
+- **watertight**：`shell` / `dark` / `steel` 全部 `watertight=true / non_manifold_edges=0 / non_manifold_verts=0 / boundary_edges=0 / nan_verts=0`（`eval --strict`，parts=3）。
+- **金属度 / 粗糙度**：`locker_paint` metallic 0.12 / roughness 0.62（灰绿涂装柜体）；`locker_iron` metallic 0.08 / roughness 0.72（底座/通风口）；`locker_steel` metallic 0.50 / roughness 0.40（拉手/挂锁）。
+- **生成命令**（在 `ashworth-station` 仓库根目录执行）：
+  `node <sculta-3d@0.6.0>/bin/sculta.mjs eval --strict --scene --out props/ruin-locker.glb --render props/ruin-locker.preview.png --draw <tmp>/ruin-locker.svg --view quad --size 768 props/ruin-locker.sculta`
+- **许可**：Sculta 0.6.0（MIT, Copyright (c) 2026 wrong-nebula and Sculta contributors）。
+
+### Ruin 引擎侧接入
+
+- 仅 `maps/ashworth-ruin.js` 的 `buildProps()` 动态加载 `./props/{field-bench,ammo-crate,ruin-locker}.glb`，每种 kind 只挂 **1 件**（其余同 kind 仍走程序化）：
+  - `field-bench`：数据层 2 件中取中心 (8.91, -1.70)（box 8.56..9.26 × -2.60..-0.80，东墙边沿 Z 摆放）那件，`ry = -π/2`（正面朝 -X，面向东室内部）；其余 1 件（中心 (8.91, 2.16)）程序化。
+  - `ammo-crate`：2 件中取中心 (7.00, -4.01)（box 6.40..7.60 × -4.36..-3.66，靠后室北墙）那件，`ry = 0`（正面朝 +Z 南）；其余 1 件（中心 (3.89, 0.50)，沿 Z 长）程序化。
+  - `ruin-locker`：数据层唯一 1 件，中心 (-1.30, 3.74)（box -1.80..-0.80 × 3.44..4.04，紧贴大厅北墙），`ry = 0`（正面朝 +Z 南）；无程序化同 kind。
+- 三件在浏览器内实测 GLB 世界包围盒与对应 `MAP.obstacles` 逐轴偏差 0（x0/x1/y0/y1/z0/z1 全 0，见阶段 3 探针 q_props），未新增障碍、未改障碍尺寸（`mapSha` 冻结为 `45d31887`）。
+- 碰撞不走 props：仍由 `buildObstacleHits()` 依 `MAP.obstacles` 生成不可见命中体（唯一 `addHit` 调用点）；45 个命中体 = 47 障碍 − `collapsed-slab`(0.30) − `low-step`(0.25)。
+- 绘制开销：每件 3 mesh、0 geometry group、0 贴图 ⇒ 每件 3 次 draw call；三件全入画实测 244 vs 隐藏 props 235 → **+9**（3 件上限 +9 ≤ 约束 +12）。
+- `props/` 由 `ship.sh` 现有 `PROP_FILES` 块全量收集（本次未改 `ship.sh`）。
+- 许可硬拦记录：`check_sculta_license.sh` 通过（exit 0）：`name=sculta-3d version=0.6.0 license=MIT`，包内 LICENSE 首行含 "MIT License" 且无 GPL 字样；`Copyright (c) 2026 wrong-nebula and Sculta contributors`。

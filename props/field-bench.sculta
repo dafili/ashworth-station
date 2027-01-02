@@ -1,0 +1,83 @@
+# field-bench.sculta — Sculta 0.6.0 (MIT)
+# Ashworth Ruin prop: battered field workbench (战地工作台)
+# Obstacle contract: {type:'box', kind:'field-bench', w:1.80, d:0.70, h:0.90, y0:0}
+# Sculta Z-up => X 1.80, Y 0.70, Z 0.90; origin centred in X/Y, base flush at z=0.
+# Front face is local -Y (drawers + handles); top surface = 0.90 m.
+units("m")
+
+# ---------- top slab 1.80 x 0.70, top exactly 0.90 ----------
+_top = box(1.80, 0.70, 0.06) | align_z0(0.84) | bevel(top_rim, 0.008, 1)
+
+# ---------- 4 wooden legs (z 0.06..0.84) ----------
+_leg = box(0.075, 0.075, 0.78) | align_z0(0.06) | bevel(vertical, 0.006, 1)
+_L00 = _leg | move(-0.80, -0.26, 0)
+_L01 = _leg | move( 0.80, -0.26, 0)
+_L10 = _leg | move(-0.80,  0.26, 0)
+_L11 = _leg | move( 0.80,  0.26, 0)
+
+# ---------- aprons under the top ----------
+_apF = box(1.62, 0.03, 0.15) | move(0, -0.33, 0.745)
+_apB = box(1.62, 0.03, 0.15) | move(0,  0.33, 0.745)
+_apL = box(0.03, 0.54, 0.15) | move(-0.8825, 0, 0.745)
+_apR = box(0.03, 0.54, 0.15) | move( 0.8825, 0, 0.745)
+
+# ---------- two drawers on the front (-Y), fronts flush with y=-0.35 ----------
+_drw = box(0.66, 0.022, 0.105) | move(0, -0.339, 0.745) | bevel(vertical, 0.004, 1)
+_DR0 = _drw | move(-0.385, 0, 0)
+_DR1 = _drw | move( 0.385, 0, 0)
+
+# ---------- lower shelf 1.60 x 0.56 (z 0.2825..0.3175) ----------
+_shelf = box(1.60, 0.54, 0.035) | align_z0(0.2825)
+_stretcherL = box(0.06, 0.56, 0.06) | align_z0(0.06) | move(-0.80, 0, 0)
+_stretcherR = box(0.06, 0.56, 0.06) | align_z0(0.06) | move( 0.80, 0, 0)
+
+# ---------- two stowed boxes on the lower shelf (z 0.3175..0.47) ----------
+_boxA = box(0.50, 0.40, 0.15) | align_z0(0.3175) | bevel(vertical, 0.008, 1) | move(-0.38, 0.02, 0)
+_boxB = box(0.42, 0.34, 0.13) | align_z0(0.3175) | bevel(vertical, 0.008, 1) | move( 0.34, -0.04, 0)
+_lidA = box(0.52, 0.42, 0.025) | align_z0(0.4675) | move(-0.38, 0.02, 0)
+
+# ---------- cast-iron feet (z 0..0.06) ----------
+_foot = box(0.105, 0.105, 0.06) | align_z0(0) | bevel(vertical, 0.004, 1)
+_F00 = _foot | move(-0.80, -0.26, 0)
+_F01 = _foot | move( 0.80, -0.26, 0)
+_F10 = _foot | move(-0.80,  0.26, 0)
+_F11 = _foot | move( 0.80,  0.26, 0)
+
+# iron under-rail / corner braces
+_ironRail = box(0.05, 0.54, 0.045) | align_z0(0.205) | move(-0.80, 0, 0)
+_ironRail2 = box(0.05, 0.54, 0.045) | align_z0(0.205) | move( 0.80, 0, 0)
+
+# ---------- steel hardware ----------
+# drawer pulls: r 0.007 cylinders along X, touching y=-0.350 at most
+_pull = cyl(0.007, 0.22, segs=12, axis=x) | move(0, -0.343, 0.745)
+_PU0 = _pull | move(-0.385, 0, 0)
+_PU1 = _pull | move( 0.385, 0, 0)
+_pullBase = box(0.055, 0.008, 0.03) | move(0, -0.344, 0.745)
+_PB00 = _pullBase | move(-0.485, 0, 0)
+_PB01 = _pullBase | move(-0.285, 0, 0)
+_PB10 = _pullBase | move( 0.285, 0, 0)
+_PB11 = _pullBase | move( 0.485, 0, 0)
+
+# steel corner straps on the top rim (flush within the 1.80 x 0.70 envelope)
+_strapX = box(0.10, 0.008, 0.06) | move(0, -0.346, 0.868)
+_ST00 = _strapX | move(-0.84, 0, 0)
+_ST01 = _strapX | move( 0.84, 0, 0)
+_ST10 = _strapX | move(-0.84, 0, 0) | move(0, 0.692, 0)
+_ST11 = _strapX | move( 0.84, 0, 0) | move(0, 0.692, 0)
+_strapY = box(0.008, 0.10, 0.06) | move(-0.896, -0.29, 0.868)
+_SY0 = _strapY | move(0, 0, 0)
+_SY1 = _strapY | move( 1.792, 0, 0)
+_strapYb = box(0.008, 0.10, 0.06) | move(-0.896, 0.29, 0.868)
+_SY2 = _strapYb | move(0, 0, 0)
+_SY3 = _strapYb | move( 1.792, 0, 0)
+
+# toolbox latch + front hasp
+_hasp = box(0.06, 0.010, 0.08) | move(0, -0.345, 0.745)
+
+wood = _top | add(_L00) | add(_L01) | add(_L10) | add(_L11) | add(_apF) | add(_apB) | add(_apL) | add(_apR) | add(_DR0) | add(_DR1) | add(_shelf) | add(_stretcherL) | add(_stretcherR) | add(_boxA) | add(_boxB) | add(_lidA)
+iron = _F00 | add(_F01) | add(_F10) | add(_F11) | add(_ironRail) | add(_ironRail2)
+steel = _PU0 | add(_PU1) | add(_PB00) | add(_PB01) | add(_PB10) | add(_PB11) | add(_ST00) | add(_ST01) | add(_ST10) | add(_ST11) | add(_SY0) | add(_SY1) | add(_SY2) | add(_SY3) | add(_hasp)
+
+wood  = wood  | mat("bench_wood",  color=(0.30, 0.22, 0.14), metallic=0.04, roughness=0.82)
+iron  = iron  | mat("bench_iron",  color=(0.10, 0.10, 0.10), metallic=0.10, roughness=0.70)
+steel = steel | mat("bench_steel", color=(0.48, 0.50, 0.50), metallic=0.50, roughness=0.38)
